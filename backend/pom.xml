@@ -46,9 +46,10 @@
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-webmvc</artifactId>
 		</dependency>
+		<!-- (refactor) Flyway cho MySQL thay cho flyway-database-postgresql: dự án dùng MySQL 8 như bản gốc – REFACTOR.md R04. -->
 		<dependency>
 			<groupId>org.flywaydb</groupId>
-			<artifactId>flyway-database-postgresql</artifactId>
+			<artifactId>flyway-mysql</artifactId>
 		</dependency>
 		<dependency>
 			<groupId>org.springdoc</groupId>
@@ -56,9 +57,10 @@
 			<version>3.0.3</version>
 		</dependency>
 
+		<!-- (refactor) Driver JDBC của MySQL thay cho driver PostgreSQL (phiên bản do Spring Boot quản lý). -->
 		<dependency>
-			<groupId>org.postgresql</groupId>
-			<artifactId>postgresql</artifactId>
+			<groupId>com.mysql</groupId>
+			<artifactId>mysql-connector-j</artifactId>
 			<scope>runtime</scope>
 		</dependency>
 		<dependency>
@@ -106,6 +108,13 @@
 		<dependency>
 			<groupId>com.github.ben-manes.caffeine</groupId>
 			<artifactId>caffeine</artifactId>
+		</dependency>
+		<!-- (refactor) Apache POI: tạo file Excel .xlsx cho báo cáo (service/report/ExcelExportService).
+		     Cùng phiên bản dự án gốc dùng – REFACTOR.md R03. -->
+		<dependency>
+			<groupId>org.apache.poi</groupId>
+			<artifactId>poi-ooxml</artifactId>
+			<version>5.4.1</version>
 		</dependency>
 		<dependency>
 			<groupId>org.springframework.boot</groupId>

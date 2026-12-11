@@ -1,18 +1,22 @@
 services:
-  postgres:
-    image: postgres:16-alpine
-    container_name: postgres
+  # (refactor – REFACTOR.md R04) MySQL 8 thay cho PostgreSQL của bộ khung.
+  # CHỈ cần khi máy chưa cài MySQL. Máy đã cài MySQL (như khi chạy dự án gốc) thì KHÔNG chạy dịch vụ này
+  # (trùng cổng 3306). Tài khoản: root / ${MYSQL_PASSWORD} (file .env).
+  mysql:
+    image: mysql:8.4
+    container_name: mysql
     restart: unless-stopped
     ports:
-      - "5432:5432"
+      - "3306:3306"
     environment:
-      POSTGRES_DB: ${POSTGRES_DB}
-      POSTGRES_USER: ${POSTGRES_USER}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_PASSWORD}
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+      TZ: Asia/Ho_Chi_Minh
     volumes:
-      - postgres_data:/var/lib/postgresql/data
+      - mysql_data:/var/lib/mysql
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      # $$ = ký tự $ cho shell TRONG container (đọc biến môi trường của container)
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -uroot -p$${MYSQL_ROOT_PASSWORD} --silent"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -32,5 +36,5 @@ services:
       - minio_data:/data
 
 volumes:
-  postgres_data:
+  mysql_data:
   minio_data:
