@@ -1,5 +1,6 @@
 package com.thesis.backend.dto.auth.request;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.thesis.backend.shared.constant.ErrorMessage;
 
 import jakarta.validation.constraints.NotBlank;
@@ -10,5 +11,6 @@ import lombok.Data;
 public class AuthInitRequest {
     @NotBlank(message = ErrorMessage.AUTH_EMPTY_PASSWORD)
     @Size(min = 6, message = ErrorMessage.AUTH_INVALID_PASSWORD_SIZE)
+    @JsonProperty("password")
     private String password;
 }

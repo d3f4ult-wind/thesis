@@ -23,7 +23,6 @@ import com.thesis.backend.service.zalo.ZaloService;
 import com.thesis.backend.shared.constant.CacheKey;
 import com.thesis.backend.shared.constant.ErrorMessage;
 import com.thesis.backend.shared.constant.Expiration;
-import com.thesis.backend.shared.encrypt.Encrypt;
 
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
@@ -50,7 +49,7 @@ public class AuthService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED,
                         ErrorMessage.AUTH_ACCOUNT_NOT_FOUND));
         String pwHashed = account.getPwHashed();
-        if (pwHashed != null && !pwHashed.isEmpty() && !Encrypt.matches(request.getPassword(), pwHashed))
+        if (pwHashed != null && !pwHashed.isEmpty() && !EncryptService.matches(request.getPassword(), pwHashed))
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, ErrorMessage.AUTH_ACCOUNT_NOT_FOUND);
 
         if (pwHashed == null || pwHashed.isEmpty() || !Boolean.TRUE.equals(account.getIsActive())) {
@@ -207,7 +206,7 @@ public class AuthService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, ErrorMessage.AUTH_ACCOUNT_ACTIVATED);
         }
 
-        account.setPwHashed(Encrypt.encode(request.getPassword()));
+        account.setPwHashed(EncryptService.encode(request.getPassword()));
         account.setIsActive(true);
 
         _accountRepository.save(account);

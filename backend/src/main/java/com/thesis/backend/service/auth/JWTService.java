@@ -8,12 +8,14 @@ import java.util.Date;
 import javax.crypto.SecretKey;
 
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
 import com.thesis.backend.entity.account.Account;
+import com.thesis.backend.shared.constant.ErrorMessage;
 import com.thesis.backend.shared.constant.Expiration;
 import com.thesis.backend.shared.controller.UserHeader;
-import com.thesis.backend.shared.encrypt.Encrypt;
 
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
@@ -26,12 +28,12 @@ public class JWTService {
 
     private SecretKey getSigningKey() {
         try {
-            String base64Secret = Encrypt.encodeBase64(jwtSecret);
+            String base64Secret = EncryptService.encodeBase64(jwtSecret);
             byte[] keyBytes = MessageDigest.getInstance("SHA-256")
                     .digest(base64Secret.getBytes(StandardCharsets.UTF_8));
             return Keys.hmacShaKeyFor(keyBytes);
         } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException("SHA-256 không khả dụng", e);
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, ErrorMessage.AUTH_SHA256_NOT_AVAILABLE);
         }
     }
 

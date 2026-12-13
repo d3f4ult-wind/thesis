@@ -14,4 +14,8 @@ public final class ErrorMessage {
     public static final String AUTH_COOKIE_NOT_FOUND = "Thiếu phiên xác thực kích hoạt tài khoản.";
     public static final String AUTH_COOKIE_INVALID = "Phiên kích hoạt không hợp lệ.";
     public static final String AUTH_REFRESH_TOKEN_INVALID = "Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại.";
+    public static final String AUTH_SHA256_NOT_AVAILABLE = "SHA-256 không khả dụng.";
+
+    // account
+    public static final String ACCOUNT_ROLE_INVALID = "Role không hợp lệ.";
 }
