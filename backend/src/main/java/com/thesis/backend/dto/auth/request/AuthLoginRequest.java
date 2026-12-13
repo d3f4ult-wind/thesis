@@ -7,7 +7,7 @@ import jakarta.validation.constraints.NotBlank;
 import lombok.Data;
 
 @Data
-public class LoginRequest {
+public class AuthLoginRequest {
     @NotBlank(message = ErrorMessage.AUTH_EMPTY_PHONE)
     @JsonProperty("phone")
     private String phone;

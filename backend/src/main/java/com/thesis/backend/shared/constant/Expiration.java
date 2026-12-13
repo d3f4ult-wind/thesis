@@ -1,7 +1,11 @@
 package com.thesis.backend.shared.constant;
 
+import java.time.Duration;
+
 public final class Expiration {
-    // jwt
-    public static final long JWT_ACCESS_TOKEN_MS = 900000; // ms
-    public static final long JWT_REFRESH_TOKEN_MS = 604800000; // ms
+    // auth
+    public static final Duration AUTH_ACCESS_TOKEN = Duration.ofMinutes(15);
+    public static final Duration AUTH_REFRESH_TOKEN = Duration.ofDays(15);
+    public static final Duration AUTH_ACTIVATE_OTP = Duration.ofMinutes(5);
+    public static final Duration AUTH_ACTIVATE_TOKEN = Duration.ofMinutes(10);
 }

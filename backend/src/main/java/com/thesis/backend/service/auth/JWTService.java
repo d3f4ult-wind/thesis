@@ -1,5 +1,8 @@
 package com.thesis.backend.service.auth;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.Date;
 
 import javax.crypto.SecretKey;
@@ -9,11 +12,11 @@ import org.springframework.stereotype.Service;
 
 import com.thesis.backend.entity.account.Account;
 import com.thesis.backend.shared.constant.Expiration;
+import com.thesis.backend.shared.controller.UserHeader;
 import com.thesis.backend.shared.encrypt.Encrypt;
 
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
-import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
 
 @Service
@@ -21,38 +24,52 @@ public class JWTService {
     @Value("${jwt.secret}")
     private String jwtSecret;
 
-    /**
-     * @dev lấy key để encode/decode jwt
-     */
     private SecretKey getSigningKey() {
-        byte[] keyBytes = Decoders.BASE64.decode(Encrypt.encodeBase64(jwtSecret));
-        return Keys.hmacShaKeyFor(keyBytes);
+        try {
+            String base64Secret = Encrypt.encodeBase64(jwtSecret);
+            byte[] keyBytes = MessageDigest.getInstance("SHA-256")
+                    .digest(base64Secret.getBytes(StandardCharsets.UTF_8));
+            return Keys.hmacShaKeyFor(keyBytes);
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException("SHA-256 không khả dụng", e);
+        }
     }
 
-    /**
-     * @dev sinh access token
-     */
+    private static final String CLAIM_ID = "id";
+    private static final String CLAIM_PHONE = "phone";
+    private static final String CLAIM_ROLE_CODE = "roleCode";
+    private static final String CLAIM_IS_ACTIVE = "isActive";
+
     public String generateAccessToken(Account account) {
         long now = System.currentTimeMillis();
         return Jwts.builder()
-                .claim("id", account.getId().toString())
-                .claim("phone", account.getPhone())
-                .claim("roleCode", account.getRoleCode())
-                .claim("isActive", account.getIsActive())
+                .claim(CLAIM_ID, account.getId().toString())
+                .claim(CLAIM_PHONE, account.getPhone())
+                .claim(CLAIM_ROLE_CODE, account.getRoleCode())
+                .claim(CLAIM_IS_ACTIVE, account.getIsActive())
                 .issuedAt(new Date(now))
-                .expiration(new Date(now + Expiration.JWT_ACCESS_TOKEN_MS))
+                .expiration(new Date(now + Expiration.AUTH_ACCESS_TOKEN.toMillis()))
                 .signWith(getSigningKey())
                 .compact();
     }
 
-    /**
-     * @dev giải mã jwt
-     */
-    public Claims extractAllClaims(String token) {
-        return Jwts.parser()
+    public UserHeader parseUser(String token) {
+        Claims claims = Jwts.parser()
                 .verifyWith(getSigningKey())
                 .build()
                 .parseSignedClaims(token)
                 .getPayload();
+
+        return UserHeader.builder()
+                .id(getClaim(claims, CLAIM_ID, String.class, ""))
+                .phone(getClaim(claims, CLAIM_PHONE, String.class, ""))
+                .roleCode(getClaim(claims, CLAIM_ROLE_CODE, String.class, ""))
+                .isActive(Boolean.TRUE.equals(claims.get(CLAIM_IS_ACTIVE, Boolean.class)))
+                .build();
+    }
+
+    private static <T> T getClaim(Claims claims, String name, Class<T> type, T defaultValue) {
+        T value = claims.get(name, type);
+        return value != null ? value : defaultValue;
     }
 }

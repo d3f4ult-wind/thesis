@@ -8,7 +8,7 @@ import lombok.*;
 @Builder
 @AllArgsConstructor
 @NoArgsConstructor
-public class LoginResponse {
+public class AuthLoginResponse {
     @JsonProperty("access_token")
     private String accessToken;
 }

@@ -2,22 +2,19 @@ package com.thesis.backend.shared.controller;
 
 import java.util.UUID;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.ErrorResponse;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 import org.springframework.web.server.ResponseStatusException;
 
-import com.thesis.backend.service.auth.JWTService;
-
-import io.jsonwebtoken.Claims;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
 
@@ -26,34 +23,14 @@ public abstract class BaseController {
     @Value("${app.env}")
     private String _env;
 
-    @Autowired
-    protected JWTService _jwtService;
-
     protected HttpServletRequest getCurrentRequest() {
         ServletRequestAttributes attrs = (ServletRequestAttributes) RequestContextHolder.getRequestAttributes();
         return attrs != null ? attrs.getRequest() : null;
     }
 
     protected UserHeader getUserHeader() {
-        HttpServletRequest request = getCurrentRequest();
-        if (request == null) {
-            return new UserHeader();
-        }
-        String authHeader = request.getHeader(HttpHeaders.AUTHORIZATION);
-        if (authHeader == null || !authHeader.startsWith("Bearer "))
-            return new UserHeader();
-        try {
-            String token = authHeader.substring(7);
-            Claims claims = _jwtService.extractAllClaims(token);
-            return UserHeader.builder()
-                    .id(claims.get("id", String.class) != null ? claims.get("id", String.class) : "")
-                    .phone(claims.get("phone", String.class) != null ? claims.get("phone", String.class) : "")
-                    .roleCode(claims.get("roleCode", String.class) != null ? claims.get("roleCode", String.class) : "")
-                    .isActive(Boolean.TRUE.equals(claims.get("isActive", Boolean.class)))
-                    .build();
-        } catch (Exception e) {
-            return new UserHeader();
-        }
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        return (auth != null && auth.getPrincipal() instanceof UserHeader user) ? user : new UserHeader();
     }
 
     protected ResponseEntity<ProblemDetail> handleException(Exception ex) {

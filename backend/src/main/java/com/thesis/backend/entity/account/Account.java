@@ -22,7 +22,7 @@ public class Account {
     @Column(name = "phone", nullable = false, unique = true, length = 20)
     private String phone;
 
-    @Column(name = "pw_hashed", nullable = false, length = 255)
+    @Column(name = "pw_hashed", length = 255)
     private String pwHashed;
 
     @Column(name = "role_code", nullable = false, length = 32)
