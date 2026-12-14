@@ -5,6 +5,9 @@
 Backend REST API của hệ thống Thesis (quản lý sản phẩm, kho, liệt kê đơn hàng để thống kê doanh thu lợi nhuận, xuất excel).
 Spring Boot **4.0.10**, PostgreSQL.
 
+## Quan trọng
+1. Không được tự ý thực hiện bất kỳ thao tác nào. Khi nhận prompt thì đưa ra nhận xét|đánh giá|phương án|... nhưng tuyệt đối không được thực hiện bất kỳ điều gì khác ngoài trả lời khi không có phép. Khi cần thao tác, phải xin yêu cầu để thực hiện.
+
 ## Kiến trúc & luồng request
 
 ```
