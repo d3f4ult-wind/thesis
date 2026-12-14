@@ -6,7 +6,9 @@ Backend REST API của hệ thống Thesis (quản lý sản phẩm, kho, liệt
 Spring Boot **4.0.10**, PostgreSQL.
 
 ## Quan trọng
-1. Không được tự ý thực hiện bất kỳ thao tác nào. Khi nhận prompt thì đưa ra nhận xét|đánh giá|phương án|... nhưng tuyệt đối không được thực hiện bất kỳ điều gì khác ngoài trả lời khi không có phép. Khi cần thao tác, phải xin yêu cầu để thực hiện.
+1. Không được tự ý thực hiện bất kỳ thao tác nào. Khi nhận prompt thì đưa ra nhận xét|đánh giá|phương án|... nhưng tuyệt đối không được thực hiện bất kỳ điều gì khác ngoài trả lời khi không có phép. 
+2. Khi cần thao tác, phải xin yêu cầu để thực hiện.
+3. Khi thực hiện xong thao tác, cần liệt kê những gì đã thực hiện.
 
 ## Kiến trúc & luồng request
 
@@ -24,3 +26,4 @@ HTTP → controller (src/main/java/com/thesis/backend/controller, kế thừa Ba
 1. **Đặt tên**: sử dụng `PascalCase`, đối với biến private sử dụng dấu gạch chân `_` ở đầu. Đối với class dto, với mỗi trường bắt buộc phải có thêm annotation `@JsonProperty` để chuyển các biến thành dạng `snake_case`.
 2. **Comment**: Không comment, chỉ comment nếu có yêu cầu từ prompt.
 3. **Exception**: Message định nghĩa trong `ErrorMessage.java`, luôn chỉ throw 1 loại exception: `throw new ResponseStatusException(HttpStatus.xxx, ErrorMessage.Xxx);`. Không tự ý throw bất kỳ exception nào khác.
+4. **UserHeader**: Thông tin client được lấy ra trong `BaseController`, qua hàm `getUserHeader`. Các service muốn sử dụng thông tin người dùng thì controller sẽ phải truyền qua các hàm.

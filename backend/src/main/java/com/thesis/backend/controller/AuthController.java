@@ -4,9 +4,9 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import com.thesis.backend.dto.auth.request.AuthActivateRequest;
+import com.thesis.backend.dto.auth.request.AuthChangePasswordRequest;
 import com.thesis.backend.dto.auth.request.AuthInitRequest;
 import com.thesis.backend.dto.auth.request.AuthLoginRequest;
-import com.thesis.backend.dto.auth.response.AuthActivateResponse;
 import com.thesis.backend.dto.auth.response.AuthLoginResponse;
 import com.thesis.backend.service.auth.AuthService;
 import com.thesis.backend.shared.constant.CacheKey;
@@ -37,14 +37,14 @@ public class AuthController extends BaseController {
     }
 
     @PostMapping("/logout")
-    public ResponseEntity<AuthActivateResponse> logout(
+    public ResponseEntity<Boolean> logout(
             @CookieValue(name = CacheKey.AUTH_REFRESH_TOKEN, required = false) String refreshToken,
             HttpServletResponse response) {
         return ResponseEntity.ok(_authService.logout(refreshToken, response));
     }
 
     @PostMapping("/activate")
-    public ResponseEntity<AuthActivateResponse> activate(
+    public ResponseEntity<Boolean> activate(
             @Valid @RequestBody AuthActivateRequest request,
             HttpServletResponse response
     ) {
@@ -52,11 +52,18 @@ public class AuthController extends BaseController {
     }
 
     @PostMapping("/init")
-    public ResponseEntity<AuthActivateResponse> init(
+    public ResponseEntity<Boolean> init(
             @Valid @RequestBody AuthInitRequest request,
             @CookieValue(name = CacheKey.AUTH_ACTIVATE_TOKEN, required = false) String activateCookie,
             HttpServletResponse response
     ) {
         return ResponseEntity.ok(_authService.init(request, activateCookie, response));
+    }
+
+    @PostMapping("/change-password")
+    public ResponseEntity<Boolean> changePassword(
+            @Valid @RequestBody AuthChangePasswordRequest request
+    ) {
+        return ResponseEntity.ok(_authService.changePassword(getUserHeader().getId(), request));
     }
 }

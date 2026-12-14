@@ -15,7 +15,16 @@ public final class ErrorMessage {
     public static final String AUTH_COOKIE_INVALID = "Phiên kích hoạt không hợp lệ.";
     public static final String AUTH_REFRESH_TOKEN_INVALID = "Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại.";
     public static final String AUTH_SHA256_NOT_AVAILABLE = "SHA-256 không khả dụng.";
+    public static final String AUTH_UNAUTHORIZED = "Bạn chưa đăng nhập hoặc phiên đăng nhập đã hết hạn.";
+    public static final String AUTH_EMPTY_NEW_PASSWORD = "Mật khẩu mới không được để trống.";
+    public static final String AUTH_CURRENT_PASSWORD_INVALID = "Mật khẩu hiện tại không đúng.";
+    public static final String AUTH_NEW_PASSWORD_SAME = "Mật khẩu mới phải khác mật khẩu hiện tại.";
 
     // account
     public static final String ACCOUNT_ROLE_INVALID = "Role không hợp lệ.";
+    public static final String ACCOUNT_NOT_FOUND = "Không tìm thấy tài khoản.";
+    public static final String ACCOUNT_FORBIDDEN = "Bạn không có quyền thực hiện thao tác này.";
+    public static final String ACCOUNT_CANNOT_UPDATE_SELF = "Không thể tự thay đổi thông tin tài khoản của chính mình.";
+    public static final String ACCOUNT_EMPTY_ACTIVE = "Trạng thái kích hoạt không được để trống.";
+    public static final String ACCOUNT_EMPTY_ROLE = "Role không được để trống.";
 }

@@ -12,9 +12,9 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import com.thesis.backend.dto.auth.request.AuthActivateRequest;
+import com.thesis.backend.dto.auth.request.AuthChangePasswordRequest;
 import com.thesis.backend.dto.auth.request.AuthInitRequest;
 import com.thesis.backend.dto.auth.request.AuthLoginRequest;
-import com.thesis.backend.dto.auth.response.AuthActivateResponse;
 import com.thesis.backend.dto.auth.response.AuthLoginResponse;
 import com.thesis.backend.entity.account.Account;
 import com.thesis.backend.repository.account.AccountRepository;
@@ -93,12 +93,47 @@ public class AuthService {
         return AuthLoginResponse.builder().accessToken(accessToken).build();
     }
 
-    public AuthActivateResponse logout(String refreshToken, HttpServletResponse response) {
+    public boolean logout(String refreshToken, HttpServletResponse response) {
         if (refreshToken != null && !refreshToken.isBlank()) {
             _cacheService.delete(CacheKey.AUTH_REFRESH_TOKEN + ":" + refreshToken);
         }
         clearCookie(CacheKey.AUTH_REFRESH_TOKEN, response);
-        return new AuthActivateResponse(true);
+        return true;
+    }
+
+    @Transactional
+    public boolean changePassword(String accountId, AuthChangePasswordRequest request) {
+        if (accountId == null || accountId.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, ErrorMessage.AUTH_UNAUTHORIZED);
+        }
+
+        UUID id;
+        try {
+            id = UUID.fromString(accountId);
+        } catch (IllegalArgumentException e) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, ErrorMessage.AUTH_UNAUTHORIZED);
+        }
+
+        Account account = _accountRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, ErrorMessage.ACCOUNT_NOT_FOUND));
+
+        String pwHashed = account.getPwHashed();
+        if (pwHashed == null || pwHashed.isBlank() || !Boolean.TRUE.equals(account.getIsActive())) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, ErrorMessage.AUTH_DISABLE);
+        }
+
+        if (!EncryptService.matches(request.getCurrentPassword(), pwHashed)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, ErrorMessage.AUTH_CURRENT_PASSWORD_INVALID);
+        }
+
+        if (request.getCurrentPassword().equals(request.getNewPassword())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, ErrorMessage.AUTH_NEW_PASSWORD_SAME);
+        }
+
+        account.setPwHashed(EncryptService.encode(request.getNewPassword()));
+        _accountRepository.save(account);
+
+        return true;
     }
 
     private void issueRefreshToken(Account account, HttpServletResponse response) {
@@ -128,7 +163,7 @@ public class AuthService {
         response.addHeader(HttpHeaders.SET_COOKIE, cookie.toString());
     }
 
-    public AuthActivateResponse activate(AuthActivateRequest request, HttpServletResponse response) {
+    public boolean activate(AuthActivateRequest request, HttpServletResponse response) {
         String phone = request.getPhone().trim();
         Account account = _accountRepository.findByPhone(phone)
                 .orElseThrow(
@@ -150,7 +185,7 @@ public class AuthService {
             _cacheService.set(otpCacheKey, otp, Expiration.AUTH_ACTIVATE_OTP);
             _zaloService.sendOtp(phone, otp);
 
-            return new AuthActivateResponse(true);
+            return true;
         }
 
         if (otpCacheValue == null) {
@@ -176,11 +211,11 @@ public class AuthService {
                 .build();
         response.addHeader(HttpHeaders.SET_COOKIE, cookie.toString());
 
-        return new AuthActivateResponse(true);
+        return true;
     }
 
     @Transactional
-    public AuthActivateResponse init(AuthInitRequest request, String activateCookie, HttpServletResponse response) {
+    public boolean init(AuthInitRequest request, String activateCookie, HttpServletResponse response) {
         if (activateCookie == null || activateCookie.isBlank()) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, ErrorMessage.AUTH_COOKIE_NOT_FOUND);
         }
@@ -214,6 +249,6 @@ public class AuthService {
         _cacheService.delete(tokenCacheKey);
         clearCookie(CacheKey.AUTH_ACTIVATE_TOKEN, response);
 
-        return new AuthActivateResponse(true);
+        return true;
     }
 }
