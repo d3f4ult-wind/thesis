@@ -25,7 +25,7 @@ public class AccountController extends BaseController {
 
     @GetMapping
     public ResponseEntity<List<AccountResponse>> getAll() {
-        return ResponseEntity.ok(_accountService.getAll());
+        return ResponseEntity.ok(_adminService.getAll(getUserHeader()));
     }
 
     @GetMapping("/{id}")

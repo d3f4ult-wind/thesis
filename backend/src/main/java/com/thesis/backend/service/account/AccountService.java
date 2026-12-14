@@ -27,9 +27,4 @@ public class AccountService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, ErrorMessage.ACCOUNT_NOT_FOUND));
         return _accountMapper.toResponse(account);
     }
-
-    public List<AccountResponse> getAll() {
-        List<Account> accounts = _accountRepository.findAll(Sort.by(Sort.Direction.DESC, "createdAt"));
-        return _accountMapper.toResponses(accounts);
-    }
 }
