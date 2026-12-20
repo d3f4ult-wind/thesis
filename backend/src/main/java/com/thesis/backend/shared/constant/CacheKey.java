@@ -8,6 +8,4 @@ public final class CacheKey {
 
     // auth
     public static final String AUTH_REFRESH_TOKEN = "auth_refresh_token";
-    public static final String AUTH_ACTIVATE_OTP = "auth_activate_otp";
-    public static final String AUTH_ACTIVATE_TOKEN = "auth_activate_token";
 }
