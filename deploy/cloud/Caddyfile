@@ -1,0 +1,50 @@
+# =====================================================================================
+# Caddyfile – cấu hình Caddy, "cửa trước" HTTPS của hệ thống (CÁCH 2: cloud)
+#
+# Caddy làm 3 việc:
+#   1) Tự xin chứng chỉ HTTPS miễn phí cho tên miền {$DOMAIN} (Let's Encrypt/ZeroSSL) và tự gia hạn trước khi hết hạn.
+#      Điều kiện: bản ghi DNS của tên miền trỏ về IP máy chủ + cổng 80 và 443 mở ra Internet.
+#   2) Tự chuyển http:// -> https:// (không cần cấu hình).
+#   3) Chuyển tiếp (reverse proxy) mọi yêu cầu vào container app cổng 8080, kèm header X-Forwarded-*.
+#
+# Cú pháp Caddyfile: "địa-chỉ { các chỉ thị }". {$DOMAIN} = lấy biến môi trường DOMAIN
+# (docker-compose.yml truyền vào từ file .env). Thụt lề bằng TAB hay dấu cách đều được.
+# Kiểm tra cú pháp sau khi sửa:  docker compose exec caddy caddy validate --config /etc/caddy/Caddyfile
+# Nạp lại không cần dừng:        docker compose exec caddy caddy reload --config /etc/caddy/Caddyfile
+# =====================================================================================
+
+{$DOMAIN} {
+	# Nén phản hồi (zstd, gzip) -> tải trang nhanh hơn trên 4G.
+	encode zstd gzip
+
+	# Phòng thủ thêm 1 lớp: chặn đường dẫn tài liệu API (Swagger) ngay ở cửa trước, trả 404 mà không chuyển vào app.
+	# Ứng dụng cũng đã tắt Swagger bằng tham số trong docker-compose.yml; lớp này giữ an toàn nếu sau này lỡ xoá tham số.
+	# "@ten path ..." = khai báo bộ lọc có tên theo đường dẫn (dấu * = mọi thứ phía sau); "respond @ten 404" = trả lời luôn.
+	@tai_lieu_api path /swagger-ui* /v3/api-docs*
+	respond @tai_lieu_api 404
+
+	# "app" là tên dịch vụ trong docker-compose.yml; 8080 là cổng Spring Boot bên trong container.
+	reverse_proxy app:8080
+
+	# Thêm/sửa header bảo mật trên MỌI phản hồi.
+	header {
+		# HSTS: trình duyệt nhớ "trang này chỉ dùng HTTPS" trong 1 năm -> chống bị ép về http trên Wi-Fi lạ.
+		Strict-Transport-Security "max-age=31536000"
+		# Không gửi đường dẫn đầy đủ của trang sang trang web khác khi bấm link ra ngoài.
+		Referrer-Policy "strict-origin-when-cross-origin"
+		# Ứng dụng không dùng camera/micro/định vị -> tắt hẳn (trang bị chèn mã độc cũng không xin được quyền).
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		# Xoá header "Server: Caddy" (không quảng cáo phần mềm đang chạy).
+		# Có dòng xoá (-) nên Caddy áp dụng cả khối header SAU khi app trả về -> ghi đè được header trùng của Spring.
+		-Server
+	}
+
+	# Nhật ký truy cập (thời gian, IP, đường dẫn, mã trả về) – dùng khi điều tra sự cố.
+	# Ghi vào volume /data, tự xoay vòng: mỗi file tối đa 10 MB, giữ 10 file.
+	log {
+		output file /data/access.log {
+			roll_size 10MiB
+			roll_keep 10
+		}
+	}
+}

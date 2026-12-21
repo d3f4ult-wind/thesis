@@ -1,0 +1,17 @@
+# =====================================================================================
+# .gitattributes (gốc repo E:\thesis) – thêm 19/12/2026 cùng thư mục deploy/
+# Quy định kiểu xuống dòng khi Git lưu/checkout/"git archive" file.
+# Lý do: Git trên Windows thường bật core.autocrlf -> lúc checkout hoặc đóng gói bằng "git archive" có thể đổi LF thành CRLF;
+# script bash chạy trên máy chủ Linux mà có CRLF sẽ lỗi "$'\r': command not found".
+# (backend/.gitattributes vẫn giữ luật riêng của nó cho mvnw và *.cmd.)
+# =====================================================================================
+
+# File triển khai chạy trên Linux (Dockerfile, docker-compose.yml, Caddyfile, .env.example, *.sh): luôn LF
+deploy/cloud/** text eol=lf
+*.sh text eol=lf
+
+# File .bat của Windows: luôn CRLF (cmd.exe đọc file LF có thể chạy sai nhãn/khối lệnh)
+*.bat text eol=crlf
+
+# Ảnh (biểu tượng app, hình trong báo cáo): nhị phân, Git không bao giờ đổi nội dung
+*.png binary

@@ -31,17 +31,21 @@
 |---|---|
 | Kế hoạch + quyết định (file này) | ✅ |
 | CSDL **MySQL 8** (migration + demo) | ✅ chạy thật trên MySQL 8.0.46 (phiên 3 – đổi lại từ PostgreSQL theo yêu cầu SV) |
-| Backend (Java) | 🟡 đã viết xong, qua kiểm tra cú pháp; chưa biên dịch với thư viện |
-| Unit test | 🟡 đã chuyển 8 lớp (35 ca cũ + 3 ca mới cho JWT), qua kiểm tra cú pháp; chưa chạy |
-| Frontend | 🟡 đã chép sang `frontend/` và sửa phần đăng nhập; qua `node --check`; chưa chạy thử trên trình duyệt |
+| Backend (Java) | ✅ biên dịch + chạy được: SV chạy test 11/12 và **demo với GVHD thành công 19/12/2026** (theo lời SV) |
+| Unit test | ✅ SV chạy `mvnw test` 11/12/2026 05:33: **39 ca / 9 lớp – 0 thất bại, 0 lỗi** (`backend/target/surefire-reports`; 35 ca cũ + 3 ca JWT + 1 ca khởi động `BackendApplicationTests`) |
+| Frontend | ✅ chạy thật trong buổi demo 19/12; 19/12 thêm manifest + biểu tượng PWA (`frontend/assets/`) – chưa thử cài trên điện thoại thật |
 | **Biên dịch** | ✅ IDE trên máy SV (VS Code Java, trình biên dịch JDT) tự biên dịch lại toàn bộ sau mỗi lần Claude chép file: đủ 124 file `.class` của 111 lớp chính + 9 lớp test trong `backend/target`, **không lớp nào chứa "Unresolved compilation"** (dấu hiệu lỗi biên dịch của JDT) – kiểm tra lúc 06:00 và 06:07 sáng 07/12 (giờ VN). |
-| **Chạy test / chạy ứng dụng (`mvnw test`)** | ❌ **CHƯA** – máy của Claude không tải được thư viện Maven. SV tự chạy (mục 9 bước 5). |
+| **Chạy test / chạy ứng dụng (`mvnw test`)** | ✅ SV chạy trên máy mình (như trên). Máy của Claude vẫn **không** tải được thư viện Maven → mọi sửa Java sau này SV phải tự chạy `.\mvnw.cmd test`. Còn **1 lỗi nhỏ** trong Nhật ký lỗi của ADMIN – SV sẽ gửi (mục 9, rà soát 19/12). |
+| Triển khai (`deploy/`) | 🟡 19/12: 2 cách (máy quán Windows / cloud Oracle) + app điện thoại (PWA) + truy cập từ xa (Cloudflare Tunnel + Access); đã kiểm tra cú pháp + chạy thật sao lưu/khôi phục với lược đồ này; **chưa build image / chưa chạy trên máy thật** |
+| Bảo mật | ✅ trả lời GVHD + hạn chế + kế hoạch: `design/BAO_MAT.md` (19/12) |
+| Báo cáo LaTeX | 🟡 `report_latex/` chép từ `E:\DoAnTotNghiepWeb` 19/12 (42 file, SHA-256 khớp) – **nội dung vẫn mô tả code gốc**, cần sửa (mục 9) |
 
 Ký hiệu: ✅ xong & đã kiểm tra · 🟡 xong nhưng chưa biên dịch / chưa chạy thử · ⏳ đang làm · ⬜ chưa làm · ❌ chặn.
 
 ## 2. Bảng tiến độ chi tiết
 
 > Cập nhật bảng này sau mỗi bước. "Kiểm tra" ghi rõ đã kiểm tra bằng cách nào.
+> **19/12/2026:** các dòng 🟡 3–14 đã được kiểm chứng bằng chạy thật trên máy SV (`mvnw test` 39/39 ngày 11/12 + demo với GVHD 19/12); giữ ký hiệu cũ để thấy lịch sử.
 
 | # | Phần | Trạng thái | Kiểm tra | Ghi chú |
 |---|---|---|---|---|
@@ -60,6 +64,10 @@ Ký hiệu: ✅ xong & đã kiểm tra · 🟡 xong nhưng chưa biên dịch / 
 | 12 | errorlog | 🟡 | `javac` parse | tên người dùng ghi vào nhật ký = SĐT (`UserHeader.getName()`) |
 | 13 | unit test | 🟡 | `javac` parse | 6 lớp chuyển bằng script (`tools` – xem R23); `AccountServiceTest`, `AuthServiceTest` viết lại theo API mới |
 | 14 | frontend | 🟡 | `node --check` mọi file JS (kể cả script trong `login.html`) | sửa `js/api.js`, `login.html`, `js/layout.js`, `js/ui.js`, `js/admin.js`, `admin.html`, chú thích `index.html` |
+| 15 | `deploy/` (Cách 1 Windows, Cách 2 cloud, app + truy cập từ xa) | 🟡 | `docker compose config`, `caddy validate`, kiểm tra `.dockerignore` (không lọt `.env`), XML hợp lệ, `shellcheck`; sao lưu + khôi phục thử/thật chạy thật trên MySQL 8.0.46 với V0001–V0004 + demo | Chưa build image (môi trường của Claude không kéo được image/thư viện), chưa chạy trên Windows/Oracle thật |
+| 16 | PWA: `frontend/assets/manifest.json` + 4 biểu tượng, thẻ manifest trong 7 trang | 🟡 | JSON hợp lệ; kích thước biểu tượng; vùng an toàn của biểu tượng maskable | `/assets/**` đã `permitAll` nên không sửa `SecurityConfig`; cố ý không có service worker; chưa thử trên điện thoại |
+| 17 | `report_latex/` | 🟡 | 42 file chép nguyên, SHA-256 khớp bản gốc | Nội dung mô tả code gốc (phiên/CSRF, Spring Boot 3.5.6, `app_user`, 35 ca test) – mục 9 |
+| 18 | `design/BAO_MAT.md` | ✅ | Đối chiếu code: `Encrypt`, `JWTService`, `AuthService`, `SecurityConfig`, repository, `ui.js`, `sale.js` | |
 
 ## 3. Bộ khung có gì (trước khi refactor)
 
@@ -349,6 +357,16 @@ Biên dịch đã sạch (mục 1). Rủi ro còn lại là lúc CHẠY (chưa a
 3. `JWT_SECRET` < 32 ký tự → lỗi khi đăng nhập (khoá HMAC quá ngắn).
 4. Trang trắng / 404 trang HTML → kiểm tra `FRONTEND_DIR` (mặc định `../frontend` tính từ thư mục chạy lệnh `backend/`).
 
+### Rà soát 19/12/2026 – còn thiếu gì (theo thứ tự nên làm)
+1. ⬜ **Lỗi trong Nhật ký lỗi của ADMIN** (từ buổi demo 19/12): SV gửi mã `E-…` + nội dung chi tiết (trang Nhật ký lỗi) để sửa.
+2. ⬜ **Báo cáo `report_latex/` mô tả code gốc, chưa khớp bản refactor** (nếu bảo vệ bằng bản refactor): `Chuong/3_Cong_nghe.tex` (~dòng 37–41: phiên + CSRF, "JWT là phương án thay thế"; ~53: tên migration V1/V3; ~75–77: Spring Boot 3.5, "Spring Security, phiên, bcrypt"), `Chuong/4_Ket_qua_thuc_nghiem.tex` (~88: bảng `app_user` + "tên đăng nhập"; ~99: bảng `app_setting`; ~116–120: Java 17, Spring Boot 3.5.6, MySQL 8.0; ~223: "35 ca trong 8 lớp" → 39 ca / 9 lớp; biểu đồ gói), tóm tắt `0_3`/`0_4` + `6_Ket_luan.tex` (35 ca), các chỗ nói CSRF/remember-me/phiên ở chương 1, 2, 5, phụ lục B, C (~97: `POST /login`, `/logout`), `Tu_viet_tat.tex`. Còn 16 chỗ `TODO(SV)`. Nguồn hình (`.mmd`) vẫn ở `E:\DoAnTotNghiepWeb\docs\diagram`.
+3. ⬜ **Chọn cách triển khai** và ghi vào `design/decisions.md`: D02/D03 đang chọn cloud; nếu chọn máy quán + Cloudflare Tunnel thì ghi quyết định mới (lý do; đánh đổi: cần tên miền, Cloudflare giải mã TLS ở giữa, PC phải bật 24/7).
+4. ⬜ **Sửa bảo mật ưu tiên** (`design/BAO_MAT.md` mục 4; sửa xong chạy `.\mvnw.cmd test`): giới hạn đăng nhập sai; mật khẩu ≥ 12 + chặn > 72 byte; tự phục vụ Bootstrap/Chart.js trong `frontend/assets/vendor/`; xoá giỏ nháp khi đăng xuất; xoay vòng refresh token.
+5. ⬜ **Nâng Spring Boot** 4.0.10 → 4.2.x (hoặc 4.1.x) trước 31/12/2026 (nhánh 4.0 hết hỗ trợ mã nguồn mở), kiểm tra springdoc tương thích, chạy lại 39 ca test.
+6. ⬜ Thử **cài app (PWA)** trên 1 Android + 1 iPhone thật sau khi có HTTPS (`deploy/HUONG_DAN_APP_VA_TU_XA.md` mục 6).
+7. ⬜ Bộ ôn tập `E:\trabai\hoc-phanbien` viết theo **code gốc** (phiên, CSRF, remember-me…): nếu bảo vệ bằng bản refactor, các phần kỹ thuật (đăng nhập, bảo mật, kiểm thử, triển khai) cần cập nhật theo JWT.
+8. ⬜ Việc bảo vệ còn từ trước (`E:\DoAnTotNghiepWeb\PLAN.md`): slide + kịch bản demo, hướng dẫn sử dụng cho chủ quán, kế hoạch nhập dữ liệu ban đầu, demo khôi phục sao lưu (D03).
+
 ## 10. Nhật ký các phiên làm việc
 
 - **07/12/2026 – phiên 1 (Claude):** đọc bộ khung + code gốc + `NGHIEP_VU.md`; lập kế hoạch và quyết định R01–R23 (file này).
@@ -356,3 +374,4 @@ Biên dịch đã sạch (mục 1). Rủi ro còn lại là lúc CHẠY (chưa a
   Tiếp phiên 2: chuyển 8 lớp test (viết lại 2 lớp xác thực), chép + sửa frontend (`api.js` JWT + tự refresh, `login.html` SĐT, `layout.js`, `ui.js`, `admin.js`, `admin.html`). Rà lời gọi chéo package tới thành viên không công khai: không có. Đã đẩy toàn bộ lên `E:\thesis` (qua `_transfer/thesis_p2.tgz`, `thesis_p3.tgz`).
   Kiểm tra thêm cuối phiên 2: chạy thật các câu SQL thuần mới (tìm không dấu, doanh thu theo ngày bằng `CAST`, top bán chạy `LIMIT`, so khớp `upper()` của IgnoreCase) trên PostgreSQL 16 với tham số có kiểu như JDBC – đúng. Xác nhận IDE của SV biên dịch sạch toàn bộ. Thêm `fail-on-unknown-properties=false`.
 - **07/12/2026 – phiên 3 (Claude):** SV yêu cầu **giữ MySQL** ("đang dùng MySQL, không muốn đổi qua PostgreSQL") → đổi lại toàn bộ phần CSDL về MySQL 8 (R04 viết lại, R06, R07, R18, R22, R23, mục 7–9 cập nhật). Migration: V0001 (bảng `account` của bộ khung dịch sang MySQL), V0002/V0004 và demo V0900/V0901 chép từ bản gốc, V0003/V0902 cho bảng `account`. Java: 11 file khôi phục về bản chuyển thuần (truy vấn + chú thích MySQL gốc), `GlobalExceptionHandler` về cách phân loại lỗi của MySQL, `Account.id` lưu `CHAR(36)`, `CatalogRulesTest` sinh lại. Cấu hình: `pom.xml` (mysql-connector-j, flyway-mysql), `application*.properties` (`MYSQL_*`, database `qlbh_thesis` / `qlbh_thesis_demo`), `.env.example`, `docker-compose.yaml` (`mysql:8.4`). Kiểm tra: chạy thật trên MySQL 8.0.46 – migration + demo không lỗi, INV-03 = 0, tìm "ong nhua" ra "Ống nhựa", ràng buộc trùng tên / SĐT / mã vai trò chặn đúng.
+- **19/12/2026 – phiên 4 (Claude):** SV báo đã demo với GVHD thành công (bản refactor), có 1 lỗi nhỏ trong Nhật ký lỗi ADMIN (sẽ gửi). Làm: chép `report_latex/` từ `E:\DoAnTotNghiepWeb` (42 file, SHA-256 khớp); viết `deploy/` cho bản refactor (Cách 1 Windows + Cách 2 cloud + `HUONG_DAN_APP_VA_TU_XA.md`: PWA + Cloudflare Tunnel/Access), `design/BAO_MAT.md`, `.gitattributes` gốc; thêm PWA (`frontend/assets/manifest.json` + 4 biểu tượng; 7 trang HTML thêm thẻ manifest/biểu tượng – không service worker). Kiểm tra: `docker compose config`, `caddy validate`, `.dockerignore` không lọt `.env`, XML/JSON hợp lệ, `shellcheck`; sao lưu + khôi phục thử/thật chạy thật trên MySQL 8.0.46 với V0001–V0004 + demo (12 bảng khớp). Phát hiện + sửa lỗi: khôi phục thật có thể nạp nhầm bản sao lưu an toàn nếu trùng phút (tên file thêm giây, không ghi đè, khôi phục từ bản chép tạm) – sửa cả bản ở `E:\DoAnTotNghiepWeb\deploy`. Không sửa mã Java. Cập nhật mục 1, 2, 9.

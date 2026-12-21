@@ -1,0 +1,181 @@
+# =====================================================================================
+# docker-compose.yml – chạy TOÀN BỘ hệ thống QLBH (bản refactor E:\thesis) trên 1 máy chủ Linux (CÁCH 2: cloud)
+#
+# Gồm 3 "dịch vụ" (service), mỗi dịch vụ là 1 container:
+#   mysql : CSDL MySQL 8.4 LTS. KHÔNG mở cổng ra ngoài – chỉ container app nói chuyện được với nó.
+#   app   : ứng dụng Spring Boot 4 + giao diện, build từ backend/ + frontend/ của repo (xem Dockerfile cùng thư mục).
+#   caddy : "cửa trước" DUY NHẤT mở cổng 80/443 ra Internet. Caddy tự xin + tự gia hạn chứng chỉ HTTPS
+#           (Let's Encrypt/ZeroSSL), tự chuyển http -> https, rồi chuyển tiếp yêu cầu vào app:8080.
+#
+#     Điện thoại --HTTPS--> [caddy :443] --HTTP nội bộ--> [app :8080] --JDBC nội bộ--> [mysql :3306]
+#
+# Cách dùng (đứng trong thư mục deploy/cloud/ trên máy chủ) – chi tiết ở deploy/HUONG_DAN_CLOUD.md:
+#   cp .env.example .env && chmod 600 .env && nano .env   # điền mật khẩu, tên miền
+#   docker compose up -d --build                          # build image app + chạy nền cả 3 dịch vụ
+#   docker compose ps                                     # xem trạng thái (mysql phải "healthy")
+#   docker compose logs -f app                            # xem log ứng dụng (Ctrl+C để thoát xem)
+#
+# Cú pháp ${TEN_BIEN}: Docker Compose tự lấy giá trị từ file .env cùng thư mục.
+#   ${BIEN:-mac_dinh}    : nếu .env không có/để trống thì dùng "mac_dinh"
+#   ${BIEN:?thong bao}   : BẮT BUỘC có – thiếu thì Compose dừng và in thông báo (tránh chạy với mật khẩu rỗng)
+#
+# Khác bản gốc (E:\DoAnTotNghiepWeb): tên biến môi trường theo bản refactor (MYSQL_*, JWT_SECRET, APP_ADMIN_*...),
+# build context là gốc repo (cần cả frontend/), tắt Swagger + tắt in câu SQL khi chạy thật.
+# =====================================================================================
+
+# Tên "dự án" Compose -> tên volume/mạng có tiền tố qlbh_ (ví dụ volume qlbh_mysql-data)
+name: qlbh
+
+# Khối "x-..." là phần mở rộng tự đặt tên, Compose bỏ qua; dùng để khai báo 1 lần rồi tái sử dụng.
+# &nhat-ky đặt tên (anchor) cho khối này; bên dưới "*nhat-ky" nghĩa là "dán lại đúng khối đó".
+# Mục đích: giới hạn file log của mỗi container (mặc định Docker để log phình mãi tới đầy ổ đĩa).
+x-nhat-ky: &nhat-ky
+  driver: json-file
+  options:
+    max-size: "10m"   # mỗi file log tối đa 10 MB
+    max-file: "5"     # giữ tối đa 5 file -> tối đa ~50 MB/container
+
+services:
+  # -----------------------------------------------------------------------------
+  mysql:
+    # Image chính thức MySQL dòng 8.4 LTS (bản 8.0 đã hết hỗ trợ từ 04/2026). Chạy được trên máy ARM (Oracle A1).
+    image: mysql:8.4
+    # Tự khởi động lại khi lỗi hoặc khi máy chủ khởi động lại (trừ khi chính mình chủ động "docker compose stop").
+    restart: unless-stopped
+    environment:
+      # Các biến này CHỈ có tác dụng ở LẦN CHẠY ĐẦU (khi volume dữ liệu còn trống): image MySQL dùng chúng để
+      # tạo mật khẩu root, tạo CSDL và tạo tài khoản ứng dụng (tài khoản này chỉ có quyền trên đúng CSDL đó).
+      # Đổi các biến này SAU lần chạy đầu sẽ KHÔNG đổi mật khẩu trong MySQL (phải đổi bằng lệnh SQL).
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Chưa đặt MYSQL_ROOT_PASSWORD trong file .env}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-qlbh}
+      MYSQL_USER: ${MYSQL_USER:-qlbh_app}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Chưa đặt MYSQL_PASSWORD trong file .env}
+      # (Giờ của dữ liệu do ứng dụng quyết định: serverTimezone=Asia/Ho_Chi_Minh trong chuỗi kết nối của
+      #  application.properties + BackendApplication đặt múi giờ mặc định – không cần chỉnh múi giờ cho MySQL.)
+    volumes:
+      # "volume có tên": dữ liệu MySQL nằm ngoài container -> xoá/tạo lại container KHÔNG mất dữ liệu.
+      # (Chỉ mất khi chạy "docker compose down -v" – ĐỪNG thêm -v nếu không chắc.)
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      # Docker hỏi thăm MySQL 10 giây/lần. "mysqladmin ping" trả về thành công khi máy chủ MySQL đã nhận kết nối
+      # (-h 127.0.0.1 buộc dùng TCP: trong lúc khởi tạo lần đầu MySQL tạm tắt mạng nên chưa "healthy").
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "--silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 60s
+    # Cho MySQL tối đa 60 giây để ghi xong dữ liệu khi tắt (mặc định Docker chỉ chờ 10 giây).
+    stop_grace_period: 60s
+    logging: *nhat-ky
+    # KHÔNG có khóa "ports:" -> cổng 3306 không mở ra Internet. Chỉ nằm trong mạng "backend".
+    networks:
+      - backend
+
+  # -----------------------------------------------------------------------------
+  app:
+    build:
+      # Thư mục gốc khi build = GỐC REPO (tính từ thư mục chứa file này: deploy/cloud/ -> ../..),
+      # vì image cần cả backend/ lẫn frontend/. File nào được gửi vào Docker do Dockerfile.dockerignore quyết định.
+      context: ../..
+      # Đường dẫn Dockerfile TÍNH TỪ context ở trên
+      dockerfile: deploy/cloud/Dockerfile
+    # Tên image sau khi build (để "docker images" dễ nhận ra)
+    image: qlbh-app:latest
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        # Chỉ khởi động app khi MySQL đã "healthy" -> tránh lỗi "Connection refused" lúc Flyway tạo bảng.
+        condition: service_healthy
+    environment:
+      # Tên biến đúng như backend/.env.example và application.properties của bản refactor.
+      # Cổng ứng dụng nghe BÊN TRONG container (application.properties: server.port=${PORT}, không có mặc định).
+      PORT: "8080"
+      # "production": lỗi 500 bất ngờ chỉ trả câu chung chung cho trình duyệt (chi tiết nằm ở log + Nhật ký lỗi của ADMIN).
+      APP_ENV: production
+      # "mysql" là tên dịch vụ ở trên – Docker tự phân giải thành IP của container MySQL trong mạng nội bộ.
+      # Chuỗi kết nối đầy đủ ghép trong application.properties: jdbc:mysql://${MYSQL_HOST}/${MYSQL_DATABASE}?...
+      # Không đặt sslMode -> mặc định PREFERRED: kết nối app <-> MySQL vẫn được mã hoá TLS bằng chứng chỉ MySQL tự sinh.
+      MYSQL_HOST: "mysql:3306"
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-qlbh}
+      MYSQL_USER: ${MYSQL_USER:-qlbh_app}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Chưa đặt MYSQL_PASSWORD trong file .env}
+      # Khoá bí mật ký JWT (HMAC). Phải dài >= 32 ký tự (thư viện jjwt từ chối khoá ngắn). Lộ khoá = ai cũng tự ký được
+      # token đăng nhập -> chỉ nằm trong .env. Đổi khoá = mọi người phải đăng nhập lại.
+      JWT_SECRET: ${JWT_SECRET:?Chưa đặt JWT_SECRET trong file .env}
+      # Cookie refresh_token chỉ được gửi qua HTTPS (cờ Secure). Caddy luôn dùng HTTPS nên đặt cứng "true".
+      COOKIE_SECURE: "true"
+      # Tài khoản ADMIN đầu tiên – CHỈ dùng khi bảng account còn trống (lần chạy đầu). Sau đó để trống trong .env.
+      APP_ADMIN_PHONE: ${APP_ADMIN_PHONE:-}
+      APP_ADMIN_PASSWORD: ${APP_ADMIN_PASSWORD:-}
+      # Thông tin in ở đầu sổ doanh thu mẫu S1a-HKD (để trống -> in dòng chấm để ghi tay)
+      APP_SHOP_NAME: ${APP_SHOP_NAME:-}
+      APP_SHOP_ADDRESS: ${APP_SHOP_ADDRESS:-}
+      APP_SHOP_TAX_CODE: ${APP_SHOP_TAX_CODE:-}
+      APP_SHOP_LOCATION: ${APP_SHOP_LOCATION:-}
+      # KHÔNG đặt SPRING_PROFILES_ACTIVE=demo: profile demo nạp tài khoản mẫu có MẬT KHẨU CÔNG KHAI trong REFACTOR.md
+      # (0900000000/admin123...). Triển khai thật dùng CSDL trống, không nạp dữ liệu giả (AGENTS.md luật 2 của bản gốc).
+    # Tham số dòng lệnh nối vào sau ENTRYPOINT của Dockerfile (Spring Boot hiểu dạng --ten.thuoc.tinh=gia_tri,
+    # và giá trị dòng lệnh THẮNG giá trị trong application.properties):
+    command:
+      # Tin header X-Forwarded-For/Proto do Caddy gửi (Caddy ở mạng Docker nội bộ 172.x – nằm trong dải "proxy tin cậy"
+      # mặc định của Tomcat) -> ứng dụng biết IP thật của người dùng và biết họ đang vào bằng HTTPS.
+      - "--server.forward-headers-strategy=native"
+      # Tắt in từng câu SQL ra log (application.properties đang bật show-sql=true cho lúc lập trình):
+      # log gọn, nhanh hơn, không phơi cấu trúc truy vấn.
+      - "--spring.jpa.show-sql=false"
+      # Tắt Swagger (trang tài liệu API /swagger-ui.html và /v3/api-docs). SecurityConfig đang cho phép xem tự do
+      # (permitAll) – tiện khi lập trình nhưng khi chạy thật thì không để lộ bản đồ toàn bộ API ra Internet.
+      - "--springdoc.api-docs.enabled=false"
+      - "--springdoc.swagger-ui.enabled=false"
+    # Chặn tiến trình trong container tự nâng quyền (setuid...) – một lớp phòng thủ thêm, không ảnh hưởng ứng dụng.
+    security_opt:
+      - "no-new-privileges:true"
+    stop_grace_period: 30s
+    logging: *nhat-ky
+    # KHÔNG có "ports:": cổng 8080 không mở ra ngoài. Ở 2 mạng: backend (gặp MySQL) và web (gặp Caddy).
+    networks:
+      - backend
+      - web
+
+  # -----------------------------------------------------------------------------
+  caddy:
+    # Image chính thức Caddy 2 (máy chủ web tự động HTTPS)
+    image: caddy:2
+    restart: unless-stopped
+    depends_on:
+      - app
+    ports:
+      # "cổng-máy-chủ:cổng-container". 80 cần cho bước xác minh tên miền khi xin chứng chỉ + chuyển http->https.
+      - "80:80"
+      - "443:443"
+      # HTTP/3 (QUIC) chạy trên UDP 443 – nếu Security List chưa mở UDP thì trình duyệt tự dùng HTTP/2, vẫn chạy.
+      - "443:443/udp"
+    environment:
+      # Caddyfile đọc tên miền từ biến này: {$DOMAIN}
+      DOMAIN: ${DOMAIN:?Chưa đặt DOMAIN trong file .env}
+    volumes:
+      # :ro = chỉ đọc (container không sửa được file cấu hình)
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      # /data chứa CHỨNG CHỈ HTTPS + khoá riêng của chứng chỉ -> phải giữ lại, nếu mất Caddy phải xin lại
+      # (Let's Encrypt giới hạn số lần xin cho mỗi tên miền mỗi tuần).
+      - caddy-data:/data
+      - caddy-config:/config
+    security_opt:
+      - "no-new-privileges:true"
+    logging: *nhat-ky
+    networks:
+      - web
+
+# Khai báo các volume có tên dùng ở trên (Docker tự tạo, nằm trong /var/lib/docker/volumes/)
+volumes:
+  mysql-data:
+  caddy-data:
+  caddy-config:
+
+networks:
+  # internal: true = mạng kín, container trong mạng này KHÔNG ra được Internet và Internet không vào được.
+  # MySQL chỉ ở mạng này -> kể cả khi lỡ cấu hình sai tường lửa, MySQL vẫn không lộ ra ngoài.
+  backend:
+    internal: true
+  # Mạng thường nối Caddy với app; Caddy cần mạng này để ra Internet xin/gia hạn chứng chỉ HTTPS.
+  web:

@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+=====================================================================================
+qlbh-service.xml – cấu hình WinSW để chạy ứng dụng QLBH (bản refactor E:\thesis) như một DỊCH VỤ WINDOWS
+(CÁCH 1: máy tính ở quán)
+
+Dịch vụ Windows = chương trình chạy nền: tự bật khi máy khởi động (kể cả chưa ai đăng nhập), tự chạy lại khi lỗi,
+không có cửa sổ đen nào để người khác lỡ tay tắt. WinSW (Windows Service Wrapper) là một file .exe nhỏ "bọc" lệnh
+"java -jar qlbh.jar" thành dịch vụ.
+
+Đặt các file trong C:\QLBH\ như sau (xem deploy\HUONG_DAN_WINDOWS.md):
+    C:\QLBH\qlbh.jar               <- file jar build từ E:\thesis\backend (.\mvnw.cmd package), đổi tên
+    C:\QLBH\frontend\              <- CHÉP NGUYÊN thư mục E:\thesis\frontend (bản refactor đọc giao diện từ thư mục ngoài jar)
+    C:\QLBH\jre\                   <- Java Runtime 25 (giải nén từ file zip Temurin JRE 25, đổi tên thư mục thành "jre")
+    C:\QLBH\qlbh-service.exe       <- WinSW-x64.exe bản v2.12.0, ĐỔI TÊN thành qlbh-service.exe
+    C:\QLBH\qlbh-service.xml       <- CHÍNH FILE NÀY (tên phải trùng tên file .exe, chỉ khác đuôi)
+Lệnh quản lý (PowerShell "Run as administrator", đứng trong C:\QLBH):
+    .\qlbh-service.exe install | start | status | stop | restart | uninstall
+
+Cú pháp XML: <thẻ>giá trị</thẻ>; <thẻ thuộc_tính="giá trị"/> là thẻ tự đóng. Ghi chú nằm giữa "<!" + "- -" và "- -" + ">"
+(viết liền). Trong XML, ký tự & PHẢI viết là &amp; còn < viết là &lt; .
+%BASE% = thư mục chứa qlbh-service.exe (ở đây là C:\QLBH) – WinSW tự thay.
+
+BẢO MẬT: file này chứa mật khẩu CSDL + khoá ký JWT -> chỉ cho Administrators và SYSTEM đọc thư mục C:\QLBH
+(lệnh icacls trong hướng dẫn mục 6).
+=====================================================================================
+-->
+<service>
+  <!-- Mã dịch vụ (không dấu, không cách) – dùng trong lệnh: sc query qlbh, Stop-Service qlbh -->
+  <id>qlbh</id>
+  <!-- Tên hiển thị trong services.msc -->
+  <name>QLBH – Quản lý bán hàng</name>
+  <description>Ứng dụng quản lý bán hàng (Spring Boot 4) – chỉ nghe 127.0.0.1:8080 (điện thoại vào qua Cloudflare Tunnel). Phụ thuộc dịch vụ MySQL84.</description>
+
+  <!-- Chương trình cần chạy: java.exe của JRE đi kèm (không phụ thuộc Java cài trên máy, không lo PATH) -->
+  <executable>%BASE%\jre\bin\java.exe</executable>
+  <!--
+    Tham số cho java (phần TRƯỚC -jar là tham số của máy ảo Java, phần SAU tên file jar là tham số của ứng dụng):
+      -Xmx768m                         : giới hạn bộ nhớ Java 768 MB (máy quán vẫn dư RAM cho việc khác)
+      -Dstdout.encoding=UTF-8 ...      : ghi log tiếng Việt ra file ở dạng UTF-8 (mở bằng Notepad không lỗi font)
+      -jar "%BASE%\qlbh.jar"           : chạy file jar (nháy kép phòng đường dẫn có dấu cách)
+    Tham số ứng dụng (dạng "2 gạch ngang + tên.thuộc.tính=giá trị", THẮNG giá trị trong application.properties):
+      server.address=127.0.0.1         : CHỈ nhận kết nối từ chính máy này. Máy khác trong Wi-Fi (kể cả kẻ xấu
+                                         bắt được Wi-Fi) không gõ cửa trực tiếp được; điện thoại vào qua Cloudflare Tunnel
+                                         (cloudflared chạy trên chính máy này gọi vào localhost:8080).
+      server.forward-headers-strategy=native : tin header X-Forwarded-* do cloudflared gửi (đến từ 127.0.0.1 – nằm trong
+                                         dải proxy tin cậy mặc định của Tomcat) -> ghi đúng IP người dùng.
+      spring.jpa.show-sql=false        : tắt in từng câu SQL ra log (đang bật cho lúc lập trình).
+      springdoc.api-docs.enabled=false, springdoc.swagger-ui.enabled=false
+                                       : tắt trang tài liệu API (Swagger) – lúc lập trình SecurityConfig cho xem tự do.
+  -->
+  <arguments>-Xmx768m -Dstdout.encoding=UTF-8 -Dstderr.encoding=UTF-8 -jar "%BASE%\qlbh.jar" --server.address=127.0.0.1 --server.forward-headers-strategy=native --spring.jpa.show-sql=false --springdoc.api-docs.enabled=false --springdoc.swagger-ui.enabled=false</arguments>
+  <!-- Thư mục làm việc của ứng dụng (FRONTEND_DIR bên dưới tính từ thư mục này) -->
+  <workingdirectory>%BASE%</workingdirectory>
+
+  <!-- ===== Biến môi trường – tên giống backend\.env.example. THAY các giá trị DOI_... trước khi install ===== -->
+  <!-- Cổng ứng dụng (application.properties: server.port=${PORT}, không có giá trị mặc định -> bắt buộc đặt) -->
+  <env name="PORT" value="8080"/>
+  <!-- production: lỗi 500 bất ngờ chỉ trả câu chung chung cho trình duyệt; chi tiết ở log + trang Nhật ký lỗi của ADMIN -->
+  <env name="APP_ENV" value="production"/>
+  <!-- Kết nối CSDL: MySQL trên CHÍNH máy này. Chuỗi kết nối đầy đủ ghép trong application.properties. -->
+  <env name="MYSQL_HOST" value="localhost:3306"/>
+  <env name="MYSQL_DATABASE" value="qlbh"/>
+  <!-- Tài khoản MySQL RIÊNG của ứng dụng (tạo bằng tao-user-mysql.sql), KHÔNG dùng root -->
+  <env name="MYSQL_USER" value="qlbh_app"/>
+  <env name="MYSQL_PASSWORD" value="DOI_MAT_KHAU_QLBH_APP"/>
+  <!-- Khoá ký JWT: chuỗi ngẫu nhiên >= 32 ký tự (lệnh tạo 64 ký tự hex ở HUONG_DAN_WINDOWS.md mục 4).
+       Lộ khoá = người khác tự ký được token đăng nhập. Đổi khoá = mọi người phải đăng nhập lại. -->
+  <env name="JWT_SECRET" value="DOI_CHUOI_NGAU_NHIEN_64_KY_TU"/>
+  <!-- Cookie refresh_token chỉ đi qua HTTPS. Vẫn đăng nhập được trên chính máy này bằng http://localhost:8080
+       (Edge/Chrome/Firefox coi localhost là "an toàn"), còn điện thoại luôn vào bằng https:// của Cloudflare. -->
+  <env name="COOKIE_SECURE" value="true"/>
+  <!-- Giao diện: thư mục C:\QLBH\frontend (đường dẫn tương đối, tính từ workingdirectory ở trên) -->
+  <env name="FRONTEND_DIR" value="frontend"/>
+  <!-- Tài khoản ADMIN đầu tiên: chỉ dùng khi bảng account còn trống. Số điện thoại 9–11 chữ số (dùng để đăng nhập).
+       Đăng nhập + đổi mật khẩu xong thì xoá giá trị mật khẩu đi (value="") rồi Restart-Service qlbh. -->
+  <env name="APP_ADMIN_PHONE" value="DOI_SO_DIEN_THOAI_ADMIN"/>
+  <env name="APP_ADMIN_PASSWORD" value="DOI_MAT_KHAU_ADMIN_LAN_DAU"/>
+  <!-- Thông tin in trên sổ doanh thu S1a-HKD (để trống -> in dòng chấm ghi tay). Viết tiếng Việt có dấu bình thường. -->
+  <env name="APP_SHOP_NAME" value=""/>
+  <env name="APP_SHOP_ADDRESS" value=""/>
+  <env name="APP_SHOP_TAX_CODE" value=""/>
+  <env name="APP_SHOP_LOCATION" value=""/>
+
+  <!-- Chỉ chạy khi dịch vụ MySQL đã chạy. "MySQL84" là tên mặc định khi cài MySQL 8.4 –
+       kiểm tra tên thật bằng lệnh:  Get-Service MySQL*   rồi sửa nếu khác (ví dụ MySQL80). -->
+  <depend>MySQL84</depend>
+  <!-- Tự khởi động cùng Windows -->
+  <startmode>Automatic</startmode>
+  <!-- Ứng dụng thoát vì lỗi -> chạy lại sau 10 giây, lần 2 sau 30 giây, từ lần 3 sau 60 giây.
+       Đếm lỗi được xoá sau 1 giờ chạy ổn định. -->
+  <onfailure action="restart" delay="10 sec"/>
+  <onfailure action="restart" delay="30 sec"/>
+  <onfailure action="restart" delay="60 sec"/>
+  <resetfailure>1 hour</resetfailure>
+  <!-- Khi dừng dịch vụ: cho ứng dụng tối đa 30 giây để hoàn tất yêu cầu đang xử lý -->
+  <stoptimeout>30 sec</stoptimeout>
+
+  <!-- Log: C:\QLBH\logs\qlbh-service.out.log (log ứng dụng) và .err.log; quá 10 MB thì xoay vòng, giữ 8 file -->
+  <logpath>%BASE%\logs</logpath>
+  <log mode="roll-by-size">
+    <sizeThreshold>10240</sizeThreshold>
+    <keepFiles>8</keepFiles>
+  </log>
+</service>

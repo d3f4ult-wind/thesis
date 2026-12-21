@@ -1,0 +1,10 @@
+# =====================================================================================
+# mysql-sao-luu.cnf.example – MẪU file đăng nhập cho mysqldump khi sao lưu (CÁCH 1)
+# Chép thành C:\QLBH\sao-luu\mysql-sao-luu.cnf rồi thay mật khẩu (đúng mật khẩu qlbh_backup trong tao-user-mysql.sql).
+# Để mật khẩu trong file này (thư mục đã giới hạn quyền) thay vì gõ trên dòng lệnh -> không lộ qua danh sách tiến trình.
+# Dòng bắt đầu bằng # là ghi chú. [client] = nhóm tuỳ chọn áp dụng cho các chương trình khách (mysqldump, mysql).
+# =====================================================================================
+[client]
+user=qlbh_backup
+password=DOI_MAT_KHAU_QLBH_BACKUP
+host=localhost

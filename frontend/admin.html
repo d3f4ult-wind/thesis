@@ -12,6 +12,13 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- App trên điện thoại (PWA): "Thêm vào màn hình chính" -> có biểu tượng riêng, mở toàn màn hình như app.
+       File nằm trong /assets/ vì SecurityConfig đã cho tải tự do thư mục này (trình duyệt tải manifest khi CHƯA đăng nhập).
+       Cố ý KHÔNG có service worker -> điện thoại không giữ bản sao dữ liệu nào (deploy/HUONG_DAN_APP_VA_TU_XA.md). -->
+  <link rel="manifest" href="/assets/manifest.json">
+  <meta name="theme-color" content="#0f4c81">
+  <link rel="icon" type="image/png" sizes="192x192" href="/assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon.png">
   <title>Quản lý tài khoản</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

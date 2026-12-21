@@ -1,0 +1,41 @@
+# =====================================================================================
+# Dockerfile.dockerignore – danh sách file KHÔNG gửi vào Docker khi build (giống .gitignore nhưng cho Docker).
+# Docker (BuildKit) tự tìm file "<tên Dockerfile>.dockerignore" nằm CẠNH Dockerfile, nên không cần file
+# .dockerignore ở gốc repo.
+#
+# Cách đọc: mỗi dòng là một mẫu đường dẫn tính từ GỐC REPO (build context). Dòng bắt đầu bằng "!" = NGOẠI LỆ
+# (đưa trở lại). Dòng viết SAU thắng dòng viết trước. "**/" = ở mọi cấp thư mục.
+#
+# Chiến lược "chặn hết rồi mở đúng chỗ cần" (an toàn hơn liệt kê từng thứ cần chặn):
+#   1. "*"           : chặn MỌI thứ ở gốc repo (report_latex/, design/, deploy/, .git/, REFACTOR.md...)
+#   2. "!backend", "!frontend" : chỉ mở lại 2 thư mục Dockerfile cần
+#   3. Chặn tiếp các thứ thừa/nguy hiểm BÊN TRONG 2 thư mục đó – quan trọng nhất là file .env (bí mật thật).
+# =====================================================================================
+
+# 1. Chặn tất cả
+*
+
+# 2. Mở lại đúng 2 thư mục cần để build
+!backend
+!frontend
+
+# 3a. BÍ MẬT – tuyệt đối không vào image: backend/.env trên máy dev chứa mật khẩu MySQL, JWT_SECRET thật.
+#     "**/.env.*" chặn cả .env.local, .env.example... (image không cần file mẫu).
+**/.env
+**/.env.*
+
+# 3b. Kết quả build cũ trên máy Windows (Docker tự build lại từ mã nguồn), Maven Wrapper (image đã có sẵn Maven),
+#     file compose dùng khi lập trình (MySQL + MinIO cho máy dev, không dùng khi triển khai)
+backend/target
+backend/.mvn
+backend/mvnw
+backend/mvnw.cmd
+backend/docker-compose.yaml
+
+# 3c. Cấu hình IDE, file log, file hệ điều hành
+**/.idea
+**/.vscode
+**/*.iml
+**/*.log
+**/Thumbs.db
+**/.DS_Store
