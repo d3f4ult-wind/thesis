@@ -4,6 +4,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.Date;
+import java.util.UUID;
 
 import javax.crypto.SecretKey;
 
@@ -37,6 +38,7 @@ public class JWTService {
         }
     }
 
+    private static final String BEARER_PREFIX = "Bearer ";
     private static final String CLAIM_ID = "id";
     private static final String CLAIM_PHONE = "phone";
     private static final String CLAIM_ROLE_CODE = "roleCode";
@@ -45,6 +47,7 @@ public class JWTService {
     public String generateAccessToken(Account account) {
         long now = System.currentTimeMillis();
         return Jwts.builder()
+                .id(UUID.randomUUID().toString())
                 .claim(CLAIM_ID, account.getId().toString())
                 .claim(CLAIM_PHONE, account.getPhone())
                 .claim(CLAIM_ROLE_CODE, account.getRoleCode())
@@ -53,6 +56,12 @@ public class JWTService {
                 .expiration(new Date(now + Expiration.AUTH_ACCESS_TOKEN.toMillis()))
                 .signWith(getSigningKey())
                 .compact();
+    }
+
+    public static String extractToken(String authHeader) {
+        return authHeader != null && authHeader.startsWith(BEARER_PREFIX)
+                ? authHeader.substring(BEARER_PREFIX.length()).trim()
+                : null;
     }
 
     public UserHeader parseUser(String token) {

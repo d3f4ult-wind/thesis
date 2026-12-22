@@ -7,7 +7,6 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseCookie;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import com.thesis.backend.dto.auth.request.AuthChangePasswordRequest;
@@ -50,7 +49,7 @@ public class AuthService {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, ErrorMessage.AUTH_DISABLE);
         }
 
-        String accessToken = _jwtService.generateAccessToken(account);
+        String accessToken = issueAccessToken(account);
         issueRefreshToken(account, response);
 
         return AuthLoginResponse.builder().accessToken(accessToken).build();
@@ -80,22 +79,24 @@ public class AuthService {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, ErrorMessage.AUTH_DISABLE);
         }
 
-        String accessToken = _jwtService.generateAccessToken(account);
+        String accessToken = issueAccessToken(account);
         issueRefreshToken(account, response);
 
         return AuthLoginResponse.builder().accessToken(accessToken).build();
     }
 
-    public boolean logout(String refreshToken, HttpServletResponse response) {
+    public boolean logout(String refreshToken, String accessToken, HttpServletResponse response) {
         if (refreshToken != null && !refreshToken.isBlank()) {
             _cacheService.delete(CacheKey.AUTH_REFRESH_TOKEN + ":" + refreshToken);
+        }
+        if (accessToken != null && !accessToken.isBlank()) {
+            _cacheService.delete(CacheKey.AUTH_ACCESS_TOKEN + ":" + accessToken);
         }
         clearCookie(CacheKey.AUTH_REFRESH_TOKEN, response);
         return true;
     }
 
-    @Transactional
-    public boolean changePassword(String accountId, AuthChangePasswordRequest request) {
+    public boolean changePassword(String accountId, AuthChangePasswordRequest request, HttpServletResponse response) {
         if (accountId == null || accountId.isBlank()) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, ErrorMessage.AUTH_UNAUTHORIZED);
         }
@@ -125,7 +126,26 @@ public class AuthService {
         account.setPwHashed(EncryptService.encode(request.getNewPassword()));
         _accountRepository.save(account);
 
+        revokeTokens(id);
+        clearCookie(CacheKey.AUTH_REFRESH_TOKEN, response);
+
         return true;
+    }
+
+    public void revokeTokens(UUID accountId) {
+        _cacheService.deleteByValue(CacheKey.AUTH_REFRESH_TOKEN + ":", accountId);
+        revokeAccessTokens(accountId);
+    }
+
+    public void revokeAccessTokens(UUID accountId) {
+        _cacheService.deleteByValue(CacheKey.AUTH_ACCESS_TOKEN + ":", accountId);
+    }
+
+    private String issueAccessToken(Account account) {
+        String accessToken = _jwtService.generateAccessToken(account);
+        _cacheService.set(CacheKey.AUTH_ACCESS_TOKEN + ":" + accessToken, account.getId(),
+                Expiration.AUTH_ACCESS_TOKEN);
+        return accessToken;
     }
 
     private void issueRefreshToken(Account account, HttpServletResponse response) {

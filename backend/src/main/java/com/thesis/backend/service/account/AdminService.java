@@ -18,6 +18,7 @@ import com.thesis.backend.dto.account.response.AccountResponse;
 import com.thesis.backend.entity.account.Account;
 import com.thesis.backend.mapper.account.AccountMapper;
 import com.thesis.backend.repository.account.AccountRepository;
+import com.thesis.backend.service.auth.AuthService;
 import com.thesis.backend.service.auth.EncryptService;
 import com.thesis.backend.shared.constant.ErrorMessage;
 import com.thesis.backend.shared.controller.UserHeader;
@@ -32,8 +33,8 @@ import lombok.RequiredArgsConstructor;
 public class AdminService {
     private final AccountRepository _accountRepository;
     private final AccountMapper _accountMapper;
+    private final AuthService _authService;
 
-    @Transactional
     public boolean updateActive(UserHeader user, UUID accountId, AccountUpdateActiveRequest request) {
         checkAdminRole(user);
 
@@ -47,10 +48,13 @@ public class AdminService {
         account.setIsActive(request.getIsActive());
         _accountRepository.save(account);
 
+        if (!Boolean.TRUE.equals(request.getIsActive())) {
+            _authService.revokeTokens(accountId);
+        }
+
         return true;
     }
 
-    @Transactional
     public boolean updateRole(UserHeader user, UUID accountId, AccountUpdateRoleRequest request) {
         checkAdminRole(user);
 
@@ -65,6 +69,7 @@ public class AdminService {
 
         account.setRoleCode(roleCode);
         _accountRepository.save(account);
+        _authService.revokeAccessTokens(accountId);
 
         return true;
     }
@@ -96,7 +101,6 @@ public class AdminService {
         return _accountMapper.toResponse(account);
     }
 
-    @Transactional
     public boolean delete(UserHeader user, UUID accountId) {
         checkAdminRole(user);
 
@@ -109,10 +113,11 @@ public class AdminService {
 
         try {
             _accountRepository.delete(account);
-            _accountRepository.flush();
         } catch (DataIntegrityViolationException e) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, ErrorMessage.ACCOUNT_IN_USE);
         }
+
+        _authService.revokeTokens(accountId);
 
         return true;
     }

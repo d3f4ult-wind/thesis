@@ -1,4 +1,4 @@
-# CLAUDE.md — shopnet_api
+# CLAUDE.md
 
 ## Tổng quan
 

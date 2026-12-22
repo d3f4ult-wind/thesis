@@ -1,5 +1,6 @@
 package com.thesis.backend.controller;
 
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -7,6 +8,7 @@ import com.thesis.backend.dto.auth.request.AuthChangePasswordRequest;
 import com.thesis.backend.dto.auth.request.AuthLoginRequest;
 import com.thesis.backend.dto.auth.response.AuthLoginResponse;
 import com.thesis.backend.service.auth.AuthService;
+import com.thesis.backend.service.auth.JWTService;
 import com.thesis.backend.shared.constant.CacheKey;
 import com.thesis.backend.shared.controller.BaseController;
 
@@ -37,14 +39,15 @@ public class AuthController extends BaseController {
     @PostMapping("/logout")
     public ResponseEntity<Boolean> logout(
             @CookieValue(name = CacheKey.AUTH_REFRESH_TOKEN, required = false) String refreshToken,
+            @RequestHeader(name = HttpHeaders.AUTHORIZATION, required = false) String authHeader,
             HttpServletResponse response) {
-        return ResponseEntity.ok(_authService.logout(refreshToken, response));
+        return ResponseEntity.ok(_authService.logout(refreshToken, JWTService.extractToken(authHeader), response));
     }
 
     @PostMapping("/change-password")
     public ResponseEntity<Boolean> changePassword(
-            @Valid @RequestBody AuthChangePasswordRequest request
-    ) {
-        return ResponseEntity.ok(_authService.changePassword(getUserHeader().getId(), request));
+            @Valid @RequestBody AuthChangePasswordRequest request,
+            HttpServletResponse response) {
+        return ResponseEntity.ok(_authService.changePassword(getUserHeader().getId(), request, response));
     }
 }

@@ -2,6 +2,7 @@ package com.thesis.backend.middleware;
 
 import java.io.IOException;
 import java.util.List;
+import java.util.UUID;
 
 import org.springframework.http.HttpHeaders;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -9,6 +10,8 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import com.thesis.backend.service.auth.JWTService;
+import com.thesis.backend.service.cache.CacheService;
+import com.thesis.backend.shared.constant.CacheKey;
 import com.thesis.backend.shared.controller.UserHeader;
 
 import io.jsonwebtoken.JwtException;
@@ -20,21 +23,21 @@ import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
-    private static final String BEARER_PREFIX = "Bearer ";
-
     private final JWTService _jwtService;
+    private final CacheService _cacheService;
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
-        String authHeader = request.getHeader(HttpHeaders.AUTHORIZATION);
+        String accessToken = JWTService.extractToken(request.getHeader(HttpHeaders.AUTHORIZATION));
 
-        if (authHeader != null && authHeader.startsWith(BEARER_PREFIX)
+        if (accessToken != null
                 && SecurityContextHolder.getContext().getAuthentication() == null) {
             try {
-                UserHeader user = _jwtService.parseUser(authHeader.substring(BEARER_PREFIX.length()).trim());
+                UserHeader user = _jwtService.parseUser(accessToken);
+                UUID accountId = _cacheService.get(CacheKey.AUTH_ACCESS_TOKEN + ":" + accessToken);
 
-                if (Boolean.TRUE.equals(user.getIsActive())) {
+                if (accountId != null && Boolean.TRUE.equals(user.getIsActive())) {
                     UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(
                             user, null, List.of());
                     SecurityContextHolder.getContext().setAuthentication(authentication);

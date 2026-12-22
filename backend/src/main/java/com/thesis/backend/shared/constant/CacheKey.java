@@ -8,4 +8,5 @@ public final class CacheKey {
 
     // auth
     public static final String AUTH_REFRESH_TOKEN = "auth_refresh_token";
+    public static final String AUTH_ACCESS_TOKEN = "auth_access_token";
 }

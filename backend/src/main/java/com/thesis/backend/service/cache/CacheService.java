@@ -77,6 +77,14 @@ public class CacheService {
         return _cache.asMap().remove(key) != null;
     }
 
+    public <T> void deleteByValue(String keyPrefix, T value) {
+        if (keyPrefix == null || keyPrefix.isBlank() || value == null)
+            return;
+        String json = _objectMapper.writeValueAsString(value);
+        _cache.asMap().entrySet().removeIf(
+                item -> item.getKey().startsWith(keyPrefix) && json.equals(item.getValue().payload()));
+    }
+
     public void clear() {
         _cache.invalidateAll();
     }
