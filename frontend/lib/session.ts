@@ -3,7 +3,7 @@ import type { CurrentUser } from "@/types/auth";
 export type Session =
   | { status: "loading"; user: null }
   | { status: "authenticated"; user: CurrentUser }
-  | { status: "anonymous"; user: null }
+  | { status: "anonymous"; user: null; notice?: string }
   | { status: "error"; user: null };
 
 const LOADING: Session = { status: "loading", user: null };
@@ -17,7 +17,7 @@ function publish(next: Session) {
   listeners.forEach((listener) => listener());
 }
 
-function decodeUser(token: string): CurrentUser {
+export function decodeUser(token: string): CurrentUser {
   const payload = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
   const bytes = Uint8Array.from(atob(payload), (char) => char.charCodeAt(0));
   const claims = JSON.parse(new TextDecoder().decode(bytes)) as Partial<Record<string, unknown>>;
@@ -38,9 +38,9 @@ export function setAccessToken(token: string) {
   publish({ status: "authenticated", user });
 }
 
-export function clearSession() {
+export function clearSession(notice?: string) {
   accessToken = null;
-  publish({ status: "anonymous", user: null });
+  publish({ status: "anonymous", user: null, notice });
 }
 
 export function setSessionStatus(status: "loading" | "error") {

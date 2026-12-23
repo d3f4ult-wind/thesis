@@ -8,7 +8,7 @@ import com.thesis.backend.dto.auth.request.AuthChangePasswordRequest;
 import com.thesis.backend.dto.auth.request.AuthLoginRequest;
 import com.thesis.backend.dto.auth.response.AuthLoginResponse;
 import com.thesis.backend.service.auth.AuthService;
-import com.thesis.backend.service.auth.JWTService;
+import com.thesis.backend.service.auth.JWTService.JWTServiceExtension;
 import com.thesis.backend.shared.constant.CacheKey;
 import com.thesis.backend.shared.controller.BaseController;
 
@@ -41,7 +41,8 @@ public class AuthController extends BaseController {
             @CookieValue(name = CacheKey.AUTH_REFRESH_TOKEN, required = false) String refreshToken,
             @RequestHeader(name = HttpHeaders.AUTHORIZATION, required = false) String authHeader,
             HttpServletResponse response) {
-        return ResponseEntity.ok(_authService.logout(refreshToken, JWTService.extractToken(authHeader), response));
+        return ResponseEntity.ok(_authService.logout(refreshToken, JWTServiceExtension.extractToken(authHeader),
+                response));
     }
 
     @PostMapping("/change-password")

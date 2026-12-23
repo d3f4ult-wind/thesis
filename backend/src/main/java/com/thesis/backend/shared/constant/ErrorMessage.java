@@ -30,7 +30,42 @@ public final class ErrorMessage {
     public static final String SHOP_INVALID_NAME_SIZE = "Tên shop không được vượt quá 255 ký tự.";
     public static final String SHOP_EMPTY_OWNER = "Chủ shop không được để trống.";
     public static final String SHOP_NOT_FOUND = "Không tìm thấy shop.";
-    public static final String SHOP_FORBIDDEN = "Bạn không có quyền chỉnh sửa shop này.";
+    public static final String SHOP_FORBIDDEN = "Bạn không có quyền thao tác với shop này.";
+
+    // product
+    public static final String NAME_EMPTY = "Tên không được để trống.";
+    public static final String NAME_INVALID_SIZE = "Tên không được vượt quá 255 ký tự.";
+    public static final String PRODUCT_NOT_FOUND = "Không tìm thấy sản phẩm.";
+    public static final String PRODUCT_INVALID_CODE_SIZE = "Mã sản phẩm không được vượt quá 64 ký tự.";
+    public static final String PRODUCT_CODE_EXISTS = "Mã sản phẩm đã tồn tại.";
+    public static final String PRODUCT_INVALID_PRICE = "Giá phải lớn hơn hoặc bằng 0.";
+    public static final String PRODUCT_INVALID_IMAGE = "Đường dẫn ảnh không hợp lệ.";
+    public static final String PRODUCT_INVALID_PARENT = "Sản phẩm cha phải là sản phẩm gốc.";
+    public static final String PRODUCT_NOT_ROOT = "Chỉ thực hiện được trên sản phẩm gốc.";
+    public static final String PRODUCT_HAS_VARIANTS = "Sản phẩm còn biến thể, không thể xóa.";
+    public static final String PRODUCT_CATEGORY_NOT_FOUND = "Không tìm thấy danh mục.";
+    public static final String PRODUCT_CATEGORY_IN_USE = "Danh mục đang được sử dụng, không thể xóa.";
+    public static final String PRODUCT_ATTRIBUTE_NOT_FOUND = "Không tìm thấy thuộc tính.";
+    public static final String PRODUCT_ATTRIBUTE_VALUE_NOT_FOUND = "Không tìm thấy giá trị thuộc tính.";
+    public static final String PRODUCT_ATTRIBUTE_VALUE_EMPTY = "Giá trị thuộc tính không được để trống.";
+    public static final String PRODUCT_ATTRIBUTE_VALUE_INVALID_SIZE = "Giá trị thuộc tính không được vượt quá 255 ký tự.";
+    public static final String PRODUCT_ATTRIBUTE_VALUE_INVALID = "Giá trị thuộc tính không hợp lệ với sản phẩm.";
+    public static final String PRODUCT_ATTRIBUTE_VALUE_DUPLICATED = "Mỗi thuộc tính chỉ được chọn một giá trị.";
+    public static final String PRODUCT_UNIT_NOT_FOUND = "Không tìm thấy đơn vị.";
+    public static final String PRODUCT_UNIT_INVALID = "Đơn vị không hợp lệ với sản phẩm.";
+    public static final String PRODUCT_UNIT_INVALID_PARENT = "Đơn vị cha phải là đơn vị gốc của sản phẩm.";
+    public static final String PRODUCT_UNIT_ROOT_EXISTS = "Sản phẩm đã có đơn vị gốc, đơn vị mới phải có đơn vị cha.";
+    public static final String PRODUCT_UNIT_INVALID_RATE = "Tỷ lệ quy đổi phải là số nguyên lớn hơn 0.";
+    public static final String PRODUCT_UNIT_ROOT_RATE = "Đơn vị gốc không có tỷ lệ quy đổi.";
+
+    // product create
+    public static final String PRODUCT_VARIANT_INVALID = "Biến thể không hợp lệ.";
+    public static final String PRODUCT_TOO_MANY_VARIANTS = "Chỉ được tạo tối đa 100 biến thể mỗi lần.";
+    public static final String PRODUCT_VARIANT_NESTED = "Biến thể không được kèm thuộc tính, đơn vị hoặc biến thể riêng.";
+    public static final String PRODUCT_CODE_DUPLICATED = "Mã sản phẩm bị trùng trong yêu cầu.";
+    public static final String PRODUCT_ATTRIBUTE_DUPLICATED = "Tên thuộc tính hoặc giá trị thuộc tính bị trùng.";
+    public static final String PRODUCT_ATTRIBUTE_SELECTION_INVALID = "Thuộc tính hoặc giá trị được chọn không tồn tại.";
+    public static final String PRODUCT_UNIT_DUPLICATED = "Tên đơn vị bị trùng.";
 
     // code
     public static final String CODE_INVALID_COUNT = "Số lượng mã phải lớn hơn hoặc bằng 1.";

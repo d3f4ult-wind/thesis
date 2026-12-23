@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { Warehouse } from "lucide-react";
 import { useSession } from "@/components/auth/use-session";
@@ -9,18 +10,23 @@ import { FormError, TextField } from "@/components/ui/field";
 import { errorMessage } from "@/lib/api";
 import { login, restoreSession } from "@/lib/auth";
 
+const BACKGROUND_URL =
+  "https://media-cdn-v2.laodong.vn/storage/newsportal/2022/4/6/1031467/Bach-Khoa.jpg";
+
 export function LoginForm() {
   const router = useRouter();
-  const { status } = useSession();
+  const session = useSession();
+  const { status } = session;
+  const notice = session.status === "anonymous" ? session.notice : undefined;
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
-  const [error, setError] = useState("");
+  const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<{ phone?: string; password?: string }>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
     if (status === "loading") void restoreSession();
-    if (status === "authenticated") router.replace("/admin/accounts");
+    if (status === "authenticated") router.replace("/");
   }, [status, router]);
 
   async function handleSubmit(event: React.FormEvent) {
@@ -43,8 +49,10 @@ export function LoginForm() {
   }
 
   return (
-    <main className="flex min-h-dvh items-center justify-center p-4">
-      <div className="w-full max-w-sm">
+    <main className="relative isolate flex min-h-dvh items-center justify-center p-4">
+      <Image src={BACKGROUND_URL} alt="" fill unoptimized preload className="-z-20 object-cover" />
+      <div className="absolute inset-0 -z-10 bg-zinc-900/45" aria-hidden />
+      <div className="w-full max-w-sm rounded-xl border border-zinc-200 bg-white p-6 shadow-md sm:p-8">
         <div className="mb-6 flex items-center gap-3">
           <span className="flex size-11 items-center justify-center rounded-lg bg-yellow-400 text-zinc-900">
             <Warehouse className="size-6" strokeWidth={1.75} aria-hidden />
@@ -58,9 +66,9 @@ export function LoginForm() {
           noValidate
           method="post"
           onSubmit={handleSubmit}
-          className="space-y-5 rounded-xl border border-zinc-200 bg-white p-6 shadow-xs"
+          className="space-y-5"
         >
-          <FormError message={error} />
+          <FormError message={error ?? notice ?? ""} />
           <TextField
             label="Số điện thoại"
             name="phone"

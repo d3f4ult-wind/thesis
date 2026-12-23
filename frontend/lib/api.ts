@@ -1,5 +1,6 @@
 import type { LoginResponse } from "@/types/auth";
-import { clearSession, getAccessToken, setAccessToken } from "@/lib/session";
+import { getRoles } from "@/lib/roles";
+import { clearSession, decodeUser, getAccessToken, setAccessToken } from "@/lib/session";
 
 const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3000").replace(/\/$/, "");
 const AUTH_LOCK = "thesis-auth";
@@ -13,8 +14,14 @@ export class ApiError extends Error {
   }
 }
 
+export class InactiveAccountError extends ApiError {
+  constructor() {
+    super(401, "Tài khoản không hoạt động.");
+  }
+}
+
 interface RequestOptions {
-  method?: "GET" | "POST" | "PATCH" | "DELETE";
+  method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
   body?: unknown;
   signal?: AbortSignal;
 }
@@ -44,7 +51,8 @@ async function readError(response: Response): Promise<ApiError> {
 
 export async function send<T>(path: string, options: RequestOptions, token: string | null): Promise<T> {
   const headers: Record<string, string> = {};
-  if (options.body !== undefined) headers["Content-Type"] = "application/json";
+  const isFormData = options.body instanceof FormData;
+  if (options.body !== undefined && !isFormData) headers["Content-Type"] = "application/json";
   if (token) headers.Authorization = `Bearer ${token}`;
 
   let response: Response;
@@ -52,7 +60,7 @@ export async function send<T>(path: string, options: RequestOptions, token: stri
     response = await fetch(`${API_URL}${path}`, {
       method: options.method ?? "GET",
       headers,
-      body: options.body === undefined ? undefined : JSON.stringify(options.body),
+      body: isFormData ? (options.body as FormData) : JSON.stringify(options.body),
       credentials: "include",
       signal: options.signal,
     });
@@ -74,15 +82,24 @@ export function sendPublic<T>(path: string, options: RequestOptions = {}): Promi
   return send<T>(path, options, null);
 }
 
+export async function acceptLogin({ access_token: token }: LoginResponse): Promise<void> {
+  if (getRoles(decodeUser(token).roleCode).length === 0) {
+    await send<boolean>("/auth/logout", { method: "POST" }, token).catch(() => undefined);
+    throw new InactiveAccountError();
+  }
+  setAccessToken(token);
+}
+
 let pendingRefresh: Promise<void> | null = null;
 
 export function refreshSession(): Promise<void> {
   pendingRefresh ??= withAuthLock(async () => {
-    const response = await sendPublic<LoginResponse>("/auth/refresh", { method: "POST" });
-    setAccessToken(response.access_token);
+    await acceptLogin(await sendPublic<LoginResponse>("/auth/refresh", { method: "POST" }));
   })
     .catch((error: unknown) => {
-      if (error instanceof ApiError && error.status === 401) clearSession();
+      if (error instanceof ApiError && error.status === 401) {
+        clearSession(error instanceof InactiveAccountError ? error.message : undefined);
+      }
       throw error;
     })
     .finally(() => {

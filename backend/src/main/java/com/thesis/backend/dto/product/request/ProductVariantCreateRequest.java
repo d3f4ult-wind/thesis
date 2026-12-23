@@ -1,0 +1,47 @@
+package com.thesis.backend.dto.product.request;
+
+import java.util.List;
+
+import com.fasterxml.jackson.annotation.JsonProperty;
+import com.thesis.backend.shared.constant.ErrorMessage;
+
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.PositiveOrZero;
+import jakarta.validation.constraints.Size;
+import lombok.Data;
+
+@Data
+public class ProductVariantCreateRequest {
+    @Size(max = 64, message = ErrorMessage.PRODUCT_INVALID_CODE_SIZE)
+    @JsonProperty("code")
+    private String code;
+
+    @NotBlank(message = ErrorMessage.NAME_EMPTY)
+    @Size(max = 255, message = ErrorMessage.NAME_INVALID_SIZE)
+    @JsonProperty("name")
+    private String name;
+
+    @JsonProperty("description")
+    private String description;
+
+    @NotNull(message = ErrorMessage.PRODUCT_INVALID_PRICE)
+    @PositiveOrZero(message = ErrorMessage.PRODUCT_INVALID_PRICE)
+    @JsonProperty("sale_price")
+    private Long salePrice;
+
+    @NotNull(message = ErrorMessage.PRODUCT_INVALID_PRICE)
+    @PositiveOrZero(message = ErrorMessage.PRODUCT_INVALID_PRICE)
+    @JsonProperty("cost_price")
+    private Long costPrice;
+
+    @JsonProperty("image_url")
+    private String imageUrl;
+
+    @JsonProperty("unit_name")
+    private String unitName;
+
+    @JsonProperty("attribute_values")
+    private List<@NotNull(message = ErrorMessage.PRODUCT_ATTRIBUTE_SELECTION_INVALID) @Valid ProductAttributeSelectionRequest> attributeValues;
+}

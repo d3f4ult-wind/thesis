@@ -11,6 +11,12 @@ const DATE_TIME_FORMAT = new Intl.DateTimeFormat("vi-VN", {
   minute: "2-digit",
 });
 
+const NUMBER_FORMAT = new Intl.NumberFormat("vi-VN");
+
+export function formatNumber(value: number): string {
+  return NUMBER_FORMAT.format(value);
+}
+
 export function formatDateTime(value: string): string {
   return DATE_TIME_FORMAT.format(new Date(value));
 }

@@ -7,3 +7,8 @@ export function validatePassword(password: string): string | undefined {
   if (!password.trim()) return "Vui lòng nhập mật khẩu.";
   if (password.length < 6) return "Mật khẩu phải có ít nhất 6 ký tự.";
 }
+
+export function validateName(value: string, label: string): string | undefined {
+  if (!value.trim()) return `${label} không được để trống.`;
+  if (value.trim().length > 255) return `${label} không được vượt quá 255 ký tự.`;
+}

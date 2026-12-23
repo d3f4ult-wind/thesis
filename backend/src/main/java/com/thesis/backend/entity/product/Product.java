@@ -3,7 +3,6 @@ package com.thesis.backend.entity.product;
 import java.time.OffsetDateTime;
 import java.util.UUID;
 
-import com.thesis.backend.entity.category.Category;
 import com.thesis.backend.entity.shop.Shop;
 import com.thesis.backend.shared.entity.HasCode;
 
@@ -28,12 +27,16 @@ public class Product implements HasCode {
     private Shop shop;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "category_id", foreignKey = @ForeignKey(name = "fk_product_category"))
-    private Category category;
+    @JoinColumn(name = "product_category_id", foreignKey = @ForeignKey(name = "fk_product_product_category"))
+    private ProductCategory productCategory;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "parent_id", foreignKey = @ForeignKey(name = "fk_product_parent"))
     private Product parent;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "unit_id", foreignKey = @ForeignKey(name = "fk_product_unit"))
+    private ProductUnit unit;
 
     @Column(name = "code", nullable = false, length = 64)
     private String code;
@@ -52,7 +55,6 @@ public class Product implements HasCode {
 
     @Column(name = "image_url", columnDefinition = "TEXT")
     private String imageUrl;
-
 
     @Builder.Default
     @Column(name = "created_at", nullable = false, updatable = false)

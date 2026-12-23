@@ -66,7 +66,7 @@ public class MinioService {
             }
             _minioClient.setBucketPolicy(SetBucketPolicyArgs.builder()
                     .bucket(_bucket)
-                    .config(PUBLIC_READ_POLICY.formatted(getPublicResources()))
+                    .config(PUBLIC_READ_POLICY.formatted(MinioServiceExtension.getPublicResources(_bucket)))
                     .build());
         } catch (Exception e) {
             log.error("Không thể khởi tạo bucket MinIO: {}", _bucket, e);
@@ -85,7 +85,7 @@ public class MinioService {
                     .contentType(contentType)
                     .build());
         } catch (Exception e) {
-            throw storageError("Không thể tải tệp lên MinIO", e);
+            throw MinioServiceExtension.storageError("Không thể tải tệp lên MinIO", e);
         }
 
         return path;
@@ -108,7 +108,7 @@ public class MinioService {
                 failed++;
             }
         } catch (Exception e) {
-            throw storageError("Không thể xóa tệp trên MinIO", e);
+            throw MinioServiceExtension.storageError("Không thể xóa tệp trên MinIO", e);
         }
 
         if (failed > 0) {
@@ -125,7 +125,7 @@ public class MinioService {
 
         List<String> batch = new ArrayList<>();
         for (Result<Item> result : results) {
-            Item item = getItem(result);
+            Item item = MinioServiceExtension.getItem(result);
             if (item.isDir() || !item.lastModified().toInstant().isBefore(modifiedBefore)) {
                 continue;
             }
@@ -140,23 +140,28 @@ public class MinioService {
         }
     }
 
-    private static Item getItem(Result<Item> result) {
-        try {
-            return result.get();
-        } catch (Exception e) {
-            throw storageError("Không thể đọc danh sách tệp trên MinIO", e);
+    public static class MinioServiceExtension {
+        private MinioServiceExtension() {
         }
-    }
 
-    private String getPublicResources() {
-        return Arrays.stream(EStorageFolder.values())
-                .filter(EStorageFolder::isPublic)
-                .map(folder -> "\"arn:aws:s3:::" + _bucket + "/" + folder.getPath() + "*\"")
-                .collect(Collectors.joining(", "));
-    }
+        public static Item getItem(Result<Item> result) {
+            try {
+                return result.get();
+            } catch (Exception e) {
+                throw storageError("Không thể đọc danh sách tệp trên MinIO", e);
+            }
+        }
 
-    private static ResponseStatusException storageError(String message, Exception e) {
-        log.error(message, e);
-        return new ResponseStatusException(HttpStatus.BAD_GATEWAY, ErrorMessage.STORAGE_ERROR);
+        public static String getPublicResources(String bucket) {
+            return Arrays.stream(EStorageFolder.values())
+                    .filter(EStorageFolder::isPublic)
+                    .map(folder -> "\"arn:aws:s3:::" + bucket + "/" + folder.getPath() + "*\"")
+                    .collect(Collectors.joining(", "));
+        }
+
+        public static ResponseStatusException storageError(String message, Exception e) {
+            log.error(message, e);
+            return new ResponseStatusException(HttpStatus.BAD_GATEWAY, ErrorMessage.STORAGE_ERROR);
+        }
     }
 }

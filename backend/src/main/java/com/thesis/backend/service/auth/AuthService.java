@@ -49,8 +49,8 @@ public class AuthService {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, ErrorMessage.AUTH_DISABLE);
         }
 
-        String accessToken = issueAccessToken(account);
-        issueRefreshToken(account, response);
+        String accessToken = AuthServiceExtension.issueAccessToken(_jwtService, _cacheService, account);
+        AuthServiceExtension.issueRefreshToken(_cacheService, _cookieSecure, _cookieSameSite, account, response);
 
         return AuthLoginResponse.builder().accessToken(accessToken).build();
     }
@@ -65,22 +65,22 @@ public class AuthService {
         _cacheService.delete(cacheKey);
 
         if (accountId == null) {
-            clearCookie(CacheKey.AUTH_REFRESH_TOKEN, response);
+            AuthServiceExtension.clearCookie(_cookieSecure, _cookieSameSite, CacheKey.AUTH_REFRESH_TOKEN, response);
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, ErrorMessage.AUTH_REFRESH_TOKEN_INVALID);
         }
 
         Account account = _accountRepository.findById(accountId).orElse(null);
         if (account == null) {
-            clearCookie(CacheKey.AUTH_REFRESH_TOKEN, response);
+            AuthServiceExtension.clearCookie(_cookieSecure, _cookieSameSite, CacheKey.AUTH_REFRESH_TOKEN, response);
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, ErrorMessage.AUTH_REFRESH_TOKEN_INVALID);
         }
         if (!Boolean.TRUE.equals(account.getIsActive())) {
-            clearCookie(CacheKey.AUTH_REFRESH_TOKEN, response);
+            AuthServiceExtension.clearCookie(_cookieSecure, _cookieSameSite, CacheKey.AUTH_REFRESH_TOKEN, response);
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, ErrorMessage.AUTH_DISABLE);
         }
 
-        String accessToken = issueAccessToken(account);
-        issueRefreshToken(account, response);
+        String accessToken = AuthServiceExtension.issueAccessToken(_jwtService, _cacheService, account);
+        AuthServiceExtension.issueRefreshToken(_cacheService, _cookieSecure, _cookieSameSite, account, response);
 
         return AuthLoginResponse.builder().accessToken(accessToken).build();
     }
@@ -92,7 +92,7 @@ public class AuthService {
         if (accessToken != null && !accessToken.isBlank()) {
             _cacheService.delete(CacheKey.AUTH_ACCESS_TOKEN + ":" + accessToken);
         }
-        clearCookie(CacheKey.AUTH_REFRESH_TOKEN, response);
+        AuthServiceExtension.clearCookie(_cookieSecure, _cookieSameSite, CacheKey.AUTH_REFRESH_TOKEN, response);
         return true;
     }
 
@@ -127,7 +127,7 @@ public class AuthService {
         _accountRepository.save(account);
 
         revokeTokens(id);
-        clearCookie(CacheKey.AUTH_REFRESH_TOKEN, response);
+        AuthServiceExtension.clearCookie(_cookieSecure, _cookieSameSite, CacheKey.AUTH_REFRESH_TOKEN, response);
 
         return true;
     }
@@ -141,37 +141,44 @@ public class AuthService {
         _cacheService.deleteByValue(CacheKey.AUTH_ACCESS_TOKEN + ":", accountId);
     }
 
-    private String issueAccessToken(Account account) {
-        String accessToken = _jwtService.generateAccessToken(account);
-        _cacheService.set(CacheKey.AUTH_ACCESS_TOKEN + ":" + accessToken, account.getId(),
-                Expiration.AUTH_ACCESS_TOKEN);
-        return accessToken;
-    }
+    public static class AuthServiceExtension {
+        private AuthServiceExtension() {
+        }
 
-    private void issueRefreshToken(Account account, HttpServletResponse response) {
-        String refreshToken = UUID.randomUUID().toString();
-        _cacheService.set(CacheKey.AUTH_REFRESH_TOKEN + ":" + refreshToken, account.getId(),
-                Expiration.AUTH_REFRESH_TOKEN);
+        public static String issueAccessToken(JWTService jwtService, CacheService cacheService, Account account) {
+            String accessToken = jwtService.generateAccessToken(account);
+            cacheService.set(CacheKey.AUTH_ACCESS_TOKEN + ":" + accessToken, account.getId(),
+                    Expiration.AUTH_ACCESS_TOKEN);
+            return accessToken;
+        }
 
-        ResponseCookie refreshCookie = ResponseCookie.from(CacheKey.AUTH_REFRESH_TOKEN, refreshToken)
-                .httpOnly(true)
-                .secure(_cookieSecure)
-                .path("/auth")
-                .maxAge(Expiration.AUTH_REFRESH_TOKEN)
-                .sameSite(_cookieSameSite)
-                .build();
+        public static void issueRefreshToken(CacheService cacheService, boolean cookieSecure, String cookieSameSite,
+                Account account, HttpServletResponse response) {
+            String refreshToken = UUID.randomUUID().toString();
+            cacheService.set(CacheKey.AUTH_REFRESH_TOKEN + ":" + refreshToken, account.getId(),
+                    Expiration.AUTH_REFRESH_TOKEN);
 
-        response.addHeader(HttpHeaders.SET_COOKIE, refreshCookie.toString());
-    }
+            ResponseCookie refreshCookie = ResponseCookie.from(CacheKey.AUTH_REFRESH_TOKEN, refreshToken)
+                    .httpOnly(true)
+                    .secure(cookieSecure)
+                    .path("/auth")
+                    .maxAge(Expiration.AUTH_REFRESH_TOKEN)
+                    .sameSite(cookieSameSite)
+                    .build();
 
-    private void clearCookie(String name, HttpServletResponse response) {
-        ResponseCookie cookie = ResponseCookie.from(name, "")
-                .httpOnly(true)
-                .secure(_cookieSecure)
-                .path("/auth")
-                .maxAge(0)
-                .sameSite(_cookieSameSite)
-                .build();
-        response.addHeader(HttpHeaders.SET_COOKIE, cookie.toString());
+            response.addHeader(HttpHeaders.SET_COOKIE, refreshCookie.toString());
+        }
+
+        public static void clearCookie(boolean cookieSecure, String cookieSameSite, String name,
+                HttpServletResponse response) {
+            ResponseCookie cookie = ResponseCookie.from(name, "")
+                    .httpOnly(true)
+                    .secure(cookieSecure)
+                    .path("/auth")
+                    .maxAge(0)
+                    .sameSite(cookieSameSite)
+                    .build();
+            response.addHeader(HttpHeaders.SET_COOKIE, cookie.toString());
+        }
     }
 }

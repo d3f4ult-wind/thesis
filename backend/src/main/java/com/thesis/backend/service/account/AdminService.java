@@ -62,7 +62,7 @@ public class AdminService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, ErrorMessage.ACCOUNT_CANNOT_UPDATE_SELF);
         }
 
-        String roleCode = validateRoleCode(request.getRoleCode());
+        String roleCode = AdminServiceExtension.validateRoleCode(request.getRoleCode());
 
         Account account = _accountRepository.findById(accountId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, ErrorMessage.ACCOUNT_NOT_FOUND));
@@ -79,7 +79,7 @@ public class AdminService {
         RoleService.checkAdminRole(user);
 
         String phone = request.getPhone().trim();
-        String roleCode = validateRoleCode(request.getRoleCode());
+        String roleCode = AdminServiceExtension.validateRoleCode(request.getRoleCode());
 
         if (_accountRepository.existsByPhone(phone)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, ErrorMessage.ACCOUNT_PHONE_EXISTS);
@@ -131,11 +131,16 @@ public class AdminService {
         return PagedResponse.of(page, _accountMapper::toResponses);
     }
 
-    private String validateRoleCode(String roleCode) {
-        String value = roleCode.trim();
-        if (value.length() > RoleService.ROLE_COUNT) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, ErrorMessage.ACCOUNT_ROLE_INVALID);
+    public static class AdminServiceExtension {
+        private AdminServiceExtension() {
         }
-        return value;
+
+        public static String validateRoleCode(String roleCode) {
+            String value = roleCode.trim();
+            if (value.length() > RoleService.ROLE_COUNT) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, ErrorMessage.ACCOUNT_ROLE_INVALID);
+            }
+            return value;
+        }
     }
 }

@@ -30,3 +30,4 @@ HTTP → controller (src/main/java/com/thesis/backend/controller, kế thừa Ba
 4. **UserHeader**: Thông tin client được lấy ra trong `BaseController`, qua hàm `getUserHeader`. Các service muốn sử dụng thông tin người dùng thì controller sẽ phải truyền qua các hàm.
 5. **Migration**: Vì là dự án cá nhân nên migration không cần phải bất biến, có thể sửa, đổi thứ tự, thêm bớt bất cứ lúc nào và nên ưu tiên sửa thay vì tạo migration mới vá cái cũ.
 6. **Enum và Constant**: Các giá trị trong các enum/constant luôn phải viết hoa mọi ký tự, như là trong enum `ERole` thì sẽ có `ADMIN`, `SALE`, ...
+7. **Service**: Chỉ chứa các hàm trực tiếp liên quan đến nghiệp vụ chính, như là `create`, `update`, `delete`, ... Còn các hàm dùng để hỗ trợ cho các hàm trên thì đặt ở 1 class static riêng, ví dụ như có `ProductService` thì sẽ có `ProductServiceExtension` cùng 1 file, chứa các phương thức static, để cho các service khác dùng chung được.

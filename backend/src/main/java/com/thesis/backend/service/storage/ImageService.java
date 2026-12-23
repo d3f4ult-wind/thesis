@@ -22,9 +22,6 @@ public class ImageService {
 
     private final MinioService _minioService;
 
-    private record ImageType(String extension, String contentType) {
-    }
-
     public String upload(EStorageFolder folder, String subFolder, MultipartFile file) {
         if (file == null || file.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, ErrorMessage.IMAGE_EMPTY);
@@ -33,7 +30,7 @@ public class ImageService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, ErrorMessage.IMAGE_INVALID_SIZE);
         }
 
-        ImageType type = detectType(readHeader(file));
+        ImageServiceExtension.ImageType type = ImageServiceExtension.detectType(ImageServiceExtension.readHeader(file));
 
         try (InputStream stream = file.getInputStream()) {
             return _minioService.upload(folder, subFolder, type.extension(), type.contentType(), stream,
@@ -43,36 +40,44 @@ public class ImageService {
         }
     }
 
-    private static byte[] readHeader(MultipartFile file) {
-        try (InputStream stream = file.getInputStream()) {
-            return stream.readNBytes(HEADER_SIZE);
-        } catch (IOException e) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, ErrorMessage.IMAGE_INVALID_TYPE);
+    public static class ImageServiceExtension {
+        public record ImageType(String extension, String contentType) {
         }
-    }
 
-    private static ImageType detectType(byte[] header) {
-        if (hasBytes(header, 0, 0xFF, 0xD8, 0xFF)) {
-            return new ImageType(".jpg", MediaType.IMAGE_JPEG_VALUE);
+        private ImageServiceExtension() {
         }
-        if (hasBytes(header, 0, 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A)) {
-            return new ImageType(".png", MediaType.IMAGE_PNG_VALUE);
-        }
-        if (hasBytes(header, 0, 'R', 'I', 'F', 'F') && hasBytes(header, 8, 'W', 'E', 'B', 'P')) {
-            return new ImageType(".webp", "image/webp");
-        }
-        throw new ResponseStatusException(HttpStatus.BAD_REQUEST, ErrorMessage.IMAGE_INVALID_TYPE);
-    }
 
-    private static boolean hasBytes(byte[] header, int offset, int... expected) {
-        if (header.length < offset + expected.length) {
-            return false;
-        }
-        for (int i = 0; i < expected.length; i++) {
-            if ((header[offset + i] & 0xFF) != expected[i]) {
-                return false;
+        public static byte[] readHeader(MultipartFile file) {
+            try (InputStream stream = file.getInputStream()) {
+                return stream.readNBytes(HEADER_SIZE);
+            } catch (IOException e) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, ErrorMessage.IMAGE_INVALID_TYPE);
             }
         }
-        return true;
+
+        public static ImageType detectType(byte[] header) {
+            if (hasBytes(header, 0, 0xFF, 0xD8, 0xFF)) {
+                return new ImageType(".jpg", MediaType.IMAGE_JPEG_VALUE);
+            }
+            if (hasBytes(header, 0, 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A)) {
+                return new ImageType(".png", MediaType.IMAGE_PNG_VALUE);
+            }
+            if (hasBytes(header, 0, 'R', 'I', 'F', 'F') && hasBytes(header, 8, 'W', 'E', 'B', 'P')) {
+                return new ImageType(".webp", "image/webp");
+            }
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, ErrorMessage.IMAGE_INVALID_TYPE);
+        }
+
+        public static boolean hasBytes(byte[] header, int offset, int... expected) {
+            if (header.length < offset + expected.length) {
+                return false;
+            }
+            for (int i = 0; i < expected.length; i++) {
+                if ((header[offset + i] & 0xFF) != expected[i]) {
+                    return false;
+                }
+            }
+            return true;
+        }
     }
 }

@@ -25,18 +25,7 @@ import io.jsonwebtoken.security.Keys;
 @Service
 public class JWTService {
     @Value("${jwt.secret}")
-    private String jwtSecret;
-
-    private SecretKey getSigningKey() {
-        try {
-            String base64Secret = EncryptService.encodeBase64(jwtSecret);
-            byte[] keyBytes = MessageDigest.getInstance("SHA-256")
-                    .digest(base64Secret.getBytes(StandardCharsets.UTF_8));
-            return Keys.hmacShaKeyFor(keyBytes);
-        } catch (NoSuchAlgorithmException e) {
-            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, ErrorMessage.AUTH_SHA256_NOT_AVAILABLE);
-        }
-    }
+    private String _jwtSecret;
 
     private static final String BEARER_PREFIX = "Bearer ";
     private static final String CLAIM_ID = "id";
@@ -54,33 +43,50 @@ public class JWTService {
                 .claim(CLAIM_IS_ACTIVE, account.getIsActive())
                 .issuedAt(new Date(now))
                 .expiration(new Date(now + Expiration.AUTH_ACCESS_TOKEN.toMillis()))
-                .signWith(getSigningKey())
+                .signWith(JWTServiceExtension.getSigningKey(_jwtSecret))
                 .compact();
-    }
-
-    public static String extractToken(String authHeader) {
-        return authHeader != null && authHeader.startsWith(BEARER_PREFIX)
-                ? authHeader.substring(BEARER_PREFIX.length()).trim()
-                : null;
     }
 
     public UserHeader parseUser(String token) {
         Claims claims = Jwts.parser()
-                .verifyWith(getSigningKey())
+                .verifyWith(JWTServiceExtension.getSigningKey(_jwtSecret))
                 .build()
                 .parseSignedClaims(token)
                 .getPayload();
 
         return UserHeader.builder()
-                .id(getClaim(claims, CLAIM_ID, String.class, ""))
-                .phone(getClaim(claims, CLAIM_PHONE, String.class, ""))
-                .roleCode(getClaim(claims, CLAIM_ROLE_CODE, String.class, ""))
+                .id(JWTServiceExtension.getClaim(claims, CLAIM_ID, String.class, ""))
+                .phone(JWTServiceExtension.getClaim(claims, CLAIM_PHONE, String.class, ""))
+                .roleCode(JWTServiceExtension.getClaim(claims, CLAIM_ROLE_CODE, String.class, ""))
                 .isActive(Boolean.TRUE.equals(claims.get(CLAIM_IS_ACTIVE, Boolean.class)))
                 .build();
     }
 
-    private static <T> T getClaim(Claims claims, String name, Class<T> type, T defaultValue) {
-        T value = claims.get(name, type);
-        return value != null ? value : defaultValue;
+    public static class JWTServiceExtension {
+        private JWTServiceExtension() {
+        }
+
+        public static SecretKey getSigningKey(String jwtSecret) {
+            try {
+                String base64Secret = EncryptService.encodeBase64(jwtSecret);
+                byte[] keyBytes = MessageDigest.getInstance("SHA-256")
+                        .digest(base64Secret.getBytes(StandardCharsets.UTF_8));
+                return Keys.hmacShaKeyFor(keyBytes);
+            } catch (NoSuchAlgorithmException e) {
+                throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR,
+                        ErrorMessage.AUTH_SHA256_NOT_AVAILABLE);
+            }
+        }
+
+        public static String extractToken(String authHeader) {
+            return authHeader != null && authHeader.startsWith(BEARER_PREFIX)
+                    ? authHeader.substring(BEARER_PREFIX.length()).trim()
+                    : null;
+        }
+
+        public static <T> T getClaim(Claims claims, String name, Class<T> type, T defaultValue) {
+            T value = claims.get(name, type);
+            return value != null ? value : defaultValue;
+        }
     }
 }

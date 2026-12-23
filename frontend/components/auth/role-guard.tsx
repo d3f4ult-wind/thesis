@@ -3,17 +3,20 @@
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { CloudOff, LoaderCircle, ShieldAlert } from "lucide-react";
-import { useLogout } from "@/components/auth/use-logout";
 import { useSession } from "@/components/auth/use-session";
 import { Button } from "@/components/ui/button";
 import { StateMessage } from "@/components/ui/state-message";
 import { restoreSession } from "@/lib/auth";
-import { hasRole, ROLE_ADMIN } from "@/lib/roles";
+import { hasRole, ROLES } from "@/lib/roles";
 
-export function AdminGuard({ children }: { children: React.ReactNode }) {
+interface RoleGuardProps {
+  role?: number;
+  children: React.ReactNode;
+}
+
+export function RoleGuard({ role, children }: RoleGuardProps) {
   const router = useRouter();
   const { status, user } = useSession();
-  const { isLoggingOut, handleLogout } = useLogout();
 
   useEffect(() => {
     if (status === "loading") void restoreSession();
@@ -41,18 +44,14 @@ export function AdminGuard({ children }: { children: React.ReactNode }) {
     );
   }
 
-  if (!hasRole(user.roleCode, ROLE_ADMIN)) {
+  if (role !== undefined && !hasRole(user.roleCode, role)) {
     return (
       <main className="flex min-h-dvh items-center justify-center">
         <StateMessage
           icon={ShieldAlert}
           title="Bạn không có quyền truy cập"
-          description={`Tài khoản ${user.phone} không có vai trò quản trị viên.`}
-          action={
-            <Button loading={isLoggingOut} onClick={handleLogout}>
-              Đăng xuất
-            </Button>
-          }
+          description={`Tài khoản ${user.phone} không có vai trò ${ROLES[role].label.toLowerCase()}.`}
+          action={<Button onClick={() => router.replace("/")}>Về màn chọn chức năng</Button>}
         />
       </main>
     );

@@ -31,7 +31,12 @@ public class ActionHistoryService {
                 .build());
     }
 
-    public static String toUpdateDetail(String oldInfo, String newInfo) {
-        return "Thông tin cũ:\n" + oldInfo + "\n\nThông tin mới:\n" + newInfo;
+    public static class ActionHistoryServiceExtension {
+        private ActionHistoryServiceExtension() {
+        }
+
+        public static String toUpdateDetail(String oldInfo, String newInfo) {
+            return "Thông tin cũ:\n" + oldInfo + "\n\nThông tin mới:\n" + newInfo;
+        }
     }
 }

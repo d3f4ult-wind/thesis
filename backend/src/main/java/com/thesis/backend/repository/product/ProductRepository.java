@@ -1,16 +1,32 @@
 package com.thesis.backend.repository.product;
 
 import java.util.Collection;
+import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import com.thesis.backend.entity.product.Product;
 
-public interface ProductRepository extends JpaRepository<Product, UUID> {
+public interface ProductRepository extends JpaRepository<Product, UUID>, JpaSpecificationExecutor<Product> {
     @Query("SELECT p.imageUrl FROM Product p WHERE p.imageUrl IN :paths")
     Set<String> findUsedImageUrls(@Param("paths") Collection<String> paths);
+
+    Optional<Product> findByIdAndShopId(UUID id, UUID shopId);
+
+    List<Product> findByParentIdOrderByCreatedAt(UUID parentId);
+
+    boolean existsByParentId(UUID parentId);
+
+    boolean existsByShopIdAndCodeIn(UUID shopId, Collection<String> codes);
+
+    @Modifying(flushAutomatically = true)
+    @Query("DELETE FROM Product e WHERE e.id = :id")
+    void deleteDirectly(@Param("id") UUID id);
 }

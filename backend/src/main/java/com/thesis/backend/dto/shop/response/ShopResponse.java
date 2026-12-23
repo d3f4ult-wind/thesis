@@ -21,6 +21,9 @@ public class ShopResponse {
     @JsonProperty("owner_id")
     private UUID ownerId;
 
+    @JsonProperty("owner_phone")
+    private String ownerPhone;
+
     @JsonProperty("created_at")
     private OffsetDateTime createdAt;
 

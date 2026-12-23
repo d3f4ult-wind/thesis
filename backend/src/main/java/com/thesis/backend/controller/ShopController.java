@@ -9,6 +9,8 @@ import com.thesis.backend.dto.shop.request.ShopUpdateRequest;
 import com.thesis.backend.dto.shop.response.ShopResponse;
 import com.thesis.backend.service.shop.ShopService;
 import com.thesis.backend.shared.controller.BaseController;
+import com.thesis.backend.shared.filter.PagedResponse;
+import com.thesis.backend.shared.filter.TableFilterRequest;
 
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -18,6 +20,11 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class ShopController extends BaseController {
     private final ShopService _shopService;
+
+    @PostMapping("/search")
+    public ResponseEntity<PagedResponse<ShopResponse>> search(@Valid @RequestBody TableFilterRequest request) {
+        return ResponseEntity.ok(_shopService.searchOwned(getUserHeader(), request));
+    }
 
     @PatchMapping("/{id}")
     public ResponseEntity<ShopResponse> update(

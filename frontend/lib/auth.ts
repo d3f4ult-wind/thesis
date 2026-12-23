@@ -1,6 +1,6 @@
 import type { ChangePasswordRequest, LoginRequest, LoginResponse } from "@/types/auth";
-import { ApiError, refreshSession, request, send, sendPublic, withAuthLock } from "@/lib/api";
-import { clearSession, getAccessToken, getSession, setAccessToken, setSessionStatus } from "@/lib/session";
+import { acceptLogin, ApiError, refreshSession, request, send, sendPublic, withAuthLock } from "@/lib/api";
+import { clearSession, getAccessToken, getSession, setSessionStatus } from "@/lib/session";
 
 export async function restoreSession(): Promise<void> {
   if (getSession().status === "error") setSessionStatus("loading");
@@ -14,8 +14,7 @@ export async function restoreSession(): Promise<void> {
 
 export function login(body: LoginRequest): Promise<void> {
   return withAuthLock(async () => {
-    const response = await sendPublic<LoginResponse>("/auth/login", { method: "POST", body });
-    setAccessToken(response.access_token);
+    await acceptLogin(await sendPublic<LoginResponse>("/auth/login", { method: "POST", body }));
   });
 }
 

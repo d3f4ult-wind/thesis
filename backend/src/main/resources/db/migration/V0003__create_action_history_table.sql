@@ -9,7 +9,7 @@ CREATE TABLE action_history (
     detail      TEXT         NOT NULL,
     created_at  TIMESTAMPTZ  NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
-    CONSTRAINT fk_action_history_shop FOREIGN KEY (shop_id) REFERENCES shop(id),
+    CONSTRAINT fk_action_history_shop FOREIGN KEY (shop_id) REFERENCES shop(id) ON DELETE CASCADE,
     CONSTRAINT fk_action_history_account FOREIGN KEY (account_id) REFERENCES account(id)
 );
 

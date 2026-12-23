@@ -9,6 +9,7 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.filter.OncePerRequestFilter;
 
+import com.thesis.backend.service.auth.JWTService.JWTServiceExtension;
 import com.thesis.backend.service.auth.JWTService;
 import com.thesis.backend.service.cache.CacheService;
 import com.thesis.backend.shared.constant.CacheKey;
@@ -29,7 +30,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
-        String accessToken = JWTService.extractToken(request.getHeader(HttpHeaders.AUTHORIZATION));
+        String accessToken = JWTServiceExtension.extractToken(request.getHeader(HttpHeaders.AUTHORIZATION));
 
         if (accessToken != null
                 && SecurityContextHolder.getContext().getAuthentication() == null) {

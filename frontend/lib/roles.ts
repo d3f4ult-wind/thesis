@@ -5,6 +5,8 @@ export const ROLES = [
 ] as const;
 
 export const ROLE_ADMIN = 0;
+export const ROLE_MANAGE = 1;
+export const ROLE_SALE = 2;
 
 export function hasRole(roleCode: string, role: number): boolean {
   return roleCode[role] === "1";

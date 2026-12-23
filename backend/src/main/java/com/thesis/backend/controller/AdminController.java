@@ -57,6 +57,11 @@ public class AdminController extends BaseController {
         return ResponseEntity.ok(_adminService.updateRole(getUserHeader(), id, request));
     }
 
+    @PostMapping("/shop/search")
+    public ResponseEntity<PagedResponse<ShopResponse>> searchShop(@Valid @RequestBody TableFilterRequest request) {
+        return ResponseEntity.ok(_shopService.searchAll(getUserHeader(), request));
+    }
+
     @PostMapping("/shop")
     public ResponseEntity<ShopResponse> createShop(@Valid @RequestBody ShopCreateRequest request) {
         return ResponseEntity.ok(_shopService.create(getUserHeader(), request));

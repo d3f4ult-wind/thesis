@@ -26,6 +26,7 @@ export function Overlay({ title, placement = "dialog", isBusy = false, onClose, 
   useEffect(() => {
     const dialog = ref.current;
     dialog?.showModal();
+    dialog?.querySelector<HTMLElement>("[data-autofocus]")?.focus();
     return () => dialog?.close();
   }, []);
 

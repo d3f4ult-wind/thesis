@@ -52,6 +52,40 @@ export function TextField({ label, error, type = "text", className, ...props }: 
   );
 }
 
+interface SelectFieldProps extends ComponentProps<"select"> {
+  label: string;
+}
+
+export function SelectField({ label, className, children, ...props }: SelectFieldProps) {
+  const id = useId();
+  return (
+    <div className="space-y-1.5">
+      <label htmlFor={id} className="block text-sm font-medium text-zinc-900">
+        {label}
+      </label>
+      <select id={id} className={cn(CONTROL_CLASS, "w-full", className)} {...props}>
+        {children}
+      </select>
+    </div>
+  );
+}
+
+interface TextAreaFieldProps extends ComponentProps<"textarea"> {
+  label: string;
+}
+
+export function TextAreaField({ label, className, ...props }: TextAreaFieldProps) {
+  const id = useId();
+  return (
+    <div className="space-y-1.5">
+      <label htmlFor={id} className="block text-sm font-medium text-zinc-900">
+        {label}
+      </label>
+      <textarea id={id} className={cn(CONTROL_CLASS, "block h-auto w-full py-2", className)} {...props} />
+    </div>
+  );
+}
+
 export function FormError({ message }: { message: string }) {
   if (!message) return null;
   return (
