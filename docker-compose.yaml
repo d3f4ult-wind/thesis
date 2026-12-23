@@ -1,0 +1,63 @@
+name: thesis
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    env_file: ./backend/.env.${APP_ENVIRONMENT:?phải là development hoặc production}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  minio:
+    image: dhi.io/minio:latest
+    restart: unless-stopped
+    env_file: ./backend/.env.${APP_ENVIRONMENT}
+    command: server /data --console-address ":9001"
+    ports:
+      - "127.0.0.1:9001:9001"
+    volumes:
+      - minio_data:/data
+
+  backend:
+    image: ${IMAGE_REPOSITORY:-thesis}-backend:${APP_ENVIRONMENT}
+    build:
+      context: .
+      target: backend
+    restart: unless-stopped
+    env_file: ./backend/.env.${APP_ENVIRONMENT}
+    environment:
+      APP_ENV: ${APP_ENVIRONMENT}
+      PORT: 3000
+      POSTGRES_URL: postgres:5432/thesis
+      MINIO_URL: http://minio:9000
+    ports:
+      - "3000:3000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      minio:
+        condition: service_started
+
+  frontend:
+    image: ${IMAGE_REPOSITORY:-thesis}-frontend:${APP_ENVIRONMENT}
+    build:
+      context: .
+      target: frontend
+      args:
+        APP_ENVIRONMENT: ${APP_ENVIRONMENT}
+    restart: unless-stopped
+    ports:
+      - "3001:3001"
+    depends_on:
+      - backend
+
+volumes:
+  postgres_data:
+  minio_data:

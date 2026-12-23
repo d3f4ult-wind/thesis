@@ -16,9 +16,12 @@ import com.thesis.backend.mapper.shop.ShopMapper;
 import com.thesis.backend.repository.account.AccountRepository;
 import com.thesis.backend.repository.shop.ShopRepository;
 import com.thesis.backend.service.account.RoleService;
+import com.thesis.backend.service.history.ActionHistoryService;
+import com.thesis.backend.shared.constant.ActionMessage;
 import com.thesis.backend.shared.constant.ErrorMessage;
 import com.thesis.backend.shared.controller.UserHeader;
 import com.thesis.backend.shared.enums.ERole;
+import com.thesis.backend.shared.enums.ETypeReference;
 
 import lombok.RequiredArgsConstructor;
 
@@ -28,6 +31,7 @@ public class ShopService {
     private final ShopRepository _shopRepository;
     private final AccountRepository _accountRepository;
     private final ShopMapper _shopMapper;
+    private final ActionHistoryService _actionHistoryService;
 
     @Transactional
     public ShopResponse create(UserHeader user, ShopCreateRequest request) {
@@ -57,8 +61,22 @@ public class ShopService {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, ErrorMessage.SHOP_FORBIDDEN);
         }
 
-        _shopMapper.update(request, shop);
+        String oldInfo = toHistoryInfo(shop);
 
-        return _shopMapper.toResponse(_shopRepository.saveAndFlush(shop));
+        _shopMapper.update(request, shop);
+        shop = _shopRepository.saveAndFlush(shop);
+
+        String newInfo = toHistoryInfo(shop);
+        if (!oldInfo.equals(newInfo)) {
+            _actionHistoryService.create(user, shop, ETypeReference.SHOP, ActionMessage.UPDATE,
+                    ActionHistoryService.toUpdateDetail(oldInfo, newInfo));
+        }
+
+        return _shopMapper.toResponse(shop);
+    }
+
+    private static String toHistoryInfo(Shop shop) {
+        return String.join("\n",
+                "Tên shop: " + shop.getName());
     }
 }

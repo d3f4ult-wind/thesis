@@ -32,6 +32,16 @@ public final class ErrorMessage {
     public static final String SHOP_NOT_FOUND = "Không tìm thấy shop.";
     public static final String SHOP_FORBIDDEN = "Bạn không có quyền chỉnh sửa shop này.";
 
+    // code
+    public static final String CODE_INVALID_COUNT = "Số lượng mã phải lớn hơn hoặc bằng 1.";
+    public static final String CODE_NOT_ENOUGH = "Không còn đủ mã để cấp.";
+
+    // storage
+    public static final String IMAGE_EMPTY = "Ảnh không được để trống.";
+    public static final String IMAGE_INVALID_SIZE = "Ảnh không được vượt quá 5MB.";
+    public static final String IMAGE_INVALID_TYPE = "Ảnh phải có định dạng JPG, PNG hoặc WEBP.";
+    public static final String STORAGE_ERROR = "Không thể xử lý tệp, vui lòng thử lại sau.";
+
     // filter
     public static final String FILTER_EMPTY_NAME = "Tên trường lọc không được để trống.";
     public static final String FILTER_EMPTY_TYPE = "Kiểu lọc không được để trống.";
