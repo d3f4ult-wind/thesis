@@ -29,3 +29,4 @@ HTTP → controller (src/main/java/com/thesis/backend/controller, kế thừa Ba
 3. **Exception**: Message định nghĩa trong `ErrorMessage.java`, luôn chỉ throw 1 loại exception: `throw new ResponseStatusException(HttpStatus.xxx, ErrorMessage.Xxx);`. Không tự ý throw bất kỳ exception nào khác.
 4. **UserHeader**: Thông tin client được lấy ra trong `BaseController`, qua hàm `getUserHeader`. Các service muốn sử dụng thông tin người dùng thì controller sẽ phải truyền qua các hàm.
 5. **Migration**: Vì là dự án cá nhân nên migration không cần phải bất biến, có thể sửa bất cứ lúc nào và nên ưu tiên sửa thay vì tạo migration mới vá cái cũ.
+6. **Enum và Constant**: Các giá trị trong các enum/constant luôn phải viết hoa mọi ký tự, như là trong enum `ERole` thì sẽ có `ADMIN`, `SALE`, ...

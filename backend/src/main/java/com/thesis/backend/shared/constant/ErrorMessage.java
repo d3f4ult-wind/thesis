@@ -25,6 +25,13 @@ public final class ErrorMessage {
     public static final String ACCOUNT_CANNOT_DELETE_SELF = "Không thể tự xóa tài khoản của chính mình.";
     public static final String ACCOUNT_IN_USE = "Tài khoản đang được sử dụng bởi dữ liệu khác, không thể xóa.";
 
+    // shop
+    public static final String SHOP_EMPTY_NAME = "Tên shop không được để trống.";
+    public static final String SHOP_INVALID_NAME_SIZE = "Tên shop không được vượt quá 255 ký tự.";
+    public static final String SHOP_EMPTY_OWNER = "Chủ shop không được để trống.";
+    public static final String SHOP_NOT_FOUND = "Không tìm thấy shop.";
+    public static final String SHOP_FORBIDDEN = "Bạn không có quyền chỉnh sửa shop này.";
+
     // filter
     public static final String FILTER_EMPTY_NAME = "Tên trường lọc không được để trống.";
     public static final String FILTER_EMPTY_TYPE = "Kiểu lọc không được để trống.";

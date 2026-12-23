@@ -36,7 +36,7 @@ public class AdminService {
     private final AuthService _authService;
 
     public boolean updateActive(UserHeader user, UUID accountId, AccountUpdateActiveRequest request) {
-        checkAdminRole(user);
+        RoleService.checkAdminRole(user);
 
         if (accountId.toString().equals(user.getId())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, ErrorMessage.ACCOUNT_CANNOT_UPDATE_SELF);
@@ -56,7 +56,7 @@ public class AdminService {
     }
 
     public boolean updateRole(UserHeader user, UUID accountId, AccountUpdateRoleRequest request) {
-        checkAdminRole(user);
+        RoleService.checkAdminRole(user);
 
         if (accountId.toString().equals(user.getId())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, ErrorMessage.ACCOUNT_CANNOT_UPDATE_SELF);
@@ -76,7 +76,7 @@ public class AdminService {
 
     @Transactional
     public AccountResponse create(UserHeader user, AccountCreateRequest request) {
-        checkAdminRole(user);
+        RoleService.checkAdminRole(user);
 
         String phone = request.getPhone().trim();
         String roleCode = validateRoleCode(request.getRoleCode());
@@ -102,7 +102,7 @@ public class AdminService {
     }
 
     public boolean delete(UserHeader user, UUID accountId) {
-        checkAdminRole(user);
+        RoleService.checkAdminRole(user);
 
         if (accountId.toString().equals(user.getId())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, ErrorMessage.ACCOUNT_CANNOT_DELETE_SELF);
@@ -123,7 +123,7 @@ public class AdminService {
     }
 
     public PagedResponse<AccountResponse> search(UserHeader user, TableFilterRequest request) {
-        checkAdminRole(user);
+        RoleService.checkAdminRole(user);
 
         Specification<Account> specification = SpecificationBuilder.build(request, AccountFilterConfig.CONFIG);
         Pageable pageable = SpecificationBuilder.toPageable(request, AccountFilterConfig.CONFIG);
@@ -137,11 +137,5 @@ public class AdminService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, ErrorMessage.ACCOUNT_ROLE_INVALID);
         }
         return value;
-    }
-
-    private void checkAdminRole(UserHeader user) {
-        if (!RoleService.hasRole(user.getRoleCode(), RoleService.ROLE_ADMIN)) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, ErrorMessage.ACCOUNT_FORBIDDEN);
-        }
     }
 }
