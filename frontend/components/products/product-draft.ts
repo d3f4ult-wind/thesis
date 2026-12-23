@@ -195,6 +195,7 @@ export function toCreateRequest(values: ProductFormValues, draft: ProductDraft):
             .map((unit) => ({ name: unit.name, conversion_rate: unit.conversion_rate ?? 1 })),
         }
       : null,
+    unit_name: units.find((unit) => unit.id === product.unit_id)?.name ?? null,
     variants: variants.map((variant) => ({
       code: variant.code,
       name: variant.name,

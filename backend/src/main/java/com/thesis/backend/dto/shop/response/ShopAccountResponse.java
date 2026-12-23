@@ -1,0 +1,35 @@
+package com.thesis.backend.dto.shop.response;
+
+import java.time.OffsetDateTime;
+import java.util.UUID;
+
+import com.fasterxml.jackson.annotation.JsonProperty;
+
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+@Data
+@Builder
+@AllArgsConstructor
+@NoArgsConstructor
+public class ShopAccountResponse {
+    @JsonProperty("id")
+    private UUID id;
+
+    @JsonProperty("phone")
+    private String phone;
+
+    @JsonProperty("role_code")
+    private String roleCode;
+
+    @JsonProperty("is_active")
+    private Boolean isActive;
+
+    @JsonProperty("created_at")
+    private OffsetDateTime createdAt;
+
+    @JsonProperty("updated_at")
+    private OffsetDateTime updatedAt;
+}

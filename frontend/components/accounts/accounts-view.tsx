@@ -16,7 +16,7 @@ import { useToast } from "@/components/ui/toast";
 import { deleteAccount, updateAccountActive } from "@/lib/accounts";
 import type { Account, AccountField } from "@/types/account";
 
-const EMPTY_FILTERS = { keyword: "", role: "", status: "", fromDate: "", toDate: "" };
+const EMPTY_FILTERS = { keyword: "", isAdmin: "", status: "", fromDate: "", toDate: "" };
 const INITIAL_QUERY: AccountQuery = {
   ...EMPTY_FILTERS,
   sort: { name: "created_at", direction: "DESC" },
@@ -48,7 +48,7 @@ export function AccountsView() {
   }, [keyword]);
 
   const hasFilters = Boolean(
-    keyword.trim() || query.keyword || query.role || query.status || query.fromDate || query.toDate,
+    keyword.trim() || query.keyword || query.isAdmin || query.status || query.fromDate || query.toDate,
   );
 
   function closePanel() {
@@ -190,7 +190,7 @@ export function AccountsView() {
           accountId={panel.account.id}
           isSelf={panel.account.id === user?.id}
           onClose={closePanel}
-          onUpdated={(account) => finish(`Đã cập nhật vai trò của ${account.phone}.`)}
+          onUpdated={(account) => finish(`Đã cập nhật tài khoản ${account.phone}.`)}
         />
       )}
       {panel?.type === "active" && (

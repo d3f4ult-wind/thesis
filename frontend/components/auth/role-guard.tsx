@@ -7,14 +7,13 @@ import { useSession } from "@/components/auth/use-session";
 import { Button } from "@/components/ui/button";
 import { StateMessage } from "@/components/ui/state-message";
 import { restoreSession } from "@/lib/auth";
-import { hasRole, ROLES } from "@/lib/roles";
 
 interface RoleGuardProps {
-  role?: number;
+  isAdminOnly?: boolean;
   children: React.ReactNode;
 }
 
-export function RoleGuard({ role, children }: RoleGuardProps) {
+export function RoleGuard({ isAdminOnly = false, children }: RoleGuardProps) {
   const router = useRouter();
   const { status, user } = useSession();
 
@@ -44,13 +43,13 @@ export function RoleGuard({ role, children }: RoleGuardProps) {
     );
   }
 
-  if (role !== undefined && !hasRole(user.roleCode, role)) {
+  if (isAdminOnly && !user.isAdmin) {
     return (
       <main className="flex min-h-dvh items-center justify-center">
         <StateMessage
           icon={ShieldAlert}
           title="Bạn không có quyền truy cập"
-          description={`Tài khoản ${user.phone} không có vai trò ${ROLES[role].label.toLowerCase()}.`}
+          description={`Tài khoản ${user.phone} không phải quản trị viên.`}
           action={<Button onClick={() => router.replace("/")}>Về màn chọn chức năng</Button>}
         />
       </main>

@@ -13,7 +13,7 @@ public final class AccountFilterConfig {
     public static final FilterConfig CONFIG = new FilterConfig(
             Map.of(
                     "phone", new FilterField("phone", String.class),
-                    "role_code", new FilterField("roleCode", String.class),
+                    "is_admin", new FilterField("isAdmin", Boolean.class),
                     "is_active", new FilterField("isActive", Boolean.class),
                     "created_at", new FilterField("createdAt", OffsetDateTime.class),
                     "updated_at", new FilterField("updatedAt", OffsetDateTime.class)),

@@ -24,9 +24,17 @@ public interface ProductRepository extends JpaRepository<Product, UUID>, JpaSpec
 
     boolean existsByParentId(UUID parentId);
 
+    List<Product> findByIdInAndShopId(Collection<UUID> ids, UUID shopId);
+
+    boolean existsByParentIdInAndIdNotIn(Collection<UUID> parentIds, Collection<UUID> ids);
+
     boolean existsByShopIdAndCodeIn(UUID shopId, Collection<String> codes);
 
     @Modifying(flushAutomatically = true)
     @Query("DELETE FROM Product e WHERE e.id = :id")
     void deleteDirectly(@Param("id") UUID id);
+
+    @Modifying(flushAutomatically = true)
+    @Query("DELETE FROM Product e WHERE e.id IN :ids")
+    void deleteAllDirectly(@Param("ids") Collection<UUID> ids);
 }

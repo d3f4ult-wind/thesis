@@ -15,12 +15,10 @@ const BACKGROUND_URL =
 
 export function LoginForm() {
   const router = useRouter();
-  const session = useSession();
-  const { status } = session;
-  const notice = session.status === "anonymous" ? session.notice : undefined;
+  const { status } = useSession();
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState("");
   const [fieldErrors, setFieldErrors] = useState<{ phone?: string; password?: string }>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -68,7 +66,7 @@ export function LoginForm() {
           onSubmit={handleSubmit}
           className="space-y-5"
         >
-          <FormError message={error ?? notice ?? ""} />
+          <FormError message={error} />
           <TextField
             label="Số điện thoại"
             name="phone"

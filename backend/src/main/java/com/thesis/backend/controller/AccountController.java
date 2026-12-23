@@ -19,6 +19,6 @@ public class AccountController extends BaseController {
 
     @GetMapping("/{id}")
     public ResponseEntity<AccountResponse> get(@PathVariable UUID id) {
-        return ResponseEntity.ok(_accountService.get(id));
+        return ResponseEntity.ok(_accountService.get(getUserHeader(), id));
     }
 }

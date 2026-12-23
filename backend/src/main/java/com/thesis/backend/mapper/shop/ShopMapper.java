@@ -8,16 +8,24 @@ import org.mapstruct.Mapping;
 import org.mapstruct.MappingTarget;
 
 import com.thesis.backend.dto.shop.request.ShopUpdateRequest;
+import com.thesis.backend.dto.shop.response.ShopAccountResponse;
 import com.thesis.backend.dto.shop.response.ShopResponse;
 import com.thesis.backend.entity.shop.Shop;
+import com.thesis.backend.entity.shop.ShopAccount;
 
 @Mapper(componentModel = "spring")
 public interface ShopMapper {
-    @Mapping(target = "ownerId", source = "owner.id")
-    @Mapping(target = "ownerPhone", source = "owner.phone")
+    @Mapping(target = "roleCode", ignore = true)
     ShopResponse toResponse(Shop shop);
 
     List<ShopResponse> toResponses(List<Shop> shops);
+
+    @Mapping(target = "id", source = "account.id")
+    @Mapping(target = "phone", source = "account.phone")
+    @Mapping(target = "isActive", source = "account.isActive")
+    ShopAccountResponse toAccountResponse(ShopAccount shopAccount);
+
+    List<ShopAccountResponse> toAccountResponses(List<ShopAccount> shopAccounts);
 
     @BeanMapping(ignoreByDefault = true)
     @Mapping(target = "name", expression = "java(request.getName().trim())")

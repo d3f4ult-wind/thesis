@@ -1,6 +1,5 @@
 import type { LoginResponse } from "@/types/auth";
-import { getRoles } from "@/lib/roles";
-import { clearSession, decodeUser, getAccessToken, setAccessToken } from "@/lib/session";
+import { clearSession, getAccessToken, setAccessToken } from "@/lib/session";
 
 const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3000").replace(/\/$/, "");
 const AUTH_LOCK = "thesis-auth";
@@ -11,12 +10,6 @@ export class ApiError extends Error {
     message: string,
   ) {
     super(message);
-  }
-}
-
-export class InactiveAccountError extends ApiError {
-  constructor() {
-    super(401, "Tài khoản không hoạt động.");
   }
 }
 
@@ -82,24 +75,15 @@ export function sendPublic<T>(path: string, options: RequestOptions = {}): Promi
   return send<T>(path, options, null);
 }
 
-export async function acceptLogin({ access_token: token }: LoginResponse): Promise<void> {
-  if (getRoles(decodeUser(token).roleCode).length === 0) {
-    await send<boolean>("/auth/logout", { method: "POST" }, token).catch(() => undefined);
-    throw new InactiveAccountError();
-  }
-  setAccessToken(token);
-}
-
 let pendingRefresh: Promise<void> | null = null;
 
 export function refreshSession(): Promise<void> {
   pendingRefresh ??= withAuthLock(async () => {
-    await acceptLogin(await sendPublic<LoginResponse>("/auth/refresh", { method: "POST" }));
+    const { access_token: token } = await sendPublic<LoginResponse>("/auth/refresh", { method: "POST" });
+    setAccessToken(token);
   })
     .catch((error: unknown) => {
-      if (error instanceof ApiError && error.status === 401) {
-        clearSession(error instanceof InactiveAccountError ? error.message : undefined);
-      }
+      if (error instanceof ApiError && error.status === 401) clearSession();
       throw error;
     })
     .finally(() => {

@@ -13,6 +13,7 @@ import com.thesis.backend.dto.product.request.ProductAttributeUpdateRequest;
 import com.thesis.backend.dto.product.request.ProductAttributeValueRequest;
 import com.thesis.backend.dto.product.request.ProductCategoryRequest;
 import com.thesis.backend.dto.product.request.ProductCreateRequest;
+import com.thesis.backend.dto.product.request.ProductDeleteRequest;
 import com.thesis.backend.dto.product.request.ProductUnitCreateRequest;
 import com.thesis.backend.dto.product.request.ProductUnitUpdateRequest;
 import com.thesis.backend.dto.product.request.ProductUpdateRequest;
@@ -77,6 +78,13 @@ public class ProductController extends BaseController {
             @PathVariable UUID id,
             @RequestParam("shop_id") UUID shopId) {
         return ResponseEntity.ok(_productService.delete(getUserHeader(), shopId, id));
+    }
+
+    @PostMapping("/delete")
+    public ResponseEntity<Boolean> deleteAll(
+            @RequestParam("shop_id") UUID shopId,
+            @Valid @RequestBody ProductDeleteRequest request) {
+        return ResponseEntity.ok(_productService.deleteAll(getUserHeader(), shopId, request));
     }
 
     @PostMapping(path = "/image", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)

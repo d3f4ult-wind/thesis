@@ -8,6 +8,7 @@ import { INITIAL_PRODUCT_QUERY } from "@/components/products/use-products";
 import { ShopContext } from "@/components/shops/shop-context";
 import { Button } from "@/components/ui/button";
 import { StateMessage } from "@/components/ui/state-message";
+import { hasRole, ROLE_MANAGE } from "@/lib/roles";
 import { getShops } from "@/lib/shops";
 import { useQuery } from "@/lib/use-query";
 
@@ -15,7 +16,7 @@ export function ShopShell({ shopId, children }: { shopId: string; children: Reac
   const router = useRouter();
   const { data: shops, error, reload } = useQuery("shops", getShops);
   const [productQuery, setProductQuery] = useState(INITIAL_PRODUCT_QUERY);
-  const shop = shops?.find((item) => item.id === shopId);
+  const shop = shops?.find((item) => item.id === shopId && hasRole(item.role_code, ROLE_MANAGE));
 
   if (error || (shops && !shop)) {
     return (

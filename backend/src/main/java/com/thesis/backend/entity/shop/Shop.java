@@ -3,8 +3,6 @@ package com.thesis.backend.entity.shop;
 import java.time.OffsetDateTime;
 import java.util.UUID;
 
-import com.thesis.backend.entity.account.Account;
-
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -23,10 +21,6 @@ public class Shop {
 
     @Column(name = "name", nullable = false, length = 255)
     private String name;
-
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "owner_id", nullable = false, foreignKey = @ForeignKey(name = "fk_shop_owner"))
-    private Account owner;
 
     @Builder.Default
     @Column(name = "created_at", nullable = false, updatable = false)

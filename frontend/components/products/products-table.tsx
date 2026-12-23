@@ -13,11 +13,13 @@ import {
   Trash2,
 } from "lucide-react";
 import { ProductImage } from "@/components/products/product-image";
+import type { ProductSelection } from "@/components/products/use-product-selection";
 import type { ProductRow } from "@/components/products/use-products";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Skeleton } from "@/components/ui/skeleton";
-import { cn, formatDateTime, formatNumber } from "@/lib/utils";
+import { cn, formatNumber } from "@/lib/utils";
 import type { SortItem } from "@/types/paging";
 import type { Product, ProductCategory, ProductField } from "@/types/warehouse";
 
@@ -27,7 +29,6 @@ const COLUMNS: { field: ProductField; label: string; isSortable: boolean; isNume
   { field: "product_category_id", label: "Danh mục", isSortable: false, className: "hidden xl:table-cell" },
   { field: "sale_price", label: "Giá bán", isSortable: true, isNumeric: true, className: "hidden sm:table-cell" },
   { field: "cost_price", label: "Giá vốn", isSortable: true, isNumeric: true, className: "hidden lg:table-cell" },
-  { field: "created_at", label: "Ngày tạo", isSortable: true, className: "hidden 2xl:table-cell" },
 ];
 
 const HEAD_CLASS = "sticky top-0 z-10 border-b border-zinc-200 bg-zinc-50 px-3 py-2.5 font-medium text-zinc-600";
@@ -39,6 +40,7 @@ interface ProductsTableProps {
   categories: ProductCategory[];
   isLoading: boolean;
   isSearching: boolean;
+  selection: ProductSelection;
   sort: SortItem<ProductField>;
   onSort: (field: ProductField) => void;
   onDelete: (product: Product) => void;
@@ -50,6 +52,7 @@ export function ProductsTable({
   categories,
   isLoading,
   isSearching,
+  selection,
   sort,
   onSort,
   onDelete,
@@ -64,13 +67,23 @@ export function ProductsTable({
     setToggledIds((current) => (current.includes(id) ? current.filter((item) => item !== id) : [...current, id]));
   }
 
-  function renderProduct(product: Product, variantCount: number, isNested: boolean) {
+  function renderProduct(product: Product, variants: Product[], isNested: boolean) {
+    const variantCount = variants.length;
+    const isSelected = selection.isSelected(product);
     const category = categories.find((item) => item.id === product.product_category_id);
     const isVariant = product.parent_id !== null;
     const isOpen = isExpanded(product.id);
     const ToggleIcon = isOpen ? ChevronDown : ChevronRight;
     return (
-      <tr key={product.id} className={cn("hover:bg-yellow-50", isNested && "bg-zinc-50/70")}>
+      <tr key={product.id} className={cn("hover:bg-yellow-50", isSelected ? "bg-yellow-50" : isNested && "bg-zinc-50/70")}>
+        <td className={cn(CELL_CLASS, "w-10 pr-0")}>
+          <Checkbox
+            label={variantCount > 0 ? `Chọn ${product.name} và ${variantCount} biến thể` : `Chọn ${product.name}`}
+            checked={isSelected}
+            disabled={isLoading}
+            onChange={() => selection.toggle(product)}
+          />
+        </td>
         <td className={cn(CELL_CLASS, "min-w-52")}>
           <div className={cn("flex items-center gap-2", isNested && "pl-16")}>
             {isNested ? (
@@ -118,9 +131,6 @@ export function ProductsTable({
         <td className={cn(CELL_CLASS, "hidden whitespace-nowrap text-right tabular-nums text-zinc-600 lg:table-cell")}>
           {formatNumber(product.cost_price)} ₫
         </td>
-        <td className={cn(CELL_CLASS, "hidden whitespace-nowrap tabular-nums text-zinc-600 2xl:table-cell")}>
-          {formatDateTime(product.created_at)}
-        </td>
         <td className={cn(CELL_CLASS, "whitespace-nowrap text-right")}>
           {!isNested && (
             <Link
@@ -152,6 +162,14 @@ export function ProductsTable({
     <table aria-busy={isLoading} className="w-full border-separate border-spacing-0 text-left text-sm">
       <thead>
         <tr>
+          <th scope="col" className={cn(HEAD_CLASS, "w-10 pr-0")}>
+            <Checkbox
+              label="Chọn tất cả sản phẩm trên trang"
+              checked={selection.isAllSelected}
+              disabled={isLoading || !rows}
+              onChange={selection.toggleAll}
+            />
+          </th>
           {COLUMNS.map(({ field, label, isSortable, isNumeric, className }) => {
             const isSorted = sort.name === field;
             const Icon = !isSorted ? ChevronsUpDown : sort.direction === "ASC" ? ArrowUp : ArrowDown;
@@ -186,6 +204,9 @@ export function ProductsTable({
         {rows === null
           ? Array.from({ length: 8 }, (_, index) => (
               <tr key={index}>
+                <td className={cn(CELL_CLASS, "w-10 pr-0")}>
+                  <Skeleton className="size-4" />
+                </td>
                 {COLUMNS.map(({ field, className }) => (
                   <td key={field} className={cn(CELL_CLASS, className)}>
                     <Skeleton className="my-2 h-5 w-24" />
@@ -197,8 +218,8 @@ export function ProductsTable({
               </tr>
             ))
           : rows.flatMap(({ product, variants }) => [
-              renderProduct(product, variants.length, false),
-              ...(isExpanded(product.id) ? variants.map((variant) => renderProduct(variant, 0, true)) : []),
+              renderProduct(product, variants, false),
+              ...(isExpanded(product.id) ? variants.map((variant) => renderProduct(variant, [], true)) : []),
             ])}
       </tbody>
     </table>

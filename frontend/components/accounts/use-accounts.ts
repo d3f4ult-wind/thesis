@@ -3,13 +3,12 @@
 import { useCallback, useEffect, useState } from "react";
 import { searchAccounts } from "@/lib/accounts";
 import { errorMessage } from "@/lib/api";
-import { roleCodesWith } from "@/lib/roles";
 import type { Account, AccountField } from "@/types/account";
 import type { FilterItem, PagedResponse, SortItem, TableFilterRequest } from "@/types/paging";
 
 export interface AccountQuery {
   keyword: string;
-  role: string;
+  isAdmin: string;
   status: string;
   fromDate: string;
   toDate: string;
@@ -26,7 +25,7 @@ interface Result {
 
 function toRequest(query: AccountQuery): TableFilterRequest<AccountField> {
   const filters: FilterItem<AccountField>[] = [];
-  if (query.role) filters.push({ name: "role_code", type: "IN", values: roleCodesWith(Number(query.role)) });
+  if (query.isAdmin) filters.push({ name: "is_admin", type: "EQUAL", value: query.isAdmin });
   if (query.status) filters.push({ name: "is_active", type: "EQUAL", value: query.status });
   return {
     keyword: query.keyword || undefined,

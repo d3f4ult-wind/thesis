@@ -1,20 +1,28 @@
 export interface Shop {
   id: string;
   name: string;
-  owner_id: string;
-  owner_phone: string;
+  role_code: string | null;
   created_at: string;
   updated_at: string;
 }
 
 export type ShopField = "name" | "created_at" | "updated_at";
 
-export type AdminShopField = ShopField | "owner_id" | "owner_phone";
-
-export interface ShopCreateRequest {
+export interface ShopSaveRequest {
   name: string;
-  owner_id: string;
+  accounts: { account_id: string; role_code: string }[];
 }
+
+export interface ShopAccount {
+  id: string;
+  phone: string;
+  role_code: string;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export type ShopAccountDraft = Pick<ShopAccount, "id" | "phone" | "role_code" | "is_active">;
 
 export interface ProductCategory {
   id: string;
@@ -98,6 +106,7 @@ export interface ProductCreateRequest {
   attributes: { name: string; values: string[] }[];
   attribute_values: ProductAttributeSelection[];
   unit: { name: string; sub_units: { name: string; conversion_rate: number }[] } | null;
+  unit_name: string | null;
   variants: {
     code: string;
     name: string;

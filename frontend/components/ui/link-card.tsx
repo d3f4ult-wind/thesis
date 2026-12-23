@@ -7,7 +7,7 @@ export const CARD_LINK_CLASS =
 interface CardContentProps {
   icon: LucideIcon;
   title: string;
-  description: string;
+  description?: string;
 }
 
 export function CardContent({ icon: Icon, title, description }: CardContentProps) {
@@ -18,7 +18,7 @@ export function CardContent({ icon: Icon, title, description }: CardContentProps
       </span>
       <span className="min-w-0 flex-1">
         <span className="block break-words font-semibold">{title}</span>
-        <span className="block text-sm text-zinc-600">{description}</span>
+        {description && <span className="block text-sm text-zinc-600">{description}</span>}
       </span>
       <ChevronRight className="size-4 shrink-0 text-zinc-400" strokeWidth={1.75} aria-hidden />
     </>

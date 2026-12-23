@@ -30,7 +30,7 @@ public class JWTService {
     private static final String BEARER_PREFIX = "Bearer ";
     private static final String CLAIM_ID = "id";
     private static final String CLAIM_PHONE = "phone";
-    private static final String CLAIM_ROLE_CODE = "roleCode";
+    private static final String CLAIM_IS_ADMIN = "isAdmin";
     private static final String CLAIM_IS_ACTIVE = "isActive";
 
     public String generateAccessToken(Account account) {
@@ -39,7 +39,7 @@ public class JWTService {
                 .id(UUID.randomUUID().toString())
                 .claim(CLAIM_ID, account.getId().toString())
                 .claim(CLAIM_PHONE, account.getPhone())
-                .claim(CLAIM_ROLE_CODE, account.getRoleCode())
+                .claim(CLAIM_IS_ADMIN, account.getIsAdmin())
                 .claim(CLAIM_IS_ACTIVE, account.getIsActive())
                 .issuedAt(new Date(now))
                 .expiration(new Date(now + Expiration.AUTH_ACCESS_TOKEN.toMillis()))
@@ -57,7 +57,7 @@ public class JWTService {
         return UserHeader.builder()
                 .id(JWTServiceExtension.getClaim(claims, CLAIM_ID, String.class, ""))
                 .phone(JWTServiceExtension.getClaim(claims, CLAIM_PHONE, String.class, ""))
-                .roleCode(JWTServiceExtension.getClaim(claims, CLAIM_ROLE_CODE, String.class, ""))
+                .isAdmin(Boolean.TRUE.equals(claims.get(CLAIM_IS_ADMIN, Boolean.class)))
                 .isActive(Boolean.TRUE.equals(claims.get(CLAIM_IS_ACTIVE, Boolean.class)))
                 .build();
     }

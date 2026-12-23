@@ -15,12 +15,12 @@ public final class ErrorMessage {
     public static final String AUTH_NEW_PASSWORD_SAME = "Mật khẩu mới phải khác mật khẩu hiện tại.";
 
     // account
-    public static final String ACCOUNT_ROLE_INVALID = "Role không hợp lệ.";
     public static final String ACCOUNT_NOT_FOUND = "Không tìm thấy tài khoản.";
     public static final String ACCOUNT_FORBIDDEN = "Bạn không có quyền thực hiện thao tác này.";
     public static final String ACCOUNT_CANNOT_UPDATE_SELF = "Không thể tự thay đổi thông tin tài khoản của chính mình.";
+    public static final String ACCOUNT_CANNOT_RESET_SELF_PASSWORD = "Hãy dùng chức năng đổi mật khẩu cho tài khoản của chính mình.";
     public static final String ACCOUNT_EMPTY_ACTIVE = "Trạng thái kích hoạt không được để trống.";
-    public static final String ACCOUNT_EMPTY_ROLE = "Role không được để trống.";
+    public static final String ACCOUNT_EMPTY_ADMIN = "Quyền quản trị không được để trống.";
     public static final String ACCOUNT_PHONE_EXISTS = "Số điện thoại đã được sử dụng.";
     public static final String ACCOUNT_CANNOT_DELETE_SELF = "Không thể tự xóa tài khoản của chính mình.";
     public static final String ACCOUNT_IN_USE = "Tài khoản đang được sử dụng bởi dữ liệu khác, không thể xóa.";
@@ -28,13 +28,20 @@ public final class ErrorMessage {
     // shop
     public static final String SHOP_EMPTY_NAME = "Tên shop không được để trống.";
     public static final String SHOP_INVALID_NAME_SIZE = "Tên shop không được vượt quá 255 ký tự.";
-    public static final String SHOP_EMPTY_OWNER = "Chủ shop không được để trống.";
+    public static final String SHOP_EMPTY_ACCOUNT = "Tài khoản không được để trống.";
+    public static final String SHOP_EMPTY_ACCOUNTS = "Danh sách tài khoản không được để trống.";
+    public static final String SHOP_ACCOUNT_DUPLICATED = "Mỗi tài khoản chỉ được chọn một lần trong shop.";
     public static final String SHOP_NOT_FOUND = "Không tìm thấy shop.";
     public static final String SHOP_FORBIDDEN = "Bạn không có quyền thao tác với shop này.";
+    public static final String SHOP_EMPTY_ROLE = "Role trong shop không được để trống.";
+    public static final String SHOP_ACCOUNT_EXISTS = "Tài khoản đã thuộc shop này.";
+    public static final String SHOP_ROLE_INVALID = "Role trong shop không hợp lệ.";
 
     // product
     public static final String NAME_EMPTY = "Tên không được để trống.";
     public static final String NAME_INVALID_SIZE = "Tên không được vượt quá 255 ký tự.";
+    public static final String HISTORY_NOT_FOUND = "Không tìm thấy lịch sử thao tác.";
+    public static final String HISTORY_DELETE_EMPTY = "Vui lòng chọn ít nhất một dòng lịch sử để xóa.";
     public static final String PRODUCT_NOT_FOUND = "Không tìm thấy sản phẩm.";
     public static final String PRODUCT_INVALID_CODE_SIZE = "Mã sản phẩm không được vượt quá 64 ký tự.";
     public static final String PRODUCT_CODE_EXISTS = "Mã sản phẩm đã tồn tại.";
@@ -42,6 +49,8 @@ public final class ErrorMessage {
     public static final String PRODUCT_INVALID_IMAGE = "Đường dẫn ảnh không hợp lệ.";
     public static final String PRODUCT_INVALID_PARENT = "Sản phẩm cha phải là sản phẩm gốc.";
     public static final String PRODUCT_NOT_ROOT = "Chỉ thực hiện được trên sản phẩm gốc.";
+    public static final String PRODUCT_DELETE_EMPTY = "Vui lòng chọn ít nhất một sản phẩm để xóa.";
+    public static final String PRODUCT_DELETE_MISSING_VARIANTS = "Phải chọn hết biến thể khi xóa sản phẩm gốc.";
     public static final String PRODUCT_HAS_VARIANTS = "Sản phẩm còn biến thể, không thể xóa.";
     public static final String PRODUCT_CATEGORY_NOT_FOUND = "Không tìm thấy danh mục.";
     public static final String PRODUCT_CATEGORY_IN_USE = "Danh mục đang được sử dụng, không thể xóa.";

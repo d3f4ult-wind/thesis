@@ -3,16 +3,16 @@
 import { useEffect, useState } from "react";
 import { CircleAlert } from "lucide-react";
 import { StatusBadge } from "@/components/accounts/account-badges";
-import { RolePicker } from "@/components/accounts/role-picker";
+import { AdminField } from "@/components/accounts/admin-field";
 import { Button } from "@/components/ui/button";
-import { FormError } from "@/components/ui/field";
+import { FormError, TextField } from "@/components/ui/field";
 import { Overlay, OverlayBody, OverlayFooter } from "@/components/ui/overlay";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StateMessage } from "@/components/ui/state-message";
-import { getAccount, updateAccountRole } from "@/lib/accounts";
+import { getAccount, updateAccount } from "@/lib/accounts";
 import { errorMessage } from "@/lib/api";
-import { getRoles, toRoleCode } from "@/lib/roles";
 import { formatDateTime } from "@/lib/utils";
+import { validatePassword, validatePhone } from "@/lib/validation";
 import type { Account } from "@/types/account";
 
 interface AccountDetailSheetProps {
@@ -26,7 +26,10 @@ export function AccountDetailSheet({ accountId, isSelf, onClose, onUpdated }: Ac
   const [account, setAccount] = useState<Account | null>(null);
   const [loadError, setLoadError] = useState("");
   const [attempt, setAttempt] = useState(0);
-  const [roles, setRoles] = useState<number[]>([]);
+  const [phone, setPhone] = useState("");
+  const [password, setPassword] = useState("");
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [errors, setErrors] = useState<{ phone?: string; password?: string }>({});
   const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -36,7 +39,8 @@ export function AccountDetailSheet({ accountId, isSelf, onClose, onUpdated }: Ac
       .then((result) => {
         if (controller.signal.aborted) return;
         setAccount(result);
-        setRoles(getRoles(result.role_code));
+        setPhone(result.phone);
+        setIsAdmin(result.is_admin);
       })
       .catch((cause: unknown) => {
         if (!controller.signal.aborted) setLoadError(errorMessage(cause));
@@ -44,16 +48,24 @@ export function AccountDetailSheet({ accountId, isSelf, onClose, onUpdated }: Ac
     return () => controller.abort();
   }, [accountId, attempt]);
 
-  const isChanged = account !== null && toRoleCode(roles) !== toRoleCode(getRoles(account.role_code));
+  const isChanged =
+    account !== null && (isAdmin !== account.is_admin || phone.trim() !== account.phone || password !== "");
 
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
-    if (!account || !isChanged || roles.length === 0) return;
+    if (!account || !isChanged) return;
+    const nextErrors = {
+      phone: phone.trim() === account.phone ? undefined : validatePhone(phone),
+      password: password ? validatePassword(password) : undefined,
+    };
+    setErrors(nextErrors);
     setError("");
+    if (nextErrors.phone || nextErrors.password) return;
     setIsSubmitting(true);
     try {
-      await updateAccountRole(account.id, toRoleCode(roles));
-      onUpdated(account);
+      onUpdated(
+        await updateAccount(account.id, { phone: phone.trim(), password: password || null, is_admin: isAdmin }),
+      );
     } catch (cause) {
       setError(errorMessage(cause));
       setIsSubmitting(false);
@@ -86,12 +98,10 @@ export function AccountDetailSheet({ accountId, isSelf, onClose, onUpdated }: Ac
           <Skeleton className="h-16" />
         </div>
       ) : (
-        <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
+        <form noValidate onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
           <OverlayBody>
             <FormError message={error} />
             <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2.5 text-sm">
-              <dt className="text-zinc-600">Số điện thoại</dt>
-              <dd className="font-medium tabular-nums">{account.phone}</dd>
               <dt className="text-zinc-600">Trạng thái</dt>
               <dd>
                 <StatusBadge isActive={account.is_active} />
@@ -101,25 +111,39 @@ export function AccountDetailSheet({ accountId, isSelf, onClose, onUpdated }: Ac
               <dt className="text-zinc-600">Cập nhật</dt>
               <dd className="tabular-nums">{formatDateTime(account.updated_at)}</dd>
             </dl>
-            <RolePicker
-              value={roles}
-              error={roles.length === 0 && !isSelf ? "Vui lòng chọn ít nhất một vai trò." : undefined}
-              disabled={isSelf || isSubmitting}
-              onChange={setRoles}
+            <TextField
+              label="Số điện thoại"
+              type="tel"
+              autoComplete="off"
+              disabled={isSubmitting}
+              value={phone}
+              error={errors.phone}
+              onChange={(event) => setPhone(event.target.value)}
+              className="tabular-nums"
             />
+            {!isSelf && (
+              <TextField
+                label="Mật khẩu mới (bỏ trống nếu không đổi)"
+                type="password"
+                autoComplete="new-password"
+                disabled={isSubmitting}
+                value={password}
+                error={errors.password}
+                onChange={(event) => setPassword(event.target.value)}
+              />
+            )}
+            <AdminField value={isAdmin} disabled={isSelf || isSubmitting} onChange={setIsAdmin} />
             {isSelf && (
-              <p className="text-sm text-zinc-600">Bạn không thể tự thay đổi vai trò của chính mình.</p>
+              <p className="text-sm text-zinc-600">Bạn không thể tự thay đổi quyền quản trị của chính mình.</p>
             )}
           </OverlayBody>
           <OverlayFooter>
             <Button variant="outline" disabled={isSubmitting} onClick={onClose}>
               Đóng
             </Button>
-            {!isSelf && (
-              <Button type="submit" loading={isSubmitting} disabled={!isChanged || roles.length === 0}>
-                Lưu vai trò
-              </Button>
-            )}
+            <Button type="submit" loading={isSubmitting} disabled={!isChanged}>
+              Lưu
+            </Button>
           </OverlayFooter>
         </form>
       )}

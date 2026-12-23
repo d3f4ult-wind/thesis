@@ -2,23 +2,24 @@
 
 import { useEffect, useState } from "react";
 import { CircleAlert, Plus, Search, SearchX, Store } from "lucide-react";
-import { CreateShopSheet } from "@/components/shops/create-shop-sheet";
+import { DeleteShopDialog } from "@/components/shops/delete-shop-dialog";
+import { ShopFormSheet } from "@/components/shops/shop-form-sheet";
 import { ShopsTable } from "@/components/shops/shops-table";
 import { Button } from "@/components/ui/button";
 import { CONTROL_CLASS } from "@/components/ui/field";
 import { Pagination } from "@/components/ui/pagination";
 import { StateMessage } from "@/components/ui/state-message";
 import { useToast } from "@/components/ui/toast";
-import { searchAllShops } from "@/lib/shops";
+import { deleteShop, searchAllShops } from "@/lib/shops";
 import { useQuery } from "@/lib/use-query";
 import { cn } from "@/lib/utils";
 import type { TableFilterRequest } from "@/types/paging";
-import type { AdminShopField } from "@/types/warehouse";
+import type { Shop, ShopField } from "@/types/warehouse";
 
 const SEARCH_DELAY = 300;
 const INITIAL_QUERY = {
   keyword: "",
-  sort: { name: "created_at" as AdminShopField, direction: "DESC" as "ASC" | "DESC" },
+  sort: { name: "created_at" as ShopField, direction: "DESC" as "ASC" | "DESC" },
   pageIndex: 1,
   pageSize: 20,
 };
@@ -28,7 +29,9 @@ export function AdminShopsView() {
   const [query, setQuery] = useState(INITIAL_QUERY);
   const [keyword, setKeyword] = useState("");
   const [isCreating, setIsCreating] = useState(false);
-  const body: TableFilterRequest<AdminShopField> = {
+  const [editingShop, setEditingShop] = useState<Shop | null>(null);
+  const [deletingShop, setDeletingShop] = useState<Shop | null>(null);
+  const body: TableFilterRequest<ShopField> = {
     keyword: query.keyword || undefined,
     filters: [],
     sort: query.sort,
@@ -50,7 +53,7 @@ export function AdminShopsView() {
     setQuery((current) => ({ ...current, keyword: "", pageIndex: 1 }));
   }
 
-  function handleSort(field: AdminShopField) {
+  function handleSort(field: ShopField) {
     setQuery((current) => ({
       ...current,
       pageIndex: 1,
@@ -59,6 +62,16 @@ export function AdminShopsView() {
         direction: current.sort.name === field && current.sort.direction === "ASC" ? "DESC" : "ASC",
       },
     }));
+  }
+
+  async function handleDelete(shop: Shop) {
+    await deleteShop(shop.id);
+    setDeletingShop(null);
+    if (data?.items.length === 1 && query.pageIndex > 1) {
+      setQuery((current) => ({ ...current, pageIndex: current.pageIndex - 1 }));
+    }
+    showToast(`Đã xóa cửa hàng ${shop.name}.`);
+    reload();
   }
 
   const createButton = (
@@ -90,8 +103,8 @@ export function AdminShopsView() {
             />
             <input
               type="search"
-              aria-label="Tìm theo tên cửa hàng hoặc số điện thoại chủ"
-              placeholder="Tìm tên hoặc SĐT chủ cửa hàng"
+              aria-label="Tìm theo tên cửa hàng"
+              placeholder="Tìm tên cửa hàng"
               value={keyword}
               onChange={(event) => setKeyword(event.target.value)}
               className={cn(CONTROL_CLASS, "w-full pl-9")}
@@ -117,21 +130,28 @@ export function AdminShopsView() {
             <StateMessage
               icon={SearchX}
               title="Không có cửa hàng phù hợp"
-              description="Thử tìm bằng tên hoặc số điện thoại khác."
+              description="Thử tìm bằng tên khác."
               action={<Button onClick={handleReset}>Xóa tìm kiếm</Button>}
             />
           ) : (
             <StateMessage
               icon={Store}
               title="Chưa có cửa hàng nào"
-              description="Thêm cửa hàng đầu tiên và chọn chủ cửa hàng."
+              description="Thêm cửa hàng đầu tiên để bắt đầu."
               action={createButton}
             />
           )
         ) : (
           <>
             <div className="min-h-0 flex-1 overflow-auto">
-              <ShopsTable shops={data?.items ?? null} isLoading={isLoading} sort={query.sort} onSort={handleSort} />
+              <ShopsTable
+                shops={data?.items ?? null}
+                isLoading={isLoading}
+                sort={query.sort}
+                onSort={handleSort}
+                onEdit={setEditingShop}
+                onDelete={setDeletingShop}
+              />
             </div>
             {data && (
               <Pagination
@@ -146,10 +166,28 @@ export function AdminShopsView() {
         )}
       </section>
 
+      {deletingShop && (
+        <DeleteShopDialog
+          shop={deletingShop}
+          onConfirm={() => handleDelete(deletingShop)}
+          onClose={() => setDeletingShop(null)}
+        />
+      )}
+      {editingShop && (
+        <ShopFormSheet
+          shop={editingShop}
+          onClose={() => setEditingShop(null)}
+          onSaved={(shop) => {
+            setEditingShop(null);
+            showToast(`Đã cập nhật cửa hàng ${shop.name}.`);
+            reload();
+          }}
+        />
+      )}
       {isCreating && (
-        <CreateShopSheet
+        <ShopFormSheet
           onClose={() => setIsCreating(false)}
-          onCreated={(shop) => {
+          onSaved={(shop) => {
             setIsCreating(false);
             showToast(`Đã thêm cửa hàng ${shop.name}.`);
             reload();

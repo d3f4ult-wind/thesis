@@ -31,18 +31,20 @@ export function ProductInfoSection({ shopId, root, categories, onChanged }: Prod
   const showToast = useToast();
   const [saved, setSaved] = useState(() => toProductForm(product, root.attributes));
   const [form, setForm] = useState(saved);
+  const [unitChoice, setUnitChoice] = useState<{ from: string; to: string } | null>(null);
   const [errors, setErrors] = useState<ProductFormErrors>({});
   const [error, setError] = useState("");
   const [isUploading, setIsUploading] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  const savedUnitId = product.unit_id ?? "";
+  const unitId = unitChoice?.from === savedUnitId ? unitChoice.to : savedUnitId;
   const values: ProductFormValues = {
     ...form,
     attributeRows: keepExistingRows(form.attributeRows, root.attributes),
-    unitId: root.units.find((unit) => !unit.parent_id)?.id ?? "",
+    unitId: root.units.some((unit) => unit.id === unitId) ? unitId : "",
   };
-  const hasValueFields = root.variants.length === 0 || values.attributeRows.length > 0;
-  const isChanged = JSON.stringify(form) !== JSON.stringify(saved);
+  const isChanged = values.unitId !== savedUnitId || JSON.stringify(form) !== JSON.stringify(saved);
 
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
@@ -77,10 +79,14 @@ export function ProductInfoSection({ shopId, root, categories, onChanged }: Prod
             values={values}
             errors={errors}
             categories={categories}
-            attributes={hasValueFields ? root.attributes : []}
+            attributes={root.attributes}
+            units={root.units}
             isUploading={isUploading}
             onUploadingChange={setIsUploading}
-            onChange={(changes) => setForm((current) => ({ ...current, ...changes }))}
+            onChange={({ unitId: nextUnitId, ...changes }) => {
+              if (nextUnitId !== undefined) setUnitChoice({ from: savedUnitId, to: nextUnitId });
+              setForm((current) => ({ ...current, ...changes }));
+            }}
           />
         </fieldset>
         <div className="flex justify-end gap-2 border-t border-zinc-200 px-4 py-3">
@@ -90,6 +96,7 @@ export function ProductInfoSection({ shopId, root, categories, onChanged }: Prod
               disabled={isSubmitting || isUploading}
               onClick={() => {
                 setForm(saved);
+                setUnitChoice(null);
                 setErrors({});
                 setError("");
               }}

@@ -57,6 +57,10 @@ export function deleteProduct(shopId: string, id: string) {
   return request<boolean>(url(shopId, `/${id}`), { method: "DELETE" });
 }
 
+export function deleteProducts(shopId: string, ids: string[]) {
+  return request<boolean>(url(shopId, "/delete"), { method: "POST", body: { ids } });
+}
+
 export function uploadProductImage(shopId: string, file: File) {
   const body = new FormData();
   body.append("file", file);

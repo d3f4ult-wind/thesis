@@ -26,7 +26,7 @@ interface VariantSheetProps {
 
 function toInitialValues(root: ProductDetail, variant?: Product): ProductFormValues {
   if (variant) return toProductForm(variant, root.attributes);
-  return { ...toProductForm(root.product, []), code: "", description: "", imageUrl: null };
+  return { ...toProductForm(root.product, []), code: "", description: "", unitId: "", imageUrl: null };
 }
 
 export function VariantSheet({ shopId, root, variant, onSubmit, onClose }: VariantSheetProps) {

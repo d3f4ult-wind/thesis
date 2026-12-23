@@ -4,10 +4,9 @@ import { Search, X } from "lucide-react";
 import type { AccountQuery } from "@/components/accounts/use-accounts";
 import { Button } from "@/components/ui/button";
 import { CONTROL_CLASS } from "@/components/ui/field";
-import { ROLES } from "@/lib/roles";
 import { cn } from "@/lib/utils";
 
-export type FilterValues = Pick<AccountQuery, "role" | "status" | "fromDate" | "toDate">;
+export type FilterValues = Pick<AccountQuery, "isAdmin" | "status" | "fromDate" | "toDate">;
 
 interface AccountFiltersProps {
   keyword: string;
@@ -44,17 +43,14 @@ export function AccountFilters({
         />
       </div>
       <select
-        aria-label="Lọc theo vai trò"
-        value={values.role}
-        onChange={(event) => onChange({ role: event.target.value })}
+        aria-label="Lọc theo loại tài khoản"
+        value={values.isAdmin}
+        onChange={(event) => onChange({ isAdmin: event.target.value })}
         className={cn(CONTROL_CLASS, "min-w-0")}
       >
-        <option value="">Mọi vai trò</option>
-        {ROLES.map((role) => (
-          <option key={role.index} value={role.index}>
-            {role.label}
-          </option>
-        ))}
+        <option value="">Mọi loại tài khoản</option>
+        <option value="true">Quản trị viên</option>
+        <option value="false">Người dùng</option>
       </select>
       <select
         aria-label="Lọc theo trạng thái"

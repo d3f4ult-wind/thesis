@@ -5,12 +5,13 @@ import { Button } from "@/components/ui/button";
 import { LinkCard } from "@/components/ui/link-card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StateMessage } from "@/components/ui/state-message";
+import { hasRole, ROLE_MANAGE } from "@/lib/roles";
 import { getShops } from "@/lib/shops";
 import { useQuery } from "@/lib/use-query";
-import { formatDateTime } from "@/lib/utils";
 
 export function ShopPicker() {
-  const { data: shops, error, reload } = useQuery("shops", getShops);
+  const { data, error, reload } = useQuery("shops", getShops);
+  const shops = data?.filter((shop) => hasRole(shop.role_code, ROLE_MANAGE));
 
   return (
     <>
@@ -25,8 +26,8 @@ export function ShopPicker() {
       ) : shops?.length === 0 ? (
         <StateMessage
           icon={Store}
-          title="Bạn chưa có cửa hàng nào"
-          description="Liên hệ quản trị viên để được tạo cửa hàng, sau đó tải lại danh sách."
+          title="Bạn chưa quản lý cửa hàng nào"
+          description="Liên hệ quản trị viên để được thêm vào cửa hàng, sau đó tải lại danh sách."
           action={<Button onClick={reload}>Tải lại</Button>}
         />
       ) : (
@@ -38,7 +39,6 @@ export function ShopPicker() {
                   href={`/shops/${shop.id}/products`}
                   icon={Store}
                   title={shop.name}
-                  description={`Tạo lúc ${formatDateTime(shop.created_at)}`}
                 />
               ))
             : Array.from({ length: 3 }, (_, index) => <Skeleton key={index} className="h-20" />)}

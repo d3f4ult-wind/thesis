@@ -58,10 +58,9 @@ export function CreateProductView() {
   const values: ProductFormValues = {
     ...form,
     attributeRows: keepExistingRows(form.attributeRows, draft.attributes),
-    unitId: draft.units.find((unit) => !unit.parent_id)?.id ?? "",
+    unitId: draft.units.some((unit) => unit.id === form.unitId) ? form.unitId : "",
   };
   const root: ProductDetail = { ...draft, product: toDraftProduct(shop.id, "draft", values) };
-  const hasValueFields = draft.variants.length === 0 || values.attributeRows.length > 0;
 
   async function handleSubmit() {
     const nextErrors = validateProductForm(values);
@@ -136,7 +135,8 @@ export function CreateProductView() {
                 values={values}
                 errors={errors}
                 categories={categoryQuery.data ?? []}
-                attributes={hasValueFields ? draft.attributes : []}
+                attributes={draft.attributes}
+                units={draft.units}
                 isUploading={isUploading}
                 onUploadingChange={setIsUploading}
                 onChange={(changes) => setForm((current) => ({ ...current, ...changes }))}

@@ -18,11 +18,8 @@ public class ShopResponse {
     @JsonProperty("name")
     private String name;
 
-    @JsonProperty("owner_id")
-    private UUID ownerId;
-
-    @JsonProperty("owner_phone")
-    private String ownerPhone;
+    @JsonProperty("role_code")
+    private String roleCode;
 
     @JsonProperty("created_at")
     private OffsetDateTime createdAt;

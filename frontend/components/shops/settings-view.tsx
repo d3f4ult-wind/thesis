@@ -1,9 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { Store } from "lucide-react";
+import { History, Store } from "lucide-react";
 import { useShop } from "@/components/shops/shop-context";
-import { CARD_LINK_CLASS, CardContent } from "@/components/ui/link-card";
+import { CARD_LINK_CLASS, CardContent, LinkCard } from "@/components/ui/link-card";
 import { NameDialog } from "@/components/ui/name-dialog";
 import { useToast } from "@/components/ui/toast";
 import { updateShop } from "@/lib/shops";
@@ -27,6 +27,12 @@ export function SettingsView() {
         <button type="button" onClick={() => setIsEditing(true)} className={CARD_LINK_CLASS}>
           <CardContent icon={Store} title="Thông tin cửa hàng" description="Thay đổi tên cửa hàng" />
         </button>
+        <LinkCard
+          href={`/shops/${shop.id}/settings/history`}
+          icon={History}
+          title="Lịch sử thao tác"
+          description="Xem ai đã thay đổi gì trong cửa hàng"
+        />
       </div>
       {isEditing && (
         <NameDialog

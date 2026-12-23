@@ -78,7 +78,7 @@ export function ProductDetailView({ productId }: { productId: string }) {
     return (
       <div role="status" aria-label="Đang tải sản phẩm" className="space-y-4">
         <Skeleton className="h-12 w-72" />
-        <div className="grid gap-4 xl:grid-cols-[3fr_2fr]">
+        <div className="grid gap-4 xl:grid-cols-[7fr_3fr]">
           <Skeleton className="h-96" />
           <Skeleton className="h-64" />
         </div>
@@ -188,7 +188,7 @@ export function ProductDetailView({ productId }: { productId: string }) {
         </Button>
       </div>
 
-      <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+      <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,7fr)_minmax(0,3fr)]">
         <div className="min-w-0 space-y-4">
           <ProductInfoSection shopId={shop.id} root={root} categories={categories} onChanged={reload} />
           <VariantSection

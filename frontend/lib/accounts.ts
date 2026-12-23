@@ -1,4 +1,4 @@
-import type { Account, AccountCreateRequest, AccountField } from "@/types/account";
+import type { Account, AccountCreateRequest, AccountField, AccountUpdateRequest } from "@/types/account";
 import type { PagedResponse, TableFilterRequest } from "@/types/paging";
 import { request } from "@/lib/api";
 
@@ -21,11 +21,8 @@ export function updateAccountActive(id: string, isActive: boolean) {
   });
 }
 
-export function updateAccountRole(id: string, roleCode: string) {
-  return request<boolean>(`/admin/account/${id}/role`, {
-    method: "PATCH",
-    body: { role_code: roleCode },
-  });
+export function updateAccount(id: string, body: AccountUpdateRequest) {
+  return request<Account>(`/admin/account/${id}`, { method: "PATCH", body });
 }
 
 export function deleteAccount(id: string) {

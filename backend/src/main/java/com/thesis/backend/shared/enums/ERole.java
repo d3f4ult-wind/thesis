@@ -6,9 +6,9 @@ import lombok.RequiredArgsConstructor;
 @Getter
 @RequiredArgsConstructor
 public enum ERole {
-    ADMIN(0),
-    MANAGE(1),
-    SALE(2);
+    MANAGE(0, "Quản lý"),
+    SALE(1, "Bán hàng");
 
     private final int value;
+    private final String comment;
 }

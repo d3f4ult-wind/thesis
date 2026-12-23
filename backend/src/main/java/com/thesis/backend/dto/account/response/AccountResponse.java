@@ -18,8 +18,8 @@ public class AccountResponse {
     @JsonProperty("phone")
     private String phone;
 
-    @JsonProperty("role_code")
-    private String roleCode;
+    @JsonProperty("is_admin")
+    private Boolean isAdmin;
 
     @JsonProperty("is_active")
     private Boolean isActive;

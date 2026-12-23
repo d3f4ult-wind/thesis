@@ -13,7 +13,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import com.thesis.backend.dto.account.request.AccountCreateRequest;
 import com.thesis.backend.dto.account.request.AccountUpdateActiveRequest;
-import com.thesis.backend.dto.account.request.AccountUpdateRoleRequest;
+import com.thesis.backend.dto.account.request.AccountUpdateRequest;
 import com.thesis.backend.dto.account.response.AccountResponse;
 import com.thesis.backend.entity.account.Account;
 import com.thesis.backend.mapper.account.AccountMapper;
@@ -36,7 +36,7 @@ public class AdminService {
     private final AuthService _authService;
 
     public boolean updateActive(UserHeader user, UUID accountId, AccountUpdateActiveRequest request) {
-        RoleService.checkAdminRole(user);
+        AdminServiceExtension.checkAdmin(user);
 
         if (accountId.toString().equals(user.getId())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, ErrorMessage.ACCOUNT_CANNOT_UPDATE_SELF);
@@ -55,31 +55,54 @@ public class AdminService {
         return true;
     }
 
-    public boolean updateRole(UserHeader user, UUID accountId, AccountUpdateRoleRequest request) {
-        RoleService.checkAdminRole(user);
-
-        if (accountId.toString().equals(user.getId())) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, ErrorMessage.ACCOUNT_CANNOT_UPDATE_SELF);
-        }
-
-        String roleCode = AdminServiceExtension.validateRoleCode(request.getRoleCode());
+    public AccountResponse update(UserHeader user, UUID accountId, AccountUpdateRequest request) {
+        AdminServiceExtension.checkAdmin(user);
 
         Account account = _accountRepository.findById(accountId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, ErrorMessage.ACCOUNT_NOT_FOUND));
 
-        account.setRoleCode(roleCode);
-        _accountRepository.save(account);
-        _authService.revokeAccessTokens(accountId);
+        String phone = request.getPhone().trim();
+        boolean isSelf = accountId.toString().equals(user.getId());
+        boolean isAdminChanged = !request.getIsAdmin().equals(account.getIsAdmin());
+        boolean isPhoneChanged = !phone.equals(account.getPhone());
 
-        return true;
+        if (isSelf && isAdminChanged) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, ErrorMessage.ACCOUNT_CANNOT_UPDATE_SELF);
+        }
+        if (isSelf && request.getPassword() != null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    ErrorMessage.ACCOUNT_CANNOT_RESET_SELF_PASSWORD);
+        }
+        if (isPhoneChanged && _accountRepository.existsByPhone(phone)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, ErrorMessage.ACCOUNT_PHONE_EXISTS);
+        }
+
+        account.setPhone(phone);
+        account.setIsAdmin(request.getIsAdmin());
+        if (request.getPassword() != null) {
+            account.setPwHashed(EncryptService.encode(request.getPassword()));
+        }
+
+        try {
+            account = _accountRepository.saveAndFlush(account);
+        } catch (DataIntegrityViolationException e) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, ErrorMessage.ACCOUNT_PHONE_EXISTS);
+        }
+
+        if (request.getPassword() != null) {
+            _authService.revokeTokens(accountId);
+        } else if (isAdminChanged || isPhoneChanged) {
+            _authService.revokeAccessTokens(accountId);
+        }
+
+        return _accountMapper.toResponse(account);
     }
 
     @Transactional
     public AccountResponse create(UserHeader user, AccountCreateRequest request) {
-        RoleService.checkAdminRole(user);
+        AdminServiceExtension.checkAdmin(user);
 
         String phone = request.getPhone().trim();
-        String roleCode = AdminServiceExtension.validateRoleCode(request.getRoleCode());
 
         if (_accountRepository.existsByPhone(phone)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, ErrorMessage.ACCOUNT_PHONE_EXISTS);
@@ -88,7 +111,7 @@ public class AdminService {
         Account account = Account.builder()
                 .phone(phone)
                 .pwHashed(EncryptService.encode(request.getPassword()))
-                .roleCode(roleCode)
+                .isAdmin(Boolean.TRUE.equals(request.getIsAdmin()))
                 .isActive(request.getIsActive() == null || request.getIsActive())
                 .build();
 
@@ -102,7 +125,7 @@ public class AdminService {
     }
 
     public boolean delete(UserHeader user, UUID accountId) {
-        RoleService.checkAdminRole(user);
+        AdminServiceExtension.checkAdmin(user);
 
         if (accountId.toString().equals(user.getId())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, ErrorMessage.ACCOUNT_CANNOT_DELETE_SELF);
@@ -123,7 +146,7 @@ public class AdminService {
     }
 
     public PagedResponse<AccountResponse> search(UserHeader user, TableFilterRequest request) {
-        RoleService.checkAdminRole(user);
+        AdminServiceExtension.checkAdmin(user);
 
         Specification<Account> specification = SpecificationBuilder.build(request, AccountFilterConfig.CONFIG);
         Pageable pageable = SpecificationBuilder.toPageable(request, AccountFilterConfig.CONFIG);
@@ -135,12 +158,10 @@ public class AdminService {
         private AdminServiceExtension() {
         }
 
-        public static String validateRoleCode(String roleCode) {
-            String value = roleCode.trim();
-            if (value.length() > RoleService.ROLE_COUNT) {
-                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, ErrorMessage.ACCOUNT_ROLE_INVALID);
+        public static void checkAdmin(UserHeader user) {
+            if (!Boolean.TRUE.equals(user.getIsAdmin())) {
+                throw new ResponseStatusException(HttpStatus.FORBIDDEN, ErrorMessage.ACCOUNT_FORBIDDEN);
             }
-            return value;
         }
     }
 }

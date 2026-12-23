@@ -1,5 +1,5 @@
 import type { PagedResponse, TableFilterRequest } from "@/types/paging";
-import type { AdminShopField, Shop, ShopCreateRequest, ShopField } from "@/types/warehouse";
+import type { Shop, ShopAccount, ShopField, ShopSaveRequest } from "@/types/warehouse";
 import { request } from "@/lib/api";
 import { loadAllPages } from "@/lib/paging";
 
@@ -10,14 +10,26 @@ export function getShops(signal?: AbortSignal) {
   });
 }
 
-export function searchAllShops(body: TableFilterRequest<AdminShopField>, signal?: AbortSignal) {
+export function searchAllShops(body: TableFilterRequest<ShopField>, signal?: AbortSignal) {
   return request<PagedResponse<Shop>>("/admin/shop/search", { method: "POST", body, signal });
 }
 
-export function createShop(body: ShopCreateRequest) {
+export function createShop(body: ShopSaveRequest) {
   return request<Shop>("/admin/shop", { method: "POST", body });
+}
+
+export function updateShopAsAdmin(id: string, body: ShopSaveRequest) {
+  return request<Shop>(`/admin/shop/${id}`, { method: "PATCH", body });
 }
 
 export function updateShop(id: string, name: string) {
   return request<Shop>(`/shop/${id}`, { method: "PATCH", body: { name } });
+}
+
+export function deleteShop(id: string) {
+  return request<boolean>(`/admin/shop/${id}`, { method: "DELETE" });
+}
+
+export function getShopAccounts(shopId: string, signal?: AbortSignal) {
+  return request<ShopAccount[]>(`/admin/shop/${shopId}/account`, { signal });
 }

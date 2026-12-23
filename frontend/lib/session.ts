@@ -3,7 +3,7 @@ import type { CurrentUser } from "@/types/auth";
 export type Session =
   | { status: "loading"; user: null }
   | { status: "authenticated"; user: CurrentUser }
-  | { status: "anonymous"; user: null; notice?: string }
+  | { status: "anonymous"; user: null }
   | { status: "error"; user: null };
 
 const LOADING: Session = { status: "loading", user: null };
@@ -24,7 +24,7 @@ export function decodeUser(token: string): CurrentUser {
   return {
     id: String(claims.id ?? ""),
     phone: String(claims.phone ?? ""),
-    roleCode: String(claims.roleCode ?? ""),
+    isAdmin: claims.isAdmin === true,
   };
 }
 
@@ -38,9 +38,9 @@ export function setAccessToken(token: string) {
   publish({ status: "authenticated", user });
 }
 
-export function clearSession(notice?: string) {
+export function clearSession() {
   accessToken = null;
-  publish({ status: "anonymous", user: null, notice });
+  publish({ status: "anonymous", user: null });
 }
 
 export function setSessionStatus(status: "loading" | "error") {

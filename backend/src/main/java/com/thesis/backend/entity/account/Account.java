@@ -25,8 +25,8 @@ public class Account {
     @Column(name = "pw_hashed", nullable = false, length = 255)
     private String pwHashed;
 
-    @Column(name = "role_code", nullable = false, length = 32)
-    private String roleCode;
+    @Column(name = "is_admin", nullable = false)
+    private Boolean isAdmin;
 
     @Column(name = "is_active", nullable = false)
     private Boolean isActive;

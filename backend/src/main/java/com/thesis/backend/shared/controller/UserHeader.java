@@ -17,7 +17,7 @@ public class UserHeader {
     private String phone = "";
 
     @Builder.Default
-    private String roleCode = "";
+    private Boolean isAdmin = false;
 
     @Builder.Default
     private Boolean isActive = false;

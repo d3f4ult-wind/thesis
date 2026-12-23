@@ -62,6 +62,9 @@ public class ProductCreateRequest {
     @JsonProperty("unit")
     private ProductUnitTreeRequest unit;
 
+    @JsonProperty("unit_name")
+    private String unitName;
+
     @Size(max = 100, message = ErrorMessage.PRODUCT_TOO_MANY_VARIANTS)
     @JsonProperty("variants")
     private List<@NotNull(message = ErrorMessage.PRODUCT_VARIANT_INVALID) @Valid ProductVariantCreateRequest> variants;

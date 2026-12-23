@@ -2,9 +2,10 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { CircleAlert, Package, Plus, Search, SearchX, Tags } from "lucide-react";
+import { CircleAlert, Package, Plus, Search, SearchX, Tags, Trash2 } from "lucide-react";
 import { CategoryPanel } from "@/components/products/category-panel";
 import { ProductsTable } from "@/components/products/products-table";
+import { useProductSelection } from "@/components/products/use-product-selection";
 import { UNCATEGORIZED, useProducts } from "@/components/products/use-products";
 import { useShop } from "@/components/shops/shop-context";
 import { Button } from "@/components/ui/button";
@@ -15,7 +16,14 @@ import { Overlay } from "@/components/ui/overlay";
 import { Pagination } from "@/components/ui/pagination";
 import { StateMessage } from "@/components/ui/state-message";
 import { useToast } from "@/components/ui/toast";
-import { createCategory, deleteCategory, deleteProduct, getCategories, updateCategory } from "@/lib/products";
+import {
+  createCategory,
+  deleteCategory,
+  deleteProduct,
+  deleteProducts,
+  getCategories,
+  updateCategory,
+} from "@/lib/products";
 import { useQuery } from "@/lib/use-query";
 import { cn } from "@/lib/utils";
 import type { Product, ProductCategory, ProductField } from "@/types/warehouse";
@@ -24,6 +32,7 @@ const SEARCH_DELAY = 300;
 
 type OpenPanel =
   | { type: "delete"; product: Product }
+  | { type: "delete-selected" }
   | { type: "categories" }
   | { type: "create-category" }
   | { type: "edit-category"; category: ProductCategory }
@@ -36,6 +45,7 @@ export function ProductsView() {
   const [keyword, setKeyword] = useState(query.keyword);
   const [panel, setPanel] = useState<OpenPanel | null>(null);
   const { data, error, isLoading, reload } = useProducts(shop.id, query);
+  const selection = useProductSelection(data?.rows ?? [], JSON.stringify(query));
   const categoryQuery = useQuery(`categories:${shop.id}`, (signal) => getCategories(shop.id, signal));
   const categories = categoryQuery.data ?? [];
 
@@ -47,6 +57,14 @@ export function ProductsView() {
     return () => window.clearTimeout(timer);
   }, [keyword, setQuery]);
 
+  const selectedRootCount = selection.products.filter((product) => !product.parent_id).length;
+  const selectedVariantCount = selection.products.length - selectedRootCount;
+  const selectionLabel = [
+    selectedRootCount > 0 && `${selectedRootCount} sản phẩm`,
+    selectedVariantCount > 0 && `${selectedVariantCount} biến thể`,
+  ]
+    .filter(Boolean)
+    .join(" và ");
   const hasFilters = Boolean(keyword.trim() || query.keyword || query.categoryId);
   const isPastEnd = data !== null && data.rows.length === 0 && data.totalItems > 0;
   const selectedName =
@@ -79,15 +97,26 @@ export function ProductsView() {
     }));
   }
 
-  async function handleDelete(product: Product) {
-    await deleteProduct(shop.id, product.id);
+  function finishDelete(deletedIds: string[], message: string) {
     closePanel();
-    showToast(`Đã xóa ${product.name}.`);
-    const isLastRow = data?.rows.length === 1 && data.rows[0].product.id === product.id;
-    if (isLastRow && query.pageIndex > 1) {
+    showToast(message);
+    const isPageEmpty = data?.rows.every((row) => deletedIds.includes(row.product.id));
+    if (isPageEmpty && query.pageIndex > 1) {
       setQuery((current) => ({ ...current, pageIndex: current.pageIndex - 1 }));
     }
     reload();
+  }
+
+  async function handleDelete(product: Product) {
+    await deleteProduct(shop.id, product.id);
+    finishDelete([product.id], `Đã xóa ${product.name}.`);
+  }
+
+  async function handleDeleteSelected() {
+    const ids = selection.products.map((product) => product.id);
+    await deleteProducts(shop.id, ids);
+    selection.clear();
+    finishDelete(ids, `Đã xóa ${selectionLabel}.`);
   }
 
   function finishCategory(message: string) {
@@ -164,6 +193,17 @@ export function ProductsView() {
               <Tags className="size-4 shrink-0" strokeWidth={1.75} aria-hidden />
               <span className="truncate">{selectedName}</span>
             </Button>
+            {!error && selection.products.length > 0 && (
+              <Button
+                variant="danger"
+                className="ml-auto shrink-0"
+                disabled={isLoading}
+                onClick={() => setPanel({ type: "delete-selected" })}
+              >
+                <Trash2 className="size-4" strokeWidth={1.75} aria-hidden />
+                Xóa đã chọn
+              </Button>
+            )}
           </div>
           {error ? (
             <StateMessage
@@ -207,6 +247,7 @@ export function ProductsView() {
                   categories={categories}
                   isLoading={isLoading}
                   isSearching={Boolean(query.keyword)}
+                  selection={selection}
                   sort={query.sort}
                   onSort={handleSort}
                   onDelete={(product) => setPanel({ type: "delete", product })}
@@ -233,6 +274,16 @@ export function ProductsView() {
           confirmLabel="Xóa sản phẩm"
           isDangerous
           onConfirm={() => handleDelete(panel.product)}
+          onClose={closePanel}
+        />
+      )}
+      {panel?.type === "delete-selected" && (
+        <ConfirmDialog
+          title="Xóa hàng loạt"
+          description={`Xóa vĩnh viễn ${selectionLabel} đã chọn? Thao tác này không thể hoàn tác.`}
+          confirmLabel="Xóa đã chọn"
+          isDangerous
+          onConfirm={handleDeleteSelected}
           onClose={closePanel}
         />
       )}

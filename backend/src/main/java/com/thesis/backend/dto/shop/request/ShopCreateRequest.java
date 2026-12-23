@@ -1,10 +1,11 @@
 package com.thesis.backend.dto.shop.request;
 
-import java.util.UUID;
+import java.util.List;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.thesis.backend.shared.constant.ErrorMessage;
 
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -17,7 +18,6 @@ public class ShopCreateRequest {
     @JsonProperty("name")
     private String name;
 
-    @NotNull(message = ErrorMessage.SHOP_EMPTY_OWNER)
-    @JsonProperty("owner_id")
-    private UUID ownerId;
+    @JsonProperty("accounts")
+    private List<@NotNull(message = ErrorMessage.SHOP_EMPTY_ACCOUNT) @Valid ShopAccountRoleRequest> accounts;
 }

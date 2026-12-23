@@ -26,6 +26,7 @@ import org.springframework.web.server.ResponseStatusException;
 import com.thesis.backend.dto.product.request.ProductAttributeCreateRequest;
 import com.thesis.backend.dto.product.request.ProductAttributeSelectionRequest;
 import com.thesis.backend.dto.product.request.ProductCreateRequest;
+import com.thesis.backend.dto.product.request.ProductDeleteRequest;
 import com.thesis.backend.dto.product.request.ProductSubUnitRequest;
 import com.thesis.backend.dto.product.request.ProductUnitTreeRequest;
 import com.thesis.backend.dto.product.request.ProductUpdateRequest;
@@ -175,6 +176,7 @@ public class ProductService {
                     ProductServiceExtension.orEmpty(request.getAttributes()));
             Map<String, ProductUnit> units = ProductServiceExtension.createUnits(_productUnitRepository, product,
                     request.getUnit());
+            product.setUnit(ProductServiceExtension.selectUnit(units, request.getUnitName()));
             values = ProductServiceExtension.selectValues(attributes, request.getAttributeValues());
             variants = ProductServiceExtension.createVariants(_productRepository, _productAttributeLinkRepository,
                     product, variantRequests, codes.subList(1, codes.size()), attributes, units);
@@ -259,6 +261,35 @@ public class ProductService {
         return true;
     }
 
+    @Transactional
+    public boolean deleteAll(UserHeader user, UUID shopId, ProductDeleteRequest request) {
+        Shop shop = ShopServiceExtension.getManagedShop(_shopRepository, user, shopId);
+
+        Set<UUID> ids = request.getIds();
+        List<Product> products = _productRepository.findByIdInAndShopId(ids, shopId);
+        if (products.size() != ids.size()) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, ErrorMessage.PRODUCT_NOT_FOUND);
+        }
+        if (_productRepository.existsByParentIdInAndIdNotIn(ids, ids)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, ErrorMessage.PRODUCT_DELETE_MISSING_VARIANTS);
+        }
+
+        Map<UUID, List<ProductAttributeValue>> values = ProductServiceExtension.getValuesByProduct(
+                _productAttributeValueRepository, _productAttributeLinkRepository, ids);
+        for (Product product : products) {
+            _actionHistoryService.create(user, shop, ETypeReference.PRODUCT, ActionMessage.DELETE,
+                    ProductServiceExtension.toHistoryInfo(product, values.getOrDefault(product.getId(), List.of())));
+        }
+
+        try {
+            _productRepository.deleteAllDirectly(ids);
+        } catch (DataIntegrityViolationException e) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, ErrorMessage.PRODUCT_DELETE_MISSING_VARIANTS);
+        }
+
+        return true;
+    }
+
     public ProductImageResponse uploadImage(UserHeader user, UUID shopId, MultipartFile file) {
         ShopServiceExtension.getManagedShop(_shopRepository, user, shopId);
 
@@ -337,7 +368,6 @@ public class ProductService {
                     .name(request.getName().trim())
                     .build());
             units.put(root.getName(), root);
-            product.setUnit(root);
 
             for (ProductSubUnitRequest subUnit : orEmpty(request.getSubUnits())) {
                 ProductUnit unit = productUnitRepository.save(ProductUnit.builder()
@@ -474,7 +504,7 @@ public class ProductService {
             Product root = parent != null ? parent : product;
             ProductUnit unit = root == null ? null
                     : productUnitRepository.findByIdAndProductId(unitId, root.getId()).orElse(null);
-            if (unit == null || (parent == null && unit.getParent() != null)) {
+            if (unit == null) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, ErrorMessage.PRODUCT_UNIT_INVALID);
             }
             return unit;
@@ -528,6 +558,21 @@ public class ProductService {
             List<UUID> ids = getValueIds(productAttributeLinkRepository, List.of(productId)).getOrDefault(productId,
                     List.of());
             return ids.isEmpty() ? List.of() : productAttributeValueRepository.findByIds(ids);
+        }
+
+        public static Map<UUID, List<ProductAttributeValue>> getValuesByProduct(
+                ProductAttributeValueRepository productAttributeValueRepository,
+                ProductAttributeLinkRepository productAttributeLinkRepository, Collection<UUID> productIds) {
+            Map<UUID, List<UUID>> valueIds = getValueIds(productAttributeLinkRepository, productIds);
+            if (valueIds.isEmpty()) {
+                return Map.of();
+            }
+            Map<UUID, ProductAttributeValue> values = productAttributeValueRepository
+                    .findByIds(valueIds.values().stream().flatMap(List::stream).collect(Collectors.toSet())).stream()
+                    .collect(Collectors.toMap(ProductAttributeValue::getId, value -> value));
+            return valueIds.entrySet().stream()
+                    .collect(Collectors.toMap(Map.Entry::getKey,
+                            entry -> entry.getValue().stream().map(values::get).toList()));
         }
 
         public static Map<UUID, List<UUID>> getValueIds(

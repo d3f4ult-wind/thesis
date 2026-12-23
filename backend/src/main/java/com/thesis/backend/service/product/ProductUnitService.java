@@ -61,10 +61,6 @@ public class ProductUnitService {
             throw new ResponseStatusException(HttpStatus.CONFLICT, ErrorMessage.PRODUCT_UNIT_ROOT_EXISTS);
         }
 
-        if (parent == null) {
-            product.setUnit(unit);
-        }
-
         return _productMapper.toUnitResponse(unit);
     }
 

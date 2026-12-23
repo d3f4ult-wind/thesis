@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowDown, ArrowUp, ChevronsUpDown, Lock, LockOpen, SquarePen, Trash2 } from "lucide-react";
-import { RoleBadges, StatusBadge } from "@/components/accounts/account-badges";
+import { AdminBadge, StatusBadge } from "@/components/accounts/account-badges";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -11,7 +11,7 @@ import type { SortItem } from "@/types/paging";
 
 const COLUMNS: { field: AccountField; label: string; isSortable: boolean; className?: string }[] = [
   { field: "phone", label: "Số điện thoại", isSortable: true },
-  { field: "role_code", label: "Vai trò", isSortable: false, className: "hidden sm:table-cell" },
+  { field: "is_admin", label: "Loại tài khoản", isSortable: true, className: "hidden sm:table-cell" },
   { field: "is_active", label: "Trạng thái", isSortable: true, className: "hidden sm:table-cell" },
   { field: "created_at", label: "Ngày tạo", isSortable: true, className: "hidden md:table-cell" },
   { field: "updated_at", label: "Cập nhật", isSortable: true, className: "hidden xl:table-cell" },
@@ -99,11 +99,11 @@ export function AccountsTable({
                     {account.phone} {isSelf && <Badge tone="neutral">Bạn</Badge>}
                     <div className="mt-1.5 space-y-1 whitespace-normal font-normal sm:hidden">
                       <StatusBadge isActive={account.is_active} />
-                      <RoleBadges roleCode={account.role_code} />
+                      <AdminBadge isAdmin={account.is_admin} />
                     </div>
                   </td>
                   <td className={cn(CELL_CLASS, "hidden sm:table-cell")}>
-                    <RoleBadges roleCode={account.role_code} />
+                    <AdminBadge isAdmin={account.is_admin} />
                   </td>
                   <td className={cn(CELL_CLASS, "hidden sm:table-cell")}>
                     <StatusBadge isActive={account.is_active} />
@@ -118,8 +118,8 @@ export function AccountsTable({
                     <Button
                       variant="ghost"
                       size="icon"
-                      title={isSelf ? "Xem chi tiết" : "Chi tiết và phân quyền"}
-                      aria-label={`Chi tiết tài khoản ${account.phone}`}
+                      title={"Sửa tài khoản"}
+                      aria-label={`Sửa tài khoản ${account.phone}`}
                       onClick={() => onEdit(account)}
                     >
                       <SquarePen className="size-4" strokeWidth={1.75} aria-hidden />

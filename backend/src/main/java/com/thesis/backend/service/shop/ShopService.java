@@ -1,6 +1,9 @@
 package com.thesis.backend.service.shop;
 
+import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -11,13 +14,15 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import com.thesis.backend.dto.shop.request.ShopCreateRequest;
+import com.thesis.backend.dto.shop.request.ShopUpdateAdminRequest;
 import com.thesis.backend.dto.shop.request.ShopUpdateRequest;
 import com.thesis.backend.dto.shop.response.ShopResponse;
-import com.thesis.backend.entity.account.Account;
 import com.thesis.backend.entity.shop.Shop;
+import com.thesis.backend.entity.shop.ShopAccount;
 import com.thesis.backend.mapper.shop.ShopMapper;
-import com.thesis.backend.repository.account.AccountRepository;
+import com.thesis.backend.repository.shop.ShopAccountRepository;
 import com.thesis.backend.repository.shop.ShopRepository;
+import com.thesis.backend.service.account.AdminService.AdminServiceExtension;
 import com.thesis.backend.service.account.RoleService;
 import com.thesis.backend.service.history.ActionHistoryService.ActionHistoryServiceExtension;
 import com.thesis.backend.service.history.ActionHistoryService;
@@ -31,87 +36,133 @@ import com.thesis.backend.shared.filter.PagedResponse;
 import com.thesis.backend.shared.filter.SpecificationBuilder;
 import com.thesis.backend.shared.filter.TableFilterRequest;
 
+import jakarta.persistence.criteria.Root;
+import jakarta.persistence.criteria.Subquery;
 import lombok.RequiredArgsConstructor;
 
 @Service
 @RequiredArgsConstructor
 public class ShopService {
     private final ShopRepository _shopRepository;
-    private final AccountRepository _accountRepository;
+    private final ShopAccountRepository _shopAccountRepository;
+    private final ShopAccountService _shopAccountService;
     private final ShopMapper _shopMapper;
     private final ActionHistoryService _actionHistoryService;
 
     @Transactional(readOnly = true)
     public PagedResponse<ShopResponse> searchAll(UserHeader user, TableFilterRequest request) {
-        RoleService.checkAdminRole(user);
+        AdminServiceExtension.checkAdmin(user);
 
         return ShopServiceExtension.search(_shopRepository, _shopMapper,
-                SpecificationBuilder.build(request, ShopFilterConfig.ADMIN_CONFIG), request,
-                ShopFilterConfig.ADMIN_CONFIG);
+                SpecificationBuilder.build(request, ShopFilterConfig.CONFIG), request,
+                ShopFilterConfig.CONFIG);
     }
 
     @Transactional(readOnly = true)
-    public PagedResponse<ShopResponse> searchOwned(UserHeader user, TableFilterRequest request) {
-        if (!RoleService.hasRole(user.getRoleCode(), ERole.MANAGE)) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, ErrorMessage.ACCOUNT_FORBIDDEN);
-        }
+    public PagedResponse<ShopResponse> search(UserHeader user, TableFilterRequest request) {
+        UUID accountId = UUID.fromString(user.getId());
+        Specification<Shop> filter = SpecificationBuilder.build(request, ShopFilterConfig.CONFIG);
+        PagedResponse<ShopResponse> response = ShopServiceExtension.search(_shopRepository, _shopMapper,
+                filter.and(ShopServiceExtension.hasAccount(accountId)), request, ShopFilterConfig.CONFIG);
 
-        UUID ownerId = UUID.fromString(user.getId());
-        Specification<Shop> filter = SpecificationBuilder.build(request, ShopFilterConfig.MANAGE_CONFIG);
-        return ShopServiceExtension.search(_shopRepository, _shopMapper,
-                filter.and((root, query, cb) -> cb.equal(root.get("owner").get("id"), ownerId)), request,
-                ShopFilterConfig.MANAGE_CONFIG);
+        List<UUID> shopIds = response.getItems().stream().map(ShopResponse::getId).toList();
+        Map<UUID, String> roleCodes = _shopAccountRepository.findByIdAccountIdAndIdShopIdIn(accountId, shopIds)
+                .stream()
+                .collect(Collectors.toMap(shopAccount -> shopAccount.getId().getShopId(), ShopAccount::getRoleCode));
+        response.getItems().forEach(shop -> shop.setRoleCode(roleCodes.get(shop.getId())));
+
+        return response;
     }
 
     @Transactional
     public ShopResponse create(UserHeader user, ShopCreateRequest request) {
-        RoleService.checkAdminRole(user);
-
-        Account owner = _accountRepository.findById(request.getOwnerId())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, ErrorMessage.ACCOUNT_NOT_FOUND));
+        AdminServiceExtension.checkAdmin(user);
 
         Shop shop = _shopRepository.save(Shop.builder()
                 .name(request.getName().trim())
-                .owner(owner)
                 .build());
+        if (request.getAccounts() != null) {
+            _shopAccountService.updateAll(user, shop, request.getAccounts());
+        }
+
+        return _shopMapper.toResponse(shop);
+    }
+
+    @Transactional
+    public ShopResponse updateAdmin(UserHeader user, UUID shopId, ShopUpdateAdminRequest request) {
+        AdminServiceExtension.checkAdmin(user);
+
+        Shop shop = ShopServiceExtension.updateInfo(_shopRepository, _shopMapper, _actionHistoryService, user,
+                ShopServiceExtension.getShop(_shopRepository, shopId), request);
+        _shopAccountService.updateAll(user, shop, request.getAccounts());
 
         return _shopMapper.toResponse(shop);
     }
 
     @Transactional
     public ShopResponse update(UserHeader user, UUID shopId, ShopUpdateRequest request) {
-        Shop shop = ShopServiceExtension.getManagedShop(_shopRepository, user, shopId);
-        String oldInfo = ShopServiceExtension.toHistoryInfo(shop);
+        Shop shop = ShopServiceExtension.updateInfo(_shopRepository, _shopMapper, _actionHistoryService, user,
+                ShopServiceExtension.getManagedShop(_shopRepository, user, shopId), request);
 
-        _shopMapper.update(request, shop);
-        shop = _shopRepository.saveAndFlush(shop);
+        ShopResponse response = _shopMapper.toResponse(shop);
+        response.setRoleCode(_shopRepository.findRoleCode(shopId, UUID.fromString(user.getId())).orElse(null));
+        return response;
+    }
 
-        String newInfo = ShopServiceExtension.toHistoryInfo(shop);
-        if (!oldInfo.equals(newInfo)) {
-            _actionHistoryService.create(user, shop, ETypeReference.SHOP, ActionMessage.UPDATE,
-                    ActionHistoryServiceExtension.toUpdateDetail(oldInfo, newInfo));
-        }
+    @Transactional
+    public boolean delete(UserHeader user, UUID shopId) {
+        AdminServiceExtension.checkAdmin(user);
 
-        return _shopMapper.toResponse(shop);
+        ShopServiceExtension.getShop(_shopRepository, shopId);
+        _shopRepository.deleteDirectly(shopId);
+
+        return true;
     }
 
     public static class ShopServiceExtension {
         private ShopServiceExtension() {
         }
 
-        public static Shop getManagedShop(ShopRepository shopRepository, UserHeader user, UUID shopId) {
-            if (!RoleService.hasRole(user.getRoleCode(), ERole.MANAGE)) {
-                throw new ResponseStatusException(HttpStatus.FORBIDDEN, ErrorMessage.SHOP_FORBIDDEN);
-            }
-
-            Shop shop = shopRepository.findById(shopId)
+        public static Shop getShop(ShopRepository shopRepository, UUID shopId) {
+            return shopRepository.findById(shopId)
                     .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, ErrorMessage.SHOP_NOT_FOUND));
+        }
 
-            if (!shop.getOwner().getId().toString().equals(user.getId())) {
+        public static Specification<Shop> hasAccount(UUID accountId) {
+            return (root, query, cb) -> {
+                Subquery<UUID> shopIds = query.subquery(UUID.class);
+                Root<ShopAccount> shopAccount = shopIds.from(ShopAccount.class);
+                shopIds.select(shopAccount.get("id").get("shopId"))
+                        .where(cb.equal(shopAccount.get("id").get("accountId"), accountId));
+                return root.get("id").in(shopIds);
+            };
+        }
+
+        public static Shop getManagedShop(ShopRepository shopRepository, UserHeader user, UUID shopId) {
+            Shop shop = getShop(shopRepository, shopId);
+
+            String roleCode = shopRepository.findRoleCode(shopId, UUID.fromString(user.getId())).orElse(null);
+            if (!RoleService.hasRole(roleCode, ERole.MANAGE)) {
                 throw new ResponseStatusException(HttpStatus.FORBIDDEN, ErrorMessage.SHOP_FORBIDDEN);
             }
 
             return shop;
+        }
+
+        public static Shop updateInfo(ShopRepository shopRepository, ShopMapper shopMapper,
+                ActionHistoryService actionHistoryService, UserHeader user, Shop shop, ShopUpdateRequest request) {
+            String oldInfo = toHistoryInfo(shop);
+
+            shopMapper.update(request, shop);
+            Shop updatedShop = shopRepository.saveAndFlush(shop);
+
+            String newInfo = toHistoryInfo(updatedShop);
+            if (!oldInfo.equals(newInfo)) {
+                actionHistoryService.create(user, updatedShop, ETypeReference.SHOP, ActionMessage.UPDATE,
+                        ActionHistoryServiceExtension.toUpdateDetail(oldInfo, newInfo));
+            }
+
+            return updatedShop;
         }
 
         public static PagedResponse<ShopResponse> search(ShopRepository shopRepository, ShopMapper shopMapper,

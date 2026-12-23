@@ -1,13 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { RolePicker } from "@/components/accounts/role-picker";
+import { AdminField } from "@/components/accounts/admin-field";
 import { Button } from "@/components/ui/button";
 import { FormError, TextField } from "@/components/ui/field";
 import { Overlay, OverlayBody, OverlayFooter } from "@/components/ui/overlay";
 import { createAccount } from "@/lib/accounts";
 import { errorMessage } from "@/lib/api";
-import { toRoleCode } from "@/lib/roles";
 import { validatePassword, validatePhone } from "@/lib/validation";
 import type { Account } from "@/types/account";
 
@@ -19,9 +18,9 @@ interface CreateAccountSheetProps {
 export function CreateAccountSheet({ onClose, onCreated }: CreateAccountSheetProps) {
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
-  const [roles, setRoles] = useState<number[]>([]);
+  const [isAdmin, setIsAdmin] = useState(false);
   const [isActive, setIsActive] = useState(true);
-  const [errors, setErrors] = useState<{ phone?: string; password?: string; roles?: string }>({});
+  const [errors, setErrors] = useState<{ phone?: string; password?: string }>({});
   const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -30,11 +29,10 @@ export function CreateAccountSheet({ onClose, onCreated }: CreateAccountSheetPro
     const nextErrors = {
       phone: validatePhone(phone),
       password: validatePassword(password),
-      roles: roles.length > 0 ? undefined : "Vui lòng chọn ít nhất một vai trò.",
     };
     setErrors(nextErrors);
     setError("");
-    if (nextErrors.phone || nextErrors.password || nextErrors.roles) return;
+    if (nextErrors.phone || nextErrors.password) return;
 
     setIsSubmitting(true);
     try {
@@ -42,7 +40,7 @@ export function CreateAccountSheet({ onClose, onCreated }: CreateAccountSheetPro
         await createAccount({
           phone: phone.trim(),
           password,
-          role_code: toRoleCode(roles),
+          is_admin: isAdmin,
           is_active: isActive,
         }),
       );
@@ -74,7 +72,7 @@ export function CreateAccountSheet({ onClose, onCreated }: CreateAccountSheetPro
             error={errors.password}
             onChange={(event) => setPassword(event.target.value)}
           />
-          <RolePicker value={roles} error={errors.roles} disabled={isSubmitting} onChange={setRoles} />
+          <AdminField value={isAdmin} disabled={isSubmitting} onChange={setIsAdmin} />
           <label className="flex cursor-pointer items-center gap-3 text-sm font-medium">
             <input
               type="checkbox"

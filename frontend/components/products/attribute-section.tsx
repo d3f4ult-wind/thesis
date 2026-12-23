@@ -117,30 +117,9 @@ export function AttributeSection({ root, actions }: AttributeSectionProps) {
         <ul className="divide-y divide-zinc-200">
           {root.attributes.map((attribute) => (
             <li key={attribute.id} className="space-y-2.5 px-4 py-3">
-              <div className="flex items-center">
-                <h3 className="min-w-0 flex-1 break-words text-sm font-medium">{attribute.name}</h3>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  title="Đổi tên"
-                  aria-label={`Đổi tên thuộc tính ${attribute.name}`}
-                  onClick={() => setPanel({ type: "edit", attribute })}
-                >
-                  <Pencil className="size-4" strokeWidth={1.75} aria-hidden />
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  title="Xóa"
-                  aria-label={`Xóa thuộc tính ${attribute.name}`}
-                  className="hover:bg-rose-50 hover:text-rose-700"
-                  onClick={() => setPanel({ type: "delete", attribute })}
-                >
-                  <Trash2 className="size-4" strokeWidth={1.75} aria-hidden />
-                </Button>
-              </div>
-              {attribute.values.length > 0 && (
-                <ul className="flex flex-wrap gap-2">
+              <div className="flex items-start gap-3">
+                <h3 className="max-w-1/3 shrink-0 break-words py-2 text-sm font-medium">{attribute.name}</h3>
+                <ul className="flex min-w-0 flex-1 flex-wrap gap-2">
                   {attribute.values.map((value) => (
                     <li key={value.id} className="flex max-w-full rounded-lg border border-zinc-200 bg-zinc-50 text-sm">
                       <button
@@ -162,7 +141,28 @@ export function AttributeSection({ root, actions }: AttributeSectionProps) {
                     </li>
                   ))}
                 </ul>
-              )}
+                <span className="flex shrink-0">
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    title="Đổi tên"
+                    aria-label={`Đổi tên thuộc tính ${attribute.name}`}
+                    onClick={() => setPanel({ type: "edit", attribute })}
+                  >
+                    <Pencil className="size-4" strokeWidth={1.75} aria-hidden />
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    title="Xóa"
+                    aria-label={`Xóa thuộc tính ${attribute.name}`}
+                    className="hover:bg-rose-50 hover:text-rose-700"
+                    onClick={() => setPanel({ type: "delete", attribute })}
+                  >
+                    <Trash2 className="size-4" strokeWidth={1.75} aria-hidden />
+                  </Button>
+                </span>
+              </div>
               <AddValueForm
                 attribute={attribute}
                 onAdd={(value) => actions.addValue(attribute, value)}

@@ -1,14 +1,14 @@
 "use client";
 
-import { ArrowDown, ArrowUp, ChevronsUpDown } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronsUpDown, Pencil, Trash2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn, formatDateTime } from "@/lib/utils";
 import type { SortItem } from "@/types/paging";
-import type { AdminShopField, Shop } from "@/types/warehouse";
+import type { ShopField, Shop } from "@/types/warehouse";
 
-const COLUMNS: { field: AdminShopField; label: string; className?: string }[] = [
+const COLUMNS: { field: ShopField; label: string; className?: string }[] = [
   { field: "name", label: "Tên cửa hàng" },
-  { field: "owner_phone", label: "Chủ cửa hàng" },
   { field: "created_at", label: "Ngày tạo", className: "hidden md:table-cell" },
   { field: "updated_at", label: "Cập nhật", className: "hidden xl:table-cell" },
 ];
@@ -19,11 +19,13 @@ const CELL_CLASS = "border-b border-zinc-200 px-3 py-2.5";
 interface ShopsTableProps {
   shops: Shop[] | null;
   isLoading: boolean;
-  sort: SortItem<AdminShopField>;
-  onSort: (field: AdminShopField) => void;
+  sort: SortItem<ShopField>;
+  onSort: (field: ShopField) => void;
+  onEdit: (shop: Shop) => void;
+  onDelete: (shop: Shop) => void;
 }
 
-export function ShopsTable({ shops, isLoading, sort, onSort }: ShopsTableProps) {
+export function ShopsTable({ shops, isLoading, sort, onSort, onEdit, onDelete }: ShopsTableProps) {
   return (
     <table aria-busy={isLoading} className="w-full border-separate border-spacing-0 text-left text-sm">
       <thead>
@@ -49,6 +51,9 @@ export function ShopsTable({ shops, isLoading, sort, onSort }: ShopsTableProps) 
               </th>
             );
           })}
+          <th scope="col" className={cn(HEAD_CLASS, "text-right")}>
+            Thao tác
+          </th>
         </tr>
       </thead>
       <tbody className={cn(shops && isLoading && "opacity-50")}>
@@ -60,17 +65,40 @@ export function ShopsTable({ shops, isLoading, sort, onSort }: ShopsTableProps) 
                     <Skeleton className="h-5 w-28" />
                   </td>
                 ))}
+                <td className={CELL_CLASS}>
+                  <Skeleton className="ml-auto h-5 w-9" />
+                </td>
               </tr>
             ))
           : shops.map((shop) => (
               <tr key={shop.id} className="hover:bg-zinc-50">
                 <td className={cn(CELL_CLASS, "break-words font-medium")}>{shop.name}</td>
-                <td className={cn(CELL_CLASS, "whitespace-nowrap tabular-nums")}>{shop.owner_phone}</td>
                 <td className={cn(CELL_CLASS, "hidden whitespace-nowrap tabular-nums text-zinc-600 md:table-cell")}>
                   {formatDateTime(shop.created_at)}
                 </td>
                 <td className={cn(CELL_CLASS, "hidden whitespace-nowrap tabular-nums text-zinc-600 xl:table-cell")}>
                   {formatDateTime(shop.updated_at)}
+                </td>
+                <td className={cn(CELL_CLASS, "whitespace-nowrap text-right")}>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    title="Cập nhật cửa hàng"
+                    aria-label={`Cập nhật ${shop.name}`}
+                    onClick={() => onEdit(shop)}
+                  >
+                    <Pencil className="size-4" strokeWidth={1.75} aria-hidden />
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    title="Xóa cửa hàng"
+                    aria-label={`Xóa ${shop.name}`}
+                    className="hover:bg-rose-50 hover:text-rose-700"
+                    onClick={() => onDelete(shop)}
+                  >
+                    <Trash2 className="size-4" strokeWidth={1.75} aria-hidden />
+                  </Button>
                 </td>
               </tr>
             ))}

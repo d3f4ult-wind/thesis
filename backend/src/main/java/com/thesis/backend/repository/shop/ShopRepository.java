@@ -1,18 +1,21 @@
 package com.thesis.backend.repository.shop;
 
+import java.util.Optional;
 import java.util.UUID;
 
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
-import org.springframework.data.jpa.domain.Specification;
-import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import com.thesis.backend.entity.shop.Shop;
 
 public interface ShopRepository extends JpaRepository<Shop, UUID>, JpaSpecificationExecutor<Shop> {
-    @Override
-    @EntityGraph(attributePaths = "owner")
-    Page<Shop> findAll(Specification<Shop> specification, Pageable pageable);
+    @Query("SELECT sa.roleCode FROM ShopAccount sa WHERE sa.id.shopId = :shopId AND sa.id.accountId = :accountId")
+    Optional<String> findRoleCode(@Param("shopId") UUID shopId, @Param("accountId") UUID accountId);
+
+    @Modifying(flushAutomatically = true)
+    @Query("DELETE FROM Shop e WHERE e.id = :id")
+    void deleteDirectly(@Param("id") UUID id);
 }
