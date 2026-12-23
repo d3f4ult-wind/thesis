@@ -3,6 +3,7 @@
 \changefontsizes{13pt}
 \usepackage[utf8]{vietnam}
 \usepackage[top=2cm, bottom=2cm, left=3.5cm, right=2.5cm]{geometry}
+\raggedbottom % không kéo giãn khoảng trắng để lấp đầy trang (tránh khoảng hở lớn quanh hình đặt cố định [H])
 
 \usepackage{graphicx} % Cho phép chèn hỉnh ảnh
 \usepackage{fancybox} % Tạo khung box
@@ -156,6 +157,20 @@
     \centering
     \IfFileExists{Hinhve/#2}%
       {\includegraphics[width=#1\linewidth,height=0.72\textheight,keepaspectratio]{Hinhve/#2}}%
+      {\fbox{\parbox{0.85\linewidth}{\centering\vspace{1.5cm}%
+        \textbf{CHÈN HÌNH:} \texttt{Hinhve/\detokenize{#2}}\\[2pt]%
+        \small (xem HUONG\_DAN\_HINH.md)\vspace{1.5cm}}}}%
+    \caption{#3}
+    \label{#4}
+  \end{figure}}
+
+% \hinhvexoay[tỉ lệ]{file}{chú thích}{nhãn}: như \hinhve nhưng XOAY 90° và đặt riêng một trang – dùng cho hình rất rộng
+% (biểu đồ gói, biểu đồ lớp theo gói) để chữ trong hình to hơn khi in.
+\newcommand{\hinhvexoay}[4][0.92]{%
+  \begin{figure}[p]
+    \centering
+    \IfFileExists{Hinhve/#2}%
+      {\includegraphics[width=#1\textheight,height=\linewidth,keepaspectratio,angle=90]{Hinhve/#2}}%
       {\fbox{\parbox{0.85\linewidth}{\centering\vspace{1.5cm}%
         \textbf{CHÈN HÌNH:} \texttt{Hinhve/\detokenize{#2}}\\[2pt]%
         \small (xem HUONG\_DAN\_HINH.md)\vspace{1.5cm}}}}%

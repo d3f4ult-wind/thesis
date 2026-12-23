@@ -1,0 +1,38 @@
+%% SEQUENCE – GẮN ẢNH SẢN PHẨM (góp ý GY-1 của chủ cửa hàng, design/decisions.md D24). Thêm 22/12/2026.
+%% Ảnh nằm ở bảng riêng product_image (migration V0005), không sửa bảng product. Ảnh là TUỲ CHỌN.
+sequenceDiagram
+    autonumber
+    actor U as Chủ cửa hàng
+    participant FE as Giao diện web<br/>(products.js)
+    participant C as CatalogController
+    participant CS as CatalogService
+    participant IS as ProductImageService
+    participant DB as CSDL MySQL
+
+    U->>FE: Mở form sản phẩm, bấm "Chọn ảnh"<br/>(chụp bằng điện thoại hoặc chọn tệp)
+    FE->>FE: Thu nhỏ ngay trên trình duyệt (canvas):<br/>cạnh dài tối đa 1280 px, JPEG, dưới 1 MB
+    FE-->>U: Xem trước ảnh (chưa gửi lên máy chủ)
+    U->>FE: Bấm "Lưu"
+    FE->>C: PUT /api/products/{id} (POST /api/products nếu thêm mới)
+    C->>CS: updateProduct(...) hoặc createProduct(...)
+    CS->>DB: UPDATE hoặc INSERT product
+    C-->>FE: 200 sản phẩm
+    FE->>C: POST /api/products/{id}/image (multipart, tệp ảnh)
+    activate C
+    C->>IS: saveImage(id, bytes)
+    activate IS
+    IS->>IS: Kiểm tra: sản phẩm tồn tại, tệp không rỗng, không quá 1 MB,<br/>đúng chữ ký tệp JPEG / PNG / WEBP (không tin đuôi tệp)
+    alt Không hợp lệ
+        IS-->>C: 400 IMAGE_EMPTY / IMAGE_INVALID hoặc 413 IMAGE_TOO_LARGE
+        C-->>FE: lỗi
+        FE-->>U: "Đã lưu sản phẩm nhưng chưa lưu được ảnh: ..."
+    else Hợp lệ
+        IS->>DB: INSERT hoặc UPDATE product_image (khoá = product_id)
+        IS-->>C: phiên bản ảnh (thời điểm cập nhật)
+        C-->>FE: 200 sản phẩm kèm imageVersion
+        FE-->>U: "Đã lưu", ảnh thu nhỏ hiện trong danh sách
+    end
+    deactivate IS
+    deactivate C
+    Note over FE,DB: Khi hiển thị: GET /api/products/{id}/image?v=imageVersion (Chủ và Nhân viên đều xem được).<br/>Đổi ảnh thì imageVersion đổi nên trình duyệt tải lại, ảnh cũ thì dùng bản đã lưu tạm.
+    Note over FE,DB: Xoá ảnh: DELETE /api/products/{id}/image. Xoá sản phẩm thật (không xảy ra trong nghiệp vụ) thì ảnh tự xoá theo (ON DELETE CASCADE).

@@ -1,0 +1,78 @@
+@startuml
+' Phân hệ Bán hàng – sinh từ gen_usecase.py (bố cục PlantUML tự sắp, có thể khác file .drawio)
+left to right direction
+skinparam defaultFontName "DejaVu Sans"
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam usecase {
+  BackgroundColor white
+  BorderColor black
+}
+skinparam actorStyle stick
+
+actor "Nhân viên" as NV
+rectangle "Phân hệ Bán hàng" {
+  package "Lập đơn (đơn nháp – chỉ nằm trên màn hình)" {
+    usecase "Xem ảnh sản phẩm (phóng to)" as ANH
+    usecase "Lập đơn nháp" as LAP
+    usecase "Thêm sản phẩm vào đơn" as THEM
+    usecase "Sửa số lượng / xoá sản phẩm" as SUA
+    usecase "Nhập thông tin khách, ghi chú" as TTK
+    usecase "Huỷ đơn nháp" as HUYNHAP
+    usecase "Xem tồn kho khi thêm" as XTON
+    usecase "Tính tổng tiền" as TINH
+    usecase "Giảm giá / sửa giá bán" as GIAM
+  }
+  package "Xác nhận đơn (một giao dịch CSDL)" {
+    usecase "Xác nhận đơn (người bán = người đang dùng)" as XN
+    usecase "Cảnh báo không đủ hàng: sửa đơn hoặc vẫn bán" as THIEU
+    usecase "Kiểm tra tồn kho" as KT
+    usecase "Thanh toán: tiền mặt / chuyển khoản, trả đủ / đặt cọc / nợ" as TT
+    usecase "Trừ tồn kho" as TRU
+  }
+  package "In hoá đơn (trên trình duyệt)" {
+    usecase "In hoá đơn (A4, A5 hoặc giấy cuộn 80 / 58 mm)" as IN
+    usecase "Chọn khổ giấy, cỡ chữ (nhớ cho lần sau)" as KHO
+    usecase "Điền tạm tên, SĐT, địa chỉ khách (không lưu)" as TAM
+  }
+  package "Tra cứu đơn và thu nợ" {
+    usecase "Xem chi tiết đơn" as CT
+    usecase "Xem lịch sử đơn" as DS
+    usecase "Thu nợ / thu tiền còn lại" as THUNO
+    usecase "Lọc theo ngày, người bán, đơn còn nợ, sản phẩm" as LOC
+    usecase "Sửa giảm số tiền khách đã trả (khi ghi nhầm)" as GIAMTRA
+    usecase "Huỷ đơn đã hoàn thành" as HUY
+    usecase "Hoàn tồn kho" as HOAN
+  }
+}
+actor "Chủ cửa hàng" as CHU
+
+NV -- LAP
+NV -- XN
+NV -- CT
+NV -- DS
+GIAMTRA -- CHU
+HUY -- CHU
+LAP ..> THEM : <<include>>
+SUA ..> LAP : <<extend>>
+TTK ..> LAP : <<extend>>
+HUYNHAP ..> LAP : <<extend>>
+ANH ..> THEM : <<extend>>
+THEM ..> XTON : <<include>>
+THEM ..> TINH : <<include>>
+SUA ..> TINH : <<include>>
+GIAM ..> SUA : <<extend>>
+XN ..> KT : <<include>>
+XN ..> TT : <<include>>
+XN ..> TRU : <<include>>
+THIEU ..> XN : <<extend>>
+IN ..> XN : <<extend>>
+IN ..> CT : <<extend>>
+IN ..> KHO : <<include>>
+TAM ..> IN : <<extend>>
+THUNO ..> CT : <<extend>>
+LOC ..> DS : <<extend>>
+GIAMTRA ..> THUNO : <<extend>>
+HUY ..> HOAN : <<include>>
+CHU --|> NV
+@enduml

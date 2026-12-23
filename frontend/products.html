@@ -5,6 +5,10 @@
   PHÂN QUYỀN D15:
     - OWNER: toàn quyền xem, thêm, sửa, ẩn sản phẩm / nhóm hàng / nhà phân phối + xem cột Giá nhập.
     - STAFF: chỉ xem và tìm kiếm sản phẩm / nhóm / NPP; tự ẩn cột Giá nhập và mọi nút thêm / sửa / ẩn.
+  (21/12/2026 – góp ý của chủ cửa hàng sau buổi demo):
+    - Cột Giá nhập mặc định bị CHE (••••••), bấm "Hiện" để xem, tự che lại sau 30 giây (D26) – đề phòng khách nhìn thấy.
+    - Form sản phẩm có mục ẢNH (không bắt buộc): chọn / chụp ảnh, trình duyệt tự thu nhỏ trước khi gửi (D24).
+    - Ô giá tự chấm hàng nghìn; dòng chữ nhỏ dưới ô đọc số tiền bằng chữ (D26).
 -->
 <html lang="vi">
 <head>
@@ -98,14 +102,21 @@
       <!-- Bảng trên PC (>= 768px) -->
       <div class="card d-none d-md-block overflow-hidden">
         <div class="table-responsive">
-          <table class="table table-hover">
+          <table class="table table-hover" id="product-table">
             <thead>
               <tr>
                 <th>Tên hàng</th>
                 <th>Nhóm</th>
                 <th>ĐVT</th>
                 <th class="money">Giá bán</th>
-                <th class="money owner-only-col">Giá nhập</th>
+                <th class="money owner-only-col">
+                  Giá nhập
+                  <!-- (21/12/2026 – D26) Giá nhập bị che mặc định; nút này hiện / che lại (tự che sau 30 giây) -->
+                  <button type="button" class="btn btn-link btn-sm btn-peek" id="btn-toggle-cost"
+                          aria-pressed="false" title="Hiện / che giá nhập">
+                    <i class="bi bi-eye"></i><span>Hiện</span>
+                  </button>
+                </th>
                 <th class="money">Tồn</th>
                 <th>Tình trạng</th>
               </tr>
@@ -210,15 +221,22 @@
           </div>
           <div class="col-12 col-sm-4">
             <label class="form-label fw-semibold" for="prod-sale-price">Giá bán (đ) <span class="text-danger">*</span></label>
-            <input type="text" inputmode="numeric" class="form-control text-end" id="prod-sale-price"
+            <!-- data-money: ô tự chấm hàng nghìn khi gõ (js/ui.js); dòng dưới là số tiền bằng chữ -->
+            <input type="text" inputmode="numeric" data-money class="form-control text-end" id="prod-sale-price"
                    name="salePrice" required placeholder="0">
-            <div class="form-text text-end" id="prod-sale-preview">0 đ</div>
+            <div class="form-text text-end money-words" id="prod-sale-preview">Không đồng</div>
           </div>
           <div class="col-12 col-sm-4 owner-only-col">
-            <label class="form-label fw-semibold" for="prod-cost-price">Giá nhập (đ) <span class="text-danger">*</span></label>
-            <input type="text" inputmode="numeric" class="form-control text-end" id="prod-cost-price"
-                   name="costPrice" required placeholder="0">
-            <div class="form-text text-end" id="prod-cost-preview">0 đ</div>
+            <div class="d-flex justify-content-between align-items-center">
+              <label class="form-label fw-semibold" for="prod-cost-price">Giá nhập (đ) <span class="text-danger">*</span></label>
+              <!-- (D26) Khi SỬA sản phẩm, giá nhập bị làm nhoè; bấm vào ô hoặc nút này để xem -->
+              <button type="button" class="btn btn-link btn-sm btn-peek mb-2" id="btn-peek-cost" aria-pressed="false">
+                <i class="bi bi-eye"></i><span>Hiện</span>
+              </button>
+            </div>
+            <input type="text" inputmode="numeric" data-money class="form-control text-end" id="prod-cost-price"
+                   name="costPrice" required placeholder="0" autocomplete="off">
+            <div class="form-text text-end money-words" id="prod-cost-preview">Không đồng</div>
           </div>
           <div class="col-12 col-sm-6">
             <label class="form-label fw-semibold" for="prod-threshold">Ngưỡng báo sắp hết</label>
@@ -236,6 +254,35 @@
             <label class="form-label fw-semibold">Tồn kho hiện tại</label>
             <div class="form-control bg-light fw-bold" id="prod-current-stock-text">0</div>
             <div class="form-text">Đổi tồn kho tại mục <strong>Kho</strong> (Nhập hàng / Kiểm kê).</div>
+          </div>
+
+          <!-- ===== (21/12/2026 – D24) ẢNH SẢN PHẨM – không bắt buộc ===== -->
+          <div class="col-12">
+            <label class="form-label fw-semibold mb-1">Ảnh sản phẩm <span class="fw-normal text-muted">(không bắt buộc)</span></label>
+            <div class="d-flex align-items-start gap-3 flex-wrap">
+              <div class="product-image-box" id="prod-image-box">
+                <img id="prod-image-preview" alt="Ảnh sản phẩm" class="d-none">
+                <div class="product-image-empty" id="prod-image-empty"><i class="bi bi-image"></i>Chưa có ảnh</div>
+              </div>
+              <div class="d-flex flex-column gap-2 flex-grow-1" style="min-width: 12rem;">
+                <div class="d-flex gap-2 flex-wrap">
+                  <!-- Thẻ <label for> bấm được như nút và mở ô chọn file đang ẩn. Trên điện thoại: chọn ảnh có sẵn hoặc chụp mới. -->
+                  <label class="btn btn-outline-primary mb-0" for="prod-image-file" id="btn-pick-image">
+                    <i class="bi bi-camera-fill"></i><span id="btn-pick-image-text">Chọn / chụp ảnh</span>
+                  </label>
+                  <input type="file" id="prod-image-file" accept="image/*" class="d-none">
+                  <button type="button" class="btn btn-outline-danger d-none" id="btn-remove-image">
+                    <i class="bi bi-trash3"></i><span>Bỏ ảnh</span>
+                  </button>
+                  <button type="button" class="btn btn-outline-secondary d-none" id="btn-undo-image">
+                    <i class="bi bi-arrow-counterclockwise"></i><span>Giữ ảnh cũ</span>
+                  </button>
+                </div>
+                <div class="form-text mt-0" id="prod-image-hint">
+                  Ảnh to sẽ được thu nhỏ tự động trước khi gửi (dưới 1 MB). Ảnh được lưu khi bấm <strong>Lưu sản phẩm</strong>.
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </div>

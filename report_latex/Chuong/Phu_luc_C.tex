@@ -1,9 +1,11 @@
 \documentclass[../DoAn.tex]{subfiles}
 \begin{document}
+\providecommand{\kq}{\dots}
 % =====================================================================
 % PHỤ LỤC C – CHI TIẾT KIỂM THỬ VÀ DANH SÁCH API
-% FILE NÀY ĐƯỢC SINH TỰ ĐỘNG bởi scripts/gen_phu_luc_c.py từ docs/review/kich-ban-xau.md
-% và các *Controller.java. Sửa nguồn rồi chạy lại script, đừng sửa tay.
+% Bảng kịch bản sinh từ docs/review/kich-ban-xau.md của bản gốc (scripts/gen_phu_luc_c.py trong E:\DoAnTotNghiepWeb).
+% 22/12/2026: sửa tay theo bản refactor E:\thesis – kịch bản 5.1 (JWT), bảng kiểm thử đơn vị (44 ca / 10 lớp),
+% bảng API (54 API lấy từ các *Controller.java, quyền lấy từ config/SecurityConfig.java).
 % =====================================================================
 
 \section{Danh sách kịch bản kiểm thử các trường hợp bất thường}
@@ -61,7 +63,7 @@ Bảng \ref{table:kich_ban_xau} liệt kê 47 kịch bản kiểm thử hệ th�
 4.4 & Bấm ``Xác nhận đơn'' / ``Lưu phiếu nhập'' 2 lần & -- & -- \\ \hline
 4.5 & Khoá chờ quá lâu / deadlock & \texttt{CONCURRENT\_UPDATE} ``Dữ liệu vừa được người khác thay đổi. Tải lại trang rồi thử lại.'' & Thấp \\ \hline
 \multicolumn{4}{|l|}{\textbf{Tài khoản, quyền, tiền}} \\ \hline
-5.1 & ADMIN \textbf{khoá} tài khoản nhân viên đang dùng & Yêu cầu tiếp theo: bị đăng xuất ngay, cookie ``ghi nhớ'' bị xoá, trang đăng nhập báo ``Tài khoản của bạn vừa bị khoá'' & Cao \\ \hline
+5.1 & ADMIN \textbf{khoá} tài khoản nhân viên đang dùng & Yêu cầu tiếp theo bị từ chối (\texttt{ACCOUNT\_DISABLED}) dù access token chưa hết hạn; phiên đăng nhập trên máy bị xoá, làm mới mã cũng bị từ chối; trang đăng nhập báo tài khoản vừa bị khoá & Cao \\ \hline
 5.2 & ADMIN \textbf{đổi vai trò} (STAFF $\rightarrow$ OWNER hoặc ngược lại) & Có hiệu lực ngay ở yêu cầu tiếp theo & TB \\ \hline
 5.3 & Nhân viên \textbf{giảm số tiền khách đã trả} (gọi API thu nợ với số nhỏ hơn) & \texttt{PAYMENT\_DECREASE\_FORBIDDEN} (403). Chỉ \textbf{CHỦ} được giảm (sửa khi ghi nhầm) & Cao \\ \hline
 5.4 & Huỷ đơn khách \textbf{đã trả tiền} & Hộp xác nhận nhắc ``Khách đã trả … -- nhớ HOÀN LẠI TIỀN cho khách'' & TB \\ \hline
@@ -70,8 +72,8 @@ Bảng \ref{table:kich_ban_xau} liệt kê 47 kịch bản kiểm thử hệ th�
 \end{longtable}
 
 \section{Kết quả kiểm thử đơn vị}
-Bảng \ref{table:unit_test} tổng hợp kết quả chạy bộ kiểm thử đơn vị bằng lệnh \texttt{mvnw test} ngày 05/12/2026.
-% TODO(SV): nếu thêm test mới, cập nhật bảng này theo kết quả mvnw test.
+Bảng \ref{table:unit_test} liệt kê bộ kiểm thử đơn vị của bản hiện tại, chạy bằng lệnh \texttt{.\textbackslash mvnw.cmd test} (cần MySQL đang chạy cho ca khởi động ứng dụng). Lần chạy ngày 11/12/2026 sau khi chuyển sang bộ khung mới có 39 ca và tất cả đều đạt. Các ô đánh dấu \kq{} là lớp có ca mới, hoặc có mã liên quan được sửa sau lần chạy đó (thêm ảnh sản phẩm và thông tin cửa hàng ngày 21/12/2026), nên cần chạy lại.
+% TODO(SV): chạy .\mvnw.cmd test, điền số ca đạt vào các ô "…" (lệnh \kq) và dòng Tổng.
 
 \begin{table}[H]
 \centering
@@ -80,76 +82,86 @@ Bảng \ref{table:unit_test} tổng hợp kết quả chạy bộ kiểm thử �
 \hline
 \textbf{Lớp kiểm thử} & \textbf{Nội dung} & \textbf{Số ca} & \textbf{Đạt} \\ \hline
 AccountServiceTest & Quy tắc tạo, sửa, khóa tài khoản & 5 & 5 \\ \hline
-UserSwitchServiceTest & Đổi người bằng PIN, khóa sau 5 lần sai & 4 & 4 \\ \hline
+AuthServiceTest & Đăng nhập trả cookie, sai mật khẩu, làm mới khi tài khoản bị khóa; đổi người bằng PIN, khóa sau 5 lần sai & 7 & 7 \\ \hline
 CatalogRulesTest & Ẩn nhóm hàng, nhà phân phối, trùng mã, khôi phục & 5 & 5 \\ \hline
+ProductImageServiceTest & Nhận dạng ảnh JPEG, PNG, WEBP; từ chối tệp rỗng, quá lớn, sai định dạng; gắn phiên bản ảnh vào sản phẩm & 5 & \kq \\ \hline
 FieldLabelsTest & Đổi tên trường sang tiếng Việt & 1 & 1 \\ \hline
-ExcelExportServiceTest & Sổ doanh thu mẫu S1a-HKD & 3 & 3 \\ \hline
-ReportServiceTest & Doanh thu, bán chạy, bán chậm, lợi nhuận gộp & 10 & 10 \\ \hline
+ExcelExportServiceTest & Sổ doanh thu mẫu S1a-HKD & 3 & \kq \\ \hline
+ReportServiceTest & Doanh thu, bán chạy, bán chậm, lợi nhuận gộp & 10 & \kq \\ \hline
 PaymentRulesTest & Thu nợ, quyền giảm số đã trả, khoảng ngày tra cứu & 4 & 4 \\ \hline
 SalesOrderPaymentTest & Suy ra trạng thái thanh toán & 3 & 3 \\ \hline
-\textbf{Tổng} & & \textbf{35} & \textbf{35} \\ \hline
+BackendApplicationTests & Khởi động toàn bộ ứng dụng trên MySQL thật: chạy các tệp di trú, kiểm tra câu truy vấn & 1 & \kq \\ \hline
+\textbf{Tổng} & & \textbf{44} & \textbf{\kq} \\ \hline
 \end{tabular}
 \caption{Kết quả kiểm thử đơn vị}
 \label{table:unit_test}
 \end{table}
 
 \section{Danh sách API}
-Bảng \ref{table:api} liệt kê 48 điểm truy cập API của hệ thống cùng vai trò được phép gọi. Đặc tả dữ liệu vào ra chi tiết của từng API được trình bày trong tài liệu hướng dẫn giao diện của dự án. Ngoài ra, Spring Security cung cấp hai địa chỉ \texttt{POST /login} và \texttt{POST /logout} cho đăng nhập và đăng xuất.
+Bảng \ref{table:api} liệt kê 54 điểm truy cập API của hệ thống cùng vai trò được phép gọi, lấy từ các lớp Controller và lớp cấu hình bảo mật của bản hiện tại. Đặc tả dữ liệu vào ra chi tiết của từng API được trình bày trong tài liệu hướng dẫn giao diện của dự án. Trang HTML, CSS, JavaScript được tải tự do vì không chứa dữ liệu; mọi dữ liệu đều đi qua các API dưới đây.
 
-\begin{longtable}{|p{3.6cm}|p{1.5cm}|p{6.6cm}|p{2.2cm}|}
+{\small
+\begin{longtable}{|>{\raggedright\arraybackslash}p{3.3cm}|>{\raggedright\arraybackslash}p{1.4cm}|>{\raggedright\arraybackslash}p{6.5cm}|>{\raggedright\arraybackslash}p{2.2cm}|}
 \caption{Danh sách API}\label{table:api}\\ \hline
 \textbf{Controller} & \textbf{Phương thức} & \textbf{Đường dẫn} & \textbf{Quyền} \\ \hline
 \endfirsthead
 \hline \textbf{Controller} & \textbf{Phương thức} & \textbf{Đường dẫn} & \textbf{Quyền} \\ \hline
 \endhead
-AdminUserController & GET & \texttt{/api/admin/users} & ADMIN \\ \hline
-AdminUserController & POST & \texttt{/api/admin/users} & ADMIN \\ \hline
-AdminUserController & PUT & \texttt{/api/admin/users/\{id\}} & ADMIN \\ \hline
-AdminUserController & POST & \texttt{/api/admin/users/\{id\}/reset-password} & ADMIN \\ \hline
-AdminUserController & POST & \texttt{/api/admin/users/\{id\}/reset-pin} & ADMIN \\ \hline
-AuthController & GET & \texttt{/api/csrf} & Đã đăng nhập \\ \hline
-AuthController & GET & \texttt{/api/me} & Đã đăng nhập \\ \hline
-AuthController & POST & \texttt{/api/me/password} & Đã đăng nhập \\ \hline
-AuthController & POST & \texttt{/api/me/pin} & Đã đăng nhập \\ \hline
-AuthController & GET & \texttt{/api/session/users} & Đã đăng nhập \\ \hline
-AuthController & POST & \texttt{/api/session/switch} & Đã đăng nhập \\ \hline
-CatalogController & GET & \texttt{/api/categories} & CHỦ, NV \\ \hline
-CatalogController & POST & \texttt{/api/categories} & CHỦ \\ \hline
-CatalogController & PUT & \texttt{/api/categories/\{id\}} & CHỦ \\ \hline
-CatalogController & DELETE & \texttt{/api/categories/\{id\}} & CHỦ \\ \hline
-CatalogController & POST & \texttt{/api/categories/\{id\}/restore} & CHỦ \\ \hline
-CatalogController & GET & \texttt{/api/suppliers} & CHỦ, NV \\ \hline
-CatalogController & POST & \texttt{/api/suppliers} & CHỦ \\ \hline
-CatalogController & PUT & \texttt{/api/suppliers/\{id\}} & CHỦ \\ \hline
-CatalogController & DELETE & \texttt{/api/suppliers/\{id\}} & CHỦ \\ \hline
-CatalogController & POST & \texttt{/api/suppliers/\{id\}/restore} & CHỦ \\ \hline
-CatalogController & GET & \texttt{/api/products} & CHỦ, NV \\ \hline
-CatalogController & GET & \texttt{/api/products/\{id\}} & CHỦ, NV \\ \hline
-CatalogController & POST & \texttt{/api/products} & CHỦ \\ \hline
-CatalogController & PUT & \texttt{/api/products/\{id\}} & CHỦ \\ \hline
-CatalogController & DELETE & \texttt{/api/products/\{id\}} & CHỦ \\ \hline
-CatalogController & POST & \texttt{/api/products/\{id\}/restore} & CHỦ \\ \hline
-ErrorLogController & GET & \texttt{/api/admin/errors} & ADMIN \\ \hline
-ErrorLogController & GET & \texttt{/api/admin/errors/\{id\}} & ADMIN \\ \hline
-ErrorLogController & POST & \texttt{/api/admin/errors/\{id\}/resolve} & ADMIN \\ \hline
-InventoryController & POST & \texttt{/api/inventory/receipts} & CHỦ, NV \\ \hline
-InventoryController & GET & \texttt{/api/inventory/receipts} & CHỦ, NV \\ \hline
-InventoryController & POST & \texttt{/api/inventory/adjustments} & CHỦ \\ \hline
-InventoryController & GET & \texttt{/api/inventory/low-stock} & CHỦ, NV \\ \hline
-InventoryController & GET & \texttt{/api/inventory/movements} & CHỦ, NV \\ \hline
-ReportController & GET & \texttt{/api/reports/revenue} & CHỦ \\ \hline
-ReportController & GET & \texttt{/api/reports/best-sellers} & CHỦ \\ \hline
-ReportController & GET & \texttt{/api/reports/slow-moving} & CHỦ \\ \hline
-ReportController & GET & \texttt{/api/reports/gross-profit} & CHỦ \\ \hline
-ReportController & GET & \texttt{/api/reports/revenue/export} & CHỦ \\ \hline
-OrderController & POST & \texttt{/api/orders} & CHỦ, NV \\ \hline
-OrderController & GET & \texttt{/api/orders} & CHỦ, NV \\ \hline
-OrderController & GET & \texttt{/api/orders/\{id\}} & CHỦ, NV \\ \hline
-OrderController & PATCH & \texttt{/api/orders/\{id\}/payment} & CHỦ, NV \\ \hline
-OrderController & POST & \texttt{/api/orders/\{id\}/cancel} & CHỦ \\ \hline
-SellerController & GET & \texttt{/api/sellers} & CHỦ, NV \\ \hline
-SellerController & POST & \texttt{/api/sellers} & CHỦ \\ \hline
-SellerController & PUT & \texttt{/api/sellers/\{id\}} & CHỦ \\ \hline
+AdminAccount\allowbreak{}Controller & GET & \texttt{/\allowbreak{}api/\allowbreak{}admin/\allowbreak{}users} & ADMIN \\ \hline
+AdminAccount\allowbreak{}Controller & POST & \texttt{/\allowbreak{}api/\allowbreak{}admin/\allowbreak{}users} & ADMIN \\ \hline
+AdminAccount\allowbreak{}Controller & PUT & \texttt{/\allowbreak{}api/\allowbreak{}admin/\allowbreak{}users/\allowbreak{}\{id\}} & ADMIN \\ \hline
+AdminAccount\allowbreak{}Controller & POST & \texttt{/\allowbreak{}api/\allowbreak{}admin/\allowbreak{}users/\allowbreak{}\{id\}/\allowbreak{}reset-password} & ADMIN \\ \hline
+AdminAccount\allowbreak{}Controller & POST & \texttt{/\allowbreak{}api/\allowbreak{}admin/\allowbreak{}users/\allowbreak{}\{id\}/\allowbreak{}reset-pin} & ADMIN \\ \hline
+Auth\allowbreak{}Controller & POST & \texttt{/\allowbreak{}api/\allowbreak{}auth/\allowbreak{}login} & Không cần đăng nhập \\ \hline
+Auth\allowbreak{}Controller & POST & \texttt{/\allowbreak{}api/\allowbreak{}auth/\allowbreak{}refresh} & Không cần đăng nhập \\ \hline
+Auth\allowbreak{}Controller & POST & \texttt{/\allowbreak{}api/\allowbreak{}auth/\allowbreak{}logout} & Không cần đăng nhập \\ \hline
+Auth\allowbreak{}Controller & GET & \texttt{/\allowbreak{}api/\allowbreak{}auth/\allowbreak{}me} & Đã đăng nhập \\ \hline
+Auth\allowbreak{}Controller & POST & \texttt{/\allowbreak{}api/\allowbreak{}auth/\allowbreak{}me/\allowbreak{}password} & Đã đăng nhập \\ \hline
+Auth\allowbreak{}Controller & POST & \texttt{/\allowbreak{}api/\allowbreak{}auth/\allowbreak{}me/\allowbreak{}pin} & Đã đăng nhập (trừ ADMIN) \\ \hline
+Auth\allowbreak{}Controller & GET & \texttt{/\allowbreak{}api/\allowbreak{}auth/\allowbreak{}switchable-users} & Đã đăng nhập \\ \hline
+Auth\allowbreak{}Controller & POST & \texttt{/\allowbreak{}api/\allowbreak{}auth/\allowbreak{}switch} & Đã đăng nhập \\ \hline
+Catalog\allowbreak{}Controller & GET & \texttt{/\allowbreak{}api/\allowbreak{}categories} & CHỦ, NV \\ \hline
+Catalog\allowbreak{}Controller & POST & \texttt{/\allowbreak{}api/\allowbreak{}categories} & CHỦ \\ \hline
+Catalog\allowbreak{}Controller & PUT & \texttt{/\allowbreak{}api/\allowbreak{}categories/\allowbreak{}\{id\}} & CHỦ \\ \hline
+Catalog\allowbreak{}Controller & DELETE & \texttt{/\allowbreak{}api/\allowbreak{}categories/\allowbreak{}\{id\}} & CHỦ \\ \hline
+Catalog\allowbreak{}Controller & POST & \texttt{/\allowbreak{}api/\allowbreak{}categories/\allowbreak{}\{id\}/\allowbreak{}restore} & CHỦ \\ \hline
+Catalog\allowbreak{}Controller & GET & \texttt{/\allowbreak{}api/\allowbreak{}suppliers} & CHỦ, NV \\ \hline
+Catalog\allowbreak{}Controller & POST & \texttt{/\allowbreak{}api/\allowbreak{}suppliers} & CHỦ \\ \hline
+Catalog\allowbreak{}Controller & PUT & \texttt{/\allowbreak{}api/\allowbreak{}suppliers/\allowbreak{}\{id\}} & CHỦ \\ \hline
+Catalog\allowbreak{}Controller & DELETE & \texttt{/\allowbreak{}api/\allowbreak{}suppliers/\allowbreak{}\{id\}} & CHỦ \\ \hline
+Catalog\allowbreak{}Controller & POST & \texttt{/\allowbreak{}api/\allowbreak{}suppliers/\allowbreak{}\{id\}/\allowbreak{}restore} & CHỦ \\ \hline
+Catalog\allowbreak{}Controller & GET & \texttt{/\allowbreak{}api/\allowbreak{}products} & CHỦ, NV \\ \hline
+Catalog\allowbreak{}Controller & GET & \texttt{/\allowbreak{}api/\allowbreak{}products/\allowbreak{}\{id\}} & CHỦ, NV \\ \hline
+Catalog\allowbreak{}Controller & POST & \texttt{/\allowbreak{}api/\allowbreak{}products} & CHỦ \\ \hline
+Catalog\allowbreak{}Controller & PUT & \texttt{/\allowbreak{}api/\allowbreak{}products/\allowbreak{}\{id\}} & CHỦ \\ \hline
+Catalog\allowbreak{}Controller & DELETE & \texttt{/\allowbreak{}api/\allowbreak{}products/\allowbreak{}\{id\}} & CHỦ \\ \hline
+Catalog\allowbreak{}Controller & POST & \texttt{/\allowbreak{}api/\allowbreak{}products/\allowbreak{}\{id\}/\allowbreak{}restore} & CHỦ \\ \hline
+Catalog\allowbreak{}Controller & GET & \texttt{/\allowbreak{}api/\allowbreak{}products/\allowbreak{}\{id\}/\allowbreak{}image} & CHỦ, NV \\ \hline
+Catalog\allowbreak{}Controller & POST & \texttt{/\allowbreak{}api/\allowbreak{}products/\allowbreak{}\{id\}/\allowbreak{}image} & CHỦ \\ \hline
+Catalog\allowbreak{}Controller & DELETE & \texttt{/\allowbreak{}api/\allowbreak{}products/\allowbreak{}\{id\}/\allowbreak{}image} & CHỦ \\ \hline
+ErrorLog\allowbreak{}Controller & GET & \texttt{/\allowbreak{}api/\allowbreak{}admin/\allowbreak{}errors} & ADMIN \\ \hline
+ErrorLog\allowbreak{}Controller & GET & \texttt{/\allowbreak{}api/\allowbreak{}admin/\allowbreak{}errors/\allowbreak{}\{id\}} & ADMIN \\ \hline
+ErrorLog\allowbreak{}Controller & POST & \texttt{/\allowbreak{}api/\allowbreak{}admin/\allowbreak{}errors/\allowbreak{}\{id\}/\allowbreak{}resolve} & ADMIN \\ \hline
+Inventory\allowbreak{}Controller & POST & \texttt{/\allowbreak{}api/\allowbreak{}inventory/\allowbreak{}receipts} & CHỦ, NV \\ \hline
+Inventory\allowbreak{}Controller & GET & \texttt{/\allowbreak{}api/\allowbreak{}inventory/\allowbreak{}receipts} & CHỦ, NV \\ \hline
+Inventory\allowbreak{}Controller & POST & \texttt{/\allowbreak{}api/\allowbreak{}inventory/\allowbreak{}adjustments} & CHỦ \\ \hline
+Inventory\allowbreak{}Controller & GET & \texttt{/\allowbreak{}api/\allowbreak{}inventory/\allowbreak{}low-stock} & CHỦ, NV \\ \hline
+Inventory\allowbreak{}Controller & GET & \texttt{/\allowbreak{}api/\allowbreak{}inventory/\allowbreak{}movements} & CHỦ, NV \\ \hline
+Order\allowbreak{}Controller & POST & \texttt{/\allowbreak{}api/\allowbreak{}orders} & CHỦ, NV \\ \hline
+Order\allowbreak{}Controller & GET & \texttt{/\allowbreak{}api/\allowbreak{}orders} & CHỦ, NV \\ \hline
+Order\allowbreak{}Controller & GET & \texttt{/\allowbreak{}api/\allowbreak{}orders/\allowbreak{}\{id\}} & CHỦ, NV \\ \hline
+Order\allowbreak{}Controller & PATCH & \texttt{/\allowbreak{}api/\allowbreak{}orders/\allowbreak{}\{id\}/\allowbreak{}payment} & CHỦ, NV \\ \hline
+Order\allowbreak{}Controller & POST & \texttt{/\allowbreak{}api/\allowbreak{}orders/\allowbreak{}\{id\}/\allowbreak{}cancel} & CHỦ \\ \hline
+Report\allowbreak{}Controller & GET & \texttt{/\allowbreak{}api/\allowbreak{}reports/\allowbreak{}revenue} & CHỦ \\ \hline
+Report\allowbreak{}Controller & GET & \texttt{/\allowbreak{}api/\allowbreak{}reports/\allowbreak{}best-sellers} & CHỦ \\ \hline
+Report\allowbreak{}Controller & GET & \texttt{/\allowbreak{}api/\allowbreak{}reports/\allowbreak{}slow-moving} & CHỦ \\ \hline
+Report\allowbreak{}Controller & GET & \texttt{/\allowbreak{}api/\allowbreak{}reports/\allowbreak{}gross-profit} & CHỦ \\ \hline
+Report\allowbreak{}Controller & GET & \texttt{/\allowbreak{}api/\allowbreak{}reports/\allowbreak{}revenue/\allowbreak{}export} & CHỦ \\ \hline
+Seller\allowbreak{}Controller & GET & \texttt{/\allowbreak{}api/\allowbreak{}sellers} & CHỦ, NV \\ \hline
+Seller\allowbreak{}Controller & POST & \texttt{/\allowbreak{}api/\allowbreak{}sellers} & CHỦ \\ \hline
+Seller\allowbreak{}Controller & PUT & \texttt{/\allowbreak{}api/\allowbreak{}sellers/\allowbreak{}\{id\}} & CHỦ \\ \hline
+Shop\allowbreak{}Controller & GET & \texttt{/\allowbreak{}api/\allowbreak{}shop} & CHỦ, NV \\ \hline
 \end{longtable}
+}
 
 \end{document}

@@ -1,0 +1,20 @@
+%% MÔ HÌNH TRIỂN KHAI – CÁCH 2: MÁY CHỦ CLOUD (bản Mermaid của deploy-02-cloud.puml). Cập nhật 22/12/2026.
+%% Theo deploy/HUONG_DAN_CLOUD.md + deploy/cloud/docker-compose.yml.
+flowchart TB
+    PC["PC tại quầy<br/>(trình duyệt)"]
+    MB["Điện thoại<br/>(trình duyệt hoặc app PWA)"]
+    subgraph VM["Máy ảo Ubuntu – Oracle Cloud Always Free (Singapore), Docker Compose"]
+        CADDY["caddy:2<br/>HTTPS tự động (Let's Encrypt), cổng 80 / 443"]
+        subgraph APPN["qlbh-app (JRE 25) – cổng 8080 không mở ra ngoài"]
+            APP[qlbh.jar – Spring Boot]
+        end
+        DB[("mysql:8.4<br/>không mở cổng 3306")]
+        BU["sao-luu.sh<br/>(cron 2 giờ sáng, mã hoá age)"]
+    end
+    BK[("Bản sao lưu trên PC quán<br/>tai-sao-luu-ve-pc.ps1, SFTP chỉ đọc")]
+    PC -- "HTTPS (tên).duckdns.org" --> CADDY
+    MB -- HTTPS --> CADDY
+    CADDY -- "mạng nội bộ web" --> APP
+    APP -- "mạng nội bộ backend" --> DB
+    BU -. "mysqldump --hex-blob" .-> DB
+    BK -. "tải bản mới nhất mỗi ngày" .-> BU

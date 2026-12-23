@@ -1,0 +1,126 @@
+/* ============================================================================
+ * FILE: css/invoice.css (thêm 21/12/2026 – D25)
+ * MÔ TẢ: Giao diện trang in hoá đơn (invoice.html).
+ *   - Trên màn hình: thanh công cụ + "tờ giấy" xem trước đúng kích thước thật (đơn vị mm).
+ *   - Khi in (@media print): chỉ còn tờ hoá đơn, không lề trình duyệt (lề nằm trong tờ giấy),
+ *     nên trình duyệt không in thêm đầu trang / chân trang (ngày giờ, đường dẫn).
+ *   - Chữ kiểu Times New Roman giống hoá đơn giấy; cỡ chữ = cỡ gốc của khổ giấy × tỷ lệ người dùng chọn
+ *     (biến CSS --inv-font do invoice.js đặt).
+ * ============================================================================ */
+
+/* ---------- Màn hình ---------- */
+html, body { background: #e5e9f0; }
+
+.inv-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: #fff;
+  border-bottom: 1px solid #d7dde6;
+  box-shadow: 0 2px 10px rgba(15, 35, 65, .08);
+}
+
+/* Điện thoại: thanh công cụ cao nên KHÔNG dính cố định trên đầu (để còn chỗ xem hoá đơn) */
+@media (max-width: 767.98px) {
+  .inv-toolbar { position: static; }
+}
+
+.inv-preview {
+  padding: 16px 8px 40px;
+  overflow-x: auto;
+  /* zoom: thu nhỏ bản xem trước cho vừa màn hình điện thoại (invoice.js đặt --preview-zoom; khi in luôn = 1) */
+  zoom: var(--preview-zoom, 1);
+}
+
+.inv-sheet {
+  position: relative;          /* để chữ "ĐÃ HUỶ" nằm giữa tờ */
+  margin: 0 auto;
+  background: #fff;
+  box-shadow: 0 4px 18px rgba(15, 35, 65, .18);
+  color: #000;
+  box-sizing: border-box;       /* bề rộng tờ đã gồm phần lề trong (padding) */
+  /* Nhiều trang: phần lề trong lặp lại ở mỗi trang (trình duyệt mới hỗ trợ; trình duyệt cũ bỏ qua) */
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+/* ---------- Khi in ---------- */
+@media print {
+  html, body { background: #fff !important; margin: 0 !important; padding: 0 !important; }
+  .no-print { display: none !important; }
+  .inv-preview { padding: 0 !important; overflow: visible !important; zoom: 1 !important; }
+  .inv-sheet { box-shadow: none !important; margin: 0 !important; min-height: 0 !important; }
+}
+
+/* ---------- Nội dung hoá đơn (dùng chung cho mọi khổ) ---------- */
+.inv {
+  font-family: "Times New Roman", Times, "Noto Serif", "Liberation Serif", serif;
+  font-size: var(--inv-font, 12pt);
+  line-height: 1.3;
+}
+
+.inv-head { text-align: center; }
+.inv-shop { font-weight: 700; font-size: 1.32em; text-transform: uppercase; letter-spacing: .02em; }
+.inv-desc { font-weight: 700; font-size: .92em; text-transform: uppercase; }
+.inv-contact { font-size: .95em; }
+
+.inv-title { text-align: center; font-weight: 700; font-size: 1.55em; margin-top: .5em; letter-spacing: .03em; }
+.inv-no { text-align: center; font-size: .85em; font-style: italic; margin-bottom: .45em; }
+
+/* Một dòng "Nhãn: …………" giống mẫu giấy: chữ nằm trên dòng chấm kéo dài hết bề ngang */
+.inv-line { display: flex; align-items: flex-end; gap: .3em; margin: .22em 0; }
+.inv-line .lbl { white-space: nowrap; }
+.inv-line .fill { flex: 1; min-width: 2em; border-bottom: 1px dotted #000; padding: 0 .2em; min-height: 1.25em; }
+.inv-line.half { display: inline-flex; width: 49%; }
+
+/* Bảng hàng */
+.inv-table { width: 100%; border-collapse: collapse; margin-top: .45em; table-layout: fixed; }
+.inv-table th, .inv-table td { border: 1px solid #000; padding: .12em .3em; vertical-align: middle; }
+.inv-table th { text-align: center; font-weight: 700; text-transform: uppercase; font-size: .86em; white-space: nowrap; overflow: hidden; }
+.inv-table td { height: 1.5em; }
+.inv-table .c-stt { text-align: center; }
+.inv-table .c-qty { text-align: center; white-space: nowrap; }
+.inv-table .c-money { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.inv-table .c-name { word-wrap: break-word; }
+.inv-table thead { display: table-header-group; }   /* nhiều trang: dòng tiêu đề bảng lặp lại ở đầu mỗi trang */
+.inv-table tr { break-inside: avoid; page-break-inside: avoid; }
+.inv-table .t-label { text-align: right; font-weight: 700; text-transform: uppercase; }
+.inv-table .t-total td { font-weight: 700; }
+
+.inv-words { margin-top: .4em; }
+.inv-words .fill { font-style: italic; }
+.inv-debt { font-size: .95em; margin-top: .15em; }
+
+.inv-date { text-align: right; font-style: italic; margin-top: .6em; padding-right: 1.2em; }
+.inv-sign { display: flex; justify-content: space-around; text-align: center; margin-top: .25em; min-height: 5.5em; }   /* chừa chỗ ký tên */
+.inv-sign b { display: block; text-transform: uppercase; }
+.inv-sign i { display: block; font-size: .82em; }
+
+/* Chữ "ĐÃ HUỶ" mờ giữa tờ cho đơn đã huỷ */
+.inv-void {
+  position: absolute;
+  top: 38%;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font: 700 64pt "Times New Roman", serif;
+  color: rgba(200, 30, 30, .18);
+  transform: rotate(-18deg);
+  pointer-events: none;
+}
+
+/* ---------- Giấy cuộn 80 / 58 mm (máy in nhiệt): gọn, mỗi món 2 dòng ---------- */
+.inv.roll { line-height: 1.25; }
+.inv.roll .inv-shop { font-size: 1.15em; }
+.inv.roll .inv-title { font-size: 1.25em; margin-top: .35em; }
+.inv.roll .inv-sep { border-top: 1px dashed #000; margin: .35em 0; }
+.inv.roll .ri-name { font-weight: 700; }
+.inv.roll .ri-row { display: flex; justify-content: space-between; gap: .5em; }
+.inv.roll .ri-row span:last-child { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.inv.roll .ri-item + .ri-item { margin-top: .25em; }
+.inv.roll .ri-total { font-weight: 700; font-size: 1.12em; }
+.inv.roll .inv-line { margin: .12em 0; }
+.inv.roll .inv-date { text-align: center; padding-right: 0; margin-top: .45em; }
+.inv.roll .inv-sign { min-height: 4.5em; }
+.inv.roll .inv-sign i { display: none; }
+.inv.roll .inv-void { font-size: 30pt; top: 30%; }

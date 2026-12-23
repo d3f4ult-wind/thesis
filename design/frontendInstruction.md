@@ -265,6 +265,9 @@ Mỗi phần tử: `{ "id", "name", "phone", "address", "note" }`.
 | `POST` | `/api/products` | Thêm mới → `201` |
 | `PUT` | `/api/products/{id}` | Sửa thông tin (**không** sửa được tồn kho ở đây) |
 | `DELETE` | `/api/products/{id}` | `204` – ngừng kinh doanh (ẩn) |
+| `GET` | `/api/products/{id}/image?v=<imageVersion>` | (21/12/2026 – D24) Ảnh sản phẩm (byte JPG/PNG/WEBP). Chưa có ảnh → `404`. CHỦ + NV. Phải gửi kèm token → tải bằng `Api.blob()` rồi `URL.createObjectURL` |
+| `POST` | `/api/products/{id}/image` | (D24) Thêm / thay ảnh – `multipart/form-data`, trường `file` (`Api.upload(url, formData)`). Trả về sản phẩm có `imageVersion` mới. Chỉ CHỦ. Lỗi: `IMAGE_EMPTY`, `IMAGE_INVALID` (400), `IMAGE_TOO_LARGE` (413) |
+| `DELETE` | `/api/products/{id}/image` | (D24) Xoá ảnh → `204` (không có ảnh vẫn `204`). Chỉ CHỦ |
 
 Một sản phẩm (dùng chung cho mọi API trả về sản phẩm):
 ```json
@@ -277,6 +280,9 @@ Một sản phẩm (dùng chung cho mọi API trả về sản phẩm):
   "stockStatus": "IN_STOCK"
 }
 ```
+(21/12/2026) Mỗi sản phẩm có thêm `"imageVersion": 1797865525459` – thời điểm cập nhật ảnh (số mili-giây), `null` = chưa có ảnh. Dùng làm `?v=` của
+đường dẫn ảnh. Ô ảnh nhỏ + xem ảnh lớn: `Ui.productThumbHtml(p)` rồi `Ui.hydrateProductImages(vùngChứa)`.
+
 Body thêm / sửa:
 ```json
 {
@@ -455,6 +461,12 @@ Quy tắc (backend kiểm tra, frontend nên báo trước cho dễ hiểu):
 - Chỉ đổi vai trò giữa OWNER ↔ STAFF; không đổi từ / sang ADMIN.
 - Khoá tài khoản (`active: false`) thay cho xoá (đơn cũ vẫn giữ tên người bán). Không tự khoá chính mình; không khoá ADMIN cuối cùng.
 
+
+### 4.11. Thông tin cửa hàng – in hoá đơn (21/12/2026 – D25)
+| Method | URL | Trả về |
+|---|---|---|
+| `GET` | `/api/shop` | `{"name","description","address","phone","taxCode"}` – từ biến môi trường `APP_SHOP_*`; trường chưa cấu hình là `null` (trang in hiện dòng chấm). CHỦ + NV |
+
 ---
 
 ## 5. Luồng từng màn hình
@@ -502,6 +514,11 @@ Chi tiết cần làm:
 - Còn thiếu: nút **+ Thêm** / bấm dòng để **Sửa** (modal Bootstrap, các trường ở mục 4.5), nút **Ngừng kinh doanh**; trang con / tab quản lý **Nhóm hàng** và **Nhà phân phối**.
 
 ---
+
+### 5.6. In hoá đơn – `invoice.html` (21/12/2026 – D25)
+- Mở bằng `Ui.openInvoice(orderId)` (thẻ mới) từ dải báo lưu đơn ở trang Bán hàng và từ chi tiết đơn (đơn chưa huỷ) ở trang Đơn hàng.
+- Trang không dùng `layout.js`; dùng `api.js` + `ui.js` (`Ui.moneyToWords`, `Ui.formatMoneyInput`). Thanh công cụ: khổ giấy, cỡ chữ, dòng trống, tên /
+  SĐT / địa chỉ khách gõ tạm (không lưu), nút In / Đóng. Thanh công cụ có lớp `no-print` nên không lên giấy.
 
 ## 6. Nguyên tắc giao diện (yêu cầu N01)
 - Người dùng chính là **bố mẹ đã lớn tuổi**; quán từng bỏ phần mềm Sapo vì quá phức tạp → **càng ít bước càng tốt**.

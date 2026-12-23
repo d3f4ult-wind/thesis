@@ -8,6 +8,7 @@
  * - CHỈ OWNER: kiểm kê điều chỉnh tồn kho và xem sổ kho (tab Kiểm kê ẩn với STAFF).
  * - (05/12/2026 – D22) Số lượng / giá nhập / số đếm kiểm kê kiểm tra CHẶT (Ui.checkQty / checkMoney):
  *   gõ sai -> ô đỏ + câu lỗi, không gửi. Backend còn chặn sản phẩm đã ngừng kinh doanh và NPP đã ngừng hợp tác.
+ * - (21/12/2026 – góp ý của chủ cửa hàng) Ô giá nhập trong phiếu nhập tự chấm hàng nghìn + dòng số tiền bằng chữ (D26).
  */
 (() => {
   let isOwner = false;
@@ -198,8 +199,10 @@
             </div>
             <div class="col-6">
               <label class="small text-muted mb-1">Giá nhập (đ)</label>
-              <input type="text" inputmode="numeric" class="form-control text-end"
-                     data-rec-cost="${idx}" value="${Number.isFinite(item.costPrice) ? item.costPrice : ''}">
+              <!-- (21/12/2026) data-money: tự chấm hàng nghìn; dòng dưới là số tiền bằng chữ -->
+              <input type="text" inputmode="numeric" data-money class="form-control text-end"
+                     data-rec-cost="${idx}" value="${Number.isFinite(item.costPrice) ? Ui.formatMoneyInput(item.costPrice) : ''}">
+              <div class="form-text text-end money-words small" data-rec-cost-words="${idx}">${Number.isFinite(item.costPrice) ? Ui.moneyToWords(item.costPrice) : ''}</div>
             </div>
           </div>
           <div class="d-flex justify-content-between align-items-center mt-2 pt-2 border-top">
@@ -501,6 +504,8 @@
       const r = Ui.checkMoney(costInput.value, 'Giá nhập');
       Ui.setFieldError(costInput, r.error);
       receiptItems[idx].costPrice = r.error ? NaN : r.value;
+      const wordsEl = elRecItems.querySelector(`[data-rec-cost-words="${idx}"]`);
+      if (wordsEl) wordsEl.textContent = r.error ? '' : Ui.moneyToWords(r.value);
       const subEl = elRecItems.querySelector(`[data-rec-sub="${idx}"]`);
       if (subEl) subEl.textContent = Api.money(Math.round((receiptItems[idx].quantity || 0) * (receiptItems[idx].costPrice || 0)));
       updateReceiptTotal();

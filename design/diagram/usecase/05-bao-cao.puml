@@ -1,0 +1,33 @@
+@startuml
+' Phân hệ Báo cáo – sinh từ gen_usecase.py (bố cục PlantUML tự sắp, có thể khác file .drawio)
+left to right direction
+skinparam defaultFontName "DejaVu Sans"
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam usecase {
+  BackgroundColor white
+  BorderColor black
+}
+skinparam actorStyle stick
+
+actor "Chủ cửa hàng" as CHU
+rectangle "Phân hệ Báo cáo" {
+  package "Báo cáo kinh doanh (chỉ Chủ cửa hàng)" {
+    usecase "Xem doanh thu theo ngày / tuần / tháng" as DT
+    usecase "Xem hàng bán chạy (theo số lượng / doanh thu)" as BCH
+    usecase "Xem hàng bán chậm (mặc định 30 ngày)" as BCM
+    usecase "Xem lợi nhuận gộp (mở rộng – SV đề xuất)" as LN
+    usecase "Chọn kỳ báo cáo" as KY
+    usecase "Xuất sổ doanh thu Excel (mẫu S1a-HKD)" as XL
+  }
+}
+
+CHU -- DT
+CHU -- BCH
+CHU -- BCM
+CHU -- LN
+DT ..> KY : <<include>>
+BCH ..> KY : <<include>>
+LN ..> KY : <<include>>
+XL ..> DT : <<extend>>
+@enduml

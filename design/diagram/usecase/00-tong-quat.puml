@@ -1,0 +1,72 @@
+@startuml
+' Hệ thống quản lý bán hàng và tồn kho – sinh từ gen_usecase.py (bố cục PlantUML tự sắp, có thể khác file .drawio)
+left to right direction
+skinparam defaultFontName "DejaVu Sans"
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam usecase {
+  BackgroundColor white
+  BorderColor black
+}
+skinparam actorStyle stick
+
+actor "Người dùng" as ND
+actor "Nhân viên" as NV
+rectangle "Hệ thống quản lý bán hàng và tồn kho" {
+  package "Tài khoản và đăng nhập" {
+    usecase "Đăng nhập / Đăng xuất" as TK1
+    usecase "Đổi mật khẩu của mình" as TK2
+    usecase "Đổi PIN của mình" as TK3
+    usecase "Đổi người nhanh bằng PIN" as TK4
+    usecase "Quản lý tài khoản" as TK5
+    usecase "Xem nhật ký lỗi hệ thống" as TK6
+  }
+  package "Sản phẩm và danh mục" {
+    usecase "Xem, tìm kiếm sản phẩm (kèm ảnh)" as SP1
+    usecase "Quản lý sản phẩm, nhóm hàng, nhà phân phối" as SP2
+    usecase "Quản lý ảnh sản phẩm" as SP3
+  }
+  package "Kho hàng" {
+    usecase "Tạo phiếu nhập" as K1
+    usecase "Xem tồn kho, sổ kho, cảnh báo sắp hết" as K2
+    usecase "Kiểm kê, điều chỉnh tồn" as K4
+  }
+  package "Bán hàng" {
+    usecase "Lập và xác nhận đơn (kèm thanh toán)" as B1
+    usecase "Tra cứu đơn, thu nợ" as B2
+    usecase "In hoá đơn" as B3
+    usecase "Huỷ đơn đã hoàn thành" as B4
+  }
+  package "Báo cáo" {
+    usecase "Xem doanh thu, lợi nhuận gộp" as R1
+    usecase "Xem hàng bán chạy / bán chậm" as R2
+    usecase "Xuất sổ doanh thu Excel (mẫu S1a-HKD)" as R3
+  }
+}
+actor "Quản trị viên" as AD
+actor "Chủ cửa hàng" as CHU
+
+ND -- TK1
+ND -- TK2
+NV -- TK3
+NV -- TK4
+NV -- SP1
+NV -- K1
+NV -- K2
+NV -- B1
+NV -- B2
+TK5 -- AD
+TK6 -- AD
+SP2 -- CHU
+SP3 -- CHU
+K4 -- CHU
+B4 -- CHU
+R1 -- CHU
+R2 -- CHU
+B3 ..> B1 : <<extend>>
+B3 ..> B2 : <<extend>>
+R3 ..> R1 : <<extend>>
+NV --|> ND
+AD --|> ND
+CHU --|> NV
+@enduml

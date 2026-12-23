@@ -1,0 +1,43 @@
+%% USE CASE – Phân hệ Sản phẩm và danh mục. Sinh từ gen_usecase.py (22/12/2026) – bản phụ: Mermaid không có kiểu use case,
+%% nên tác nhân vẽ bằng hình chữ nhật, use case bằng hình viên thuốc. Bản chính: usecase.drawio.
+%% Nét liền không mũi tên = tác nhân thực hiện use case; «include»: gốc -> phần luôn làm kèm;
+%% «extend»: phần mở rộng -> use case gốc (chỉ xảy ra khi có điều kiện); «tổng quát hoá»: con -> cha.
+flowchart LR
+    NV["Nhân viên"]
+    CHU["Chủ cửa hàng"]
+    subgraph HT["Phân hệ Sản phẩm và danh mục"]
+        subgraph G0["Tra cứu sản phẩm"]
+            XDS(["Xem danh sách sản phẩm (kèm tồn kho, còn / sắp hết / hết)"])
+            TK(["Tìm kiếm theo tên, mã"])
+            LOC(["Lọc theo nhóm hàng"])
+            ANH(["Xem ảnh sản phẩm (phóng to)"])
+            GIANHAP(["Xem giá nhập (che sẵn, bấm Hiện để xem)"])
+        end
+        subgraph G1["Quản lý danh mục (chỉ Chủ cửa hàng)"]
+            EXCEL(["Nhập sản phẩm từ Excel (giai đoạn 2 – tạm hoãn)"])
+            THEM(["Thêm sản phẩm"])
+            KTTT(["Kiểm tra thông tin sản phẩm"])
+            CN(["Cập nhật sản phẩm"])
+            NGUNG(["Ngừng kinh doanh sản phẩm"])
+            NH(["Quản lý nhóm hàng (thêm, sửa, ngừng dùng)"])
+            NPP(["Quản lý nhà phân phối (thêm, sửa, ngừng hợp tác)"])
+            KP(["Khôi phục mục đã ẩn (sản phẩm, nhóm hàng, NPP)"])
+            ANHSP(["Gắn ảnh sản phẩm (thêm / đổi / xoá)"])
+        end
+    end
+    NV --- XDS
+    CHU --- GIANHAP
+    CHU --- THEM
+    CHU --- CN
+    CHU --- NGUNG
+    CHU --- NH
+    CHU --- NPP
+    CHU --- KP
+    CHU --- ANHSP
+    TK -.->|"«extend»"| XDS
+    LOC -.->|"«extend»"| XDS
+    ANH -.->|"«extend»"| XDS
+    THEM -.->|"«include»"| KTTT
+    CN -.->|"«include»"| KTTT
+    EXCEL -.->|"«extend»"| THEM
+    CHU -->|"«tổng quát hoá»"| NV

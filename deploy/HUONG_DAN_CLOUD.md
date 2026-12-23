@@ -197,6 +197,7 @@ cp .env.example .env && chmod 600 .env
 # Tự sinh 3 bí mật máy dùng (không cần nhớ, nhưng NÊN lưu bản sao file .env vào trình quản lý mật khẩu):
 sed -i "s/^MYSQL_ROOT_PASSWORD=$/MYSQL_ROOT_PASSWORD=$(openssl rand -hex 24)/; s/^MYSQL_PASSWORD=$/MYSQL_PASSWORD=$(openssl rand -hex 24)/; s/^JWT_SECRET=$/JWT_SECRET=$(openssl rand -hex 32)/" .env
 nano .env     # sửa DOMAIN=tenquan.duckdns.org ; APP_ADMIN_PHONE (9–11 chữ số) ; APP_ADMIN_PASSWORD (12–40 ký tự) ; APP_SHOP_* nếu có
+              # (APP_SHOP_NAME, _ADDRESS, _PHONE, _DESCRIPTION được in ở đầu hoá đơn bán hàng – thêm 21/12/2026)
 ```
 Kiểm tra: `docker compose config --quiet && echo OK` → in `OK` (thiếu biến bắt buộc thì báo *required variable … is missing a value*,
 kèm câu tiếng Việt "Chưa đặt … trong file .env"). Kiểm tra độ dài khoá JWT: `grep -c '^JWT_SECRET=.\{64\}$' .env` → in `1`.

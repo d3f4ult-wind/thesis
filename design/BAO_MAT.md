@@ -68,6 +68,7 @@
 | Bí mật cấu hình | Không nằm trong Git: đọc từ biến môi trường; `backend/.env` trong `.gitignore`; `.env` trên máy chủ quyền `600`; XML trên máy quán chỉ Administrators + SYSTEM đọc; `Dockerfile.dockerignore` chặn mọi `.env` khỏi image | `backend/.gitignore`, `deploy/*` | ✅ |
 | Tài liệu API (Swagger) | Khi lập trình: xem tự do (`permitAll`). Khi triển khai: **tắt** bằng `--springdoc.api-docs.enabled=false --springdoc.swagger-ui.enabled=false` (+ Caddy chặn thêm) | `SecurityConfig`, `deploy/*` | ✅ khi triển khai |
 | Lỗi & nhật ký | `APP_ENV=production`: lỗi 500 chỉ trả câu chung; `GlobalExceptionHandler` ghi bảng `error_log` (mã `E-XXXXXX`, người dùng, đường dẫn, stack trace) cho trang **Nhật ký lỗi** của ADMIN; log có UserId/Phone/TraceId/IP | `middleware/GlobalExceptionHandler.java`, `shared/controller/BaseController.java` | ✅ (IP lấy từ header `X-Forwarded-For` – 4.12) |
+| (21/12/2026) Ảnh sản phẩm tải lên | Chỉ CHỦ gửi được; nhận dạng **JPG/PNG/WEBP bằng chữ ký đầu file** (không tin tên / Content-Type), **chặn SVG** (có thể chứa script); ≤ 1 MB (+ giới hạn multipart 2 MB, CSDL `CHECK`); trả về đúng Content-Type đã kiểm tra; xem ảnh phải có token (không có đường dẫn công khai), `Cache-Control: private` | `ProductImageService`, `CatalogController`, `V0005__create_product_image.sql`, `application.properties` | ✅ |
 | Dữ liệu cá nhân của khách | Tên/SĐT trong đơn **không bắt buộc**; chỉ người đăng nhập mới xem; không chia sẻ ra ngoài | `sales_order.customer_name/phone`, `CreateOrderRequest` | ✅ (giỏ nháp trên máy – 4.9) |
 
 ## 3. Đối chiếu OWASP Top 10:2025
@@ -116,7 +117,7 @@
     `request.getRemoteAddr()` (đã bật `server.forward-headers-strategy=native` trong cấu hình triển khai) hoặc `CF-Connecting-IP` khi qua Cloudflare.
 13. **Phiên bản phần mềm:** Spring Boot **4.0.10** – nhánh 4.0 (cùng Spring Security 7.0) **hết hỗ trợ mã nguồn mở ngày 31/12/2026**. Nhánh 4.1 được hỗ trợ tới
     31/7/2027; **4.2.0 phát hành 19/11/2026** (hỗ trợ Java tới 26). Kế hoạch: nâng `pom.xml` lên bản 4.2.x mới nhất (hoặc 4.1.x), kiểm tra springdoc tương thích,
-    chạy `.\mvnw.cmd test` (39 ca). MySQL: bản triển khai dùng **8.4 LTS** (8.0 đã EOL 4/2026).
+    chạy `.\mvnw.cmd test` (44 ca). MySQL: bản triển khai dùng **8.4 LTS** (8.0 đã EOL 4/2026).
 14. **Chưa có xác thực 2 lớp** (TOTP) cho ADMIN/CHỦ. Cách 1 có Access OTP cho truy cập từ xa – chưa phải 2 lớp ngay trong ứng dụng.
 15. **Cấu hình lập trình đang mở Swagger và in SQL** (`application.properties`): an toàn khi triển khai đúng tham số trong `deploy/`. Tốt hơn: mặc định tắt trong
     `application.properties`, chỉ bật ở profile `dev`.

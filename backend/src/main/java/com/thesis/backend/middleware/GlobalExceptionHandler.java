@@ -1,5 +1,6 @@
 package com.thesis.backend.middleware;
 
+import com.thesis.backend.service.catalog.ProductImageService;
 import com.thesis.backend.service.errorlog.ErrorLogService;
 import com.thesis.backend.shared.constant.ErrorMessage;
 import com.thesis.backend.shared.constant.FieldLabels;
@@ -28,6 +29,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.exc.InvalidFormatException;
@@ -262,6 +264,15 @@ public class GlobalExceptionHandler extends BaseController {
     public ResponseEntity<ProblemDetail> handleMediaType(HttpMediaTypeNotSupportedException e) {
         return problem(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "UNSUPPORTED_MEDIA_TYPE",
                 "Dữ liệu phải gửi dạng JSON (Content-Type: application/json)", null, e);
+    }
+
+    /**
+     * (21/12/2026 – D24) File gửi lên vượt giới hạn spring.servlet.multipart.max-file-size (2 MB) – thường là ảnh sản phẩm
+     * chưa được trình duyệt thu nhỏ. Trả 413 kèm câu tiếng Việt, KHÔNG ghi vào nhật ký lỗi (không phải lỗi hệ thống).
+     */
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ResponseEntity<ProblemDetail> handleMaxUpload(MaxUploadSizeExceededException e) {
+        return problem(HttpStatus.CONTENT_TOO_LARGE, "IMAGE_TOO_LARGE", ProductImageService.MSG_TOO_LARGE, null, e);
     }
 
     /** Đường dẫn không tồn tại (ví dụ /api/khong-co). */

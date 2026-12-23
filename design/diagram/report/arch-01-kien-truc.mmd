@@ -1,0 +1,25 @@
+%% KIẾN TRÚC TỔNG THỂ (Chương 4, mục 4.1.1 – Hình "kien_truc.png"). Cập nhật 22/12/2026 theo bản refactor E:\thesis:
+%% đăng nhập JWT (không còn phiên + CSRF), mã nguồn chia theo tầng, lỗi trả về dạng ProblemDetail.
+flowchart TB
+    subgraph Client[Thiết bị người dùng]
+        PC[Trình duyệt máy tính tại quầy]
+        MB["Trình duyệt điện thoại<br/>(có thể cài như app – PWA)"]
+    end
+    subgraph App["Một ứng dụng Spring Boot duy nhất (tệp JAR)"]
+        direction TB
+        ST["Trang tĩnh HTML/CSS/JS – View<br/>bán hàng, sản phẩm, kho, đơn hàng,<br/>báo cáo, quản trị, in hoá đơn"]
+        SEC["Spring Security + JwtAuthFilter<br/>kiểm tra access token, đọc lại tài khoản,<br/>phân quyền theo vai trò"]
+        CTRL["controller – REST API<br/>nhận JSON, kiểm tra dữ liệu"]
+        SVC["service – nghiệp vụ, @Transactional<br/>auth · account · catalog · inventory · order · report"]
+        REPO[repository – Spring Data JPA]
+        GEH["GlobalExceptionHandler<br/>lỗi dạng ProblemDetail + ErrorLogService"]
+        CACHE[("Bộ nhớ đệm Caffeine<br/>refresh token, bộ đếm sai PIN")]
+    end
+    DB[("MySQL 8 – InnoDB<br/>cấu trúc do Flyway quản lý (V0001–V0005)")]
+    PC & MB -- "HTTP(S): trang tĩnh" --> ST
+    PC & MB -- "HTTP(S): JSON, header Authorization: Bearer" --> SEC --> CTRL --> SVC --> REPO --> DB
+    SVC -.- CACHE
+    ST ~~~ CTRL
+    CTRL -. lỗi .-> GEH
+    SVC -. lỗi .-> GEH
+    GEH -. ghi nhật ký lỗi .-> DB

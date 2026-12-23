@@ -1,0 +1,47 @@
+%% SEQUENCE – HUỶ ĐƠN ĐÃ HOÀN THÀNH VÀ HOÀN KHO (chỉ Chủ cửa hàng – D15). Cập nhật 22/12/2026 theo bản refactor E:\thesis:
+%% quyền kiểm tra bởi SecurityConfig (JWT), đơn được khoá dòng TRƯỚC khi xem trạng thái nên không hoàn kho hai lần.
+sequenceDiagram
+    autonumber
+    actor U as Chủ cửa hàng
+    participant FE as Giao diện web<br/>(orders.js)
+    participant SEC as Spring Security<br/>+ JwtAuthFilter
+    participant C as OrderController
+    participant S as OrderService
+    participant CAT as CatalogService
+    participant L as StockLedger
+    participant DB as CSDL MySQL
+
+    U->>FE: Mở chi tiết đơn, bấm "Huỷ đơn"
+    FE-->>U: Hỏi xác nhận 2 lần ("hàng sẽ được trả lại kho",<br/>nhắc hoàn tiền nếu khách đã trả)
+    U->>FE: Đồng ý
+    FE->>SEC: POST /api/orders/{id}/cancel (Bearer token)
+    alt Người đang dùng không phải OWNER
+        SEC-->>FE: 403 FORBIDDEN
+        FE-->>U: "Không đủ quyền"
+    else OWNER
+        SEC->>C: Cho qua
+        activate C
+        C->>S: cancel(id)
+        activate S
+        rect rgb(235, 245, 255)
+            Note over S,DB: Transaction
+            S->>DB: SELECT sales_order WHERE id = ? FOR UPDATE (khoá dòng đơn)
+            alt Đơn đã huỷ trước đó
+                S-->>C: Lỗi ORDER_CANCELLED
+                C-->>FE: 400 ORDER_CANCELLED
+            else Đơn đang hoàn thành
+                S->>CAT: lockProductsForUpdate(sản phẩm trong đơn)
+                CAT->>DB: SELECT ... FROM product ... FOR UPDATE
+                loop Mỗi món
+                    S->>L: record(sản phẩm, CANCEL_SALE, +số lượng, mã đơn)
+                    L->>DB: UPDATE product.stock_qty<br/>INSERT stock_movement
+                end
+                S->>DB: UPDATE sales_order SET status = CANCELLED,<br/>cancelled_at = now
+                S-->>C: OrderResponse
+                C-->>FE: 200 đơn đã huỷ
+                FE-->>U: "Đã huỷ đơn và hoàn lại kho"
+            end
+        end
+        deactivate S
+        deactivate C
+    end

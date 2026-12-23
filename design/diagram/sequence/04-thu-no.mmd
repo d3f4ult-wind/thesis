@@ -1,0 +1,41 @@
+%% SEQUENCE – THU NỢ / THU TIỀN CÒN LẠI (F07 – D15). Cập nhật 22/12/2026 theo bản refactor E:\thesis:
+%% đơn được đọc kèm khoá dòng (FOR UPDATE); chỉ Chủ cửa hàng được GIẢM số tiền đã trả (sửa khi ghi nhầm).
+sequenceDiagram
+    autonumber
+    actor U as Nhân viên / Chủ
+    participant FE as Giao diện web<br/>(orders.html, orders.js)
+    participant C as OrderController
+    participant S as OrderService
+    participant DB as CSDL MySQL
+
+    U->>FE: Bấm "Đơn còn nợ"
+    FE->>C: GET /api/orders?unpaidOnly=true&from=&to=
+    C->>S: search(...)
+    S->>DB: SELECT sales_order (chưa trả đủ, chưa huỷ)
+    S-->>FE: [OrderSummary]
+    U->>FE: Mở đơn, bấm "Thu tiền", nhập số tiền trả thêm<br/>(ô tiền tự thêm dấu chấm, dòng dưới đọc thành chữ)
+    FE->>FE: Tổng đã trả mới = đã trả cũ + số trả thêm
+    FE->>C: PATCH /api/orders/{id}/payment {paidAmount: tổng mới}
+    activate C
+    C->>S: updatePayment(id, request, canDecrease = người dùng là OWNER)
+    activate S
+    S->>DB: SELECT sales_order WHERE id = ? FOR UPDATE (khoá dòng đơn)
+    DB-->>S: Đơn hàng
+    alt Đơn đã huỷ
+        S-->>C: 400 ORDER_CANCELLED
+        C-->>FE: 400
+    else Tổng đã trả lớn hơn tổng đơn
+        S-->>C: 400 INVALID_PAYMENT
+        C-->>FE: 400
+    else Nhân viên nhập tổng đã trả nhỏ hơn số cũ
+        S-->>C: 403 PAYMENT_DECREASE_FORBIDDEN
+        C-->>FE: 403 (chỉ Chủ cửa hàng được giảm)
+    else Hợp lệ
+        S->>S: applyPayment(): cập nhật số đã trả,<br/>tính lại PAID / PARTIAL / UNPAID
+        S->>DB: UPDATE sales_order (khi giao dịch kết thúc)
+        S-->>C: OrderResponse
+        C-->>FE: 200 đơn sau khi thu
+        FE-->>U: "Đã thu thêm ...", cập nhật số còn nợ
+    end
+    deactivate S
+    deactivate C

@@ -1,0 +1,54 @@
+%% BIỂU ĐỒ GÓI (Chương 4, mục 4.1.2 – Hình "package_tong_quan.png"). Cập nhật 22/12/2026 theo bản refactor:
+%% gói com.thesis.backend chia theo TẦNG trước (controller / service / repository / entity / dto),
+%% trong mỗi tầng chia theo TÍNH NĂNG. Mũi tên nét đứt = phụ thuộc (gọi tới).
+%% Phụ thuộc giữa các gói service đếm từ lệnh import trong code (22/12/2026). Hai chỗ service đọc thẳng
+%% repository của tính năng khác (ghi trên mũi tên) là ngoại lệ có chủ đích.
+flowchart TB
+    subgraph T1["Giao diện – thư mục frontend/ (chạy trên trình duyệt)"]
+        UI["login · index (bán hàng) · products · inventory · orders · reports · admin · invoice<br/>js: api.js, ui.js, layout.js, sale.js, products.js, invoice.js …"]
+    end
+    subgraph T2["Cấu hình, bảo mật, xử lý lỗi"]
+        direction LR
+        CFG["config<br/>SecurityConfig, AppProperties,<br/>InitialDataRunner"]
+        MW["middleware<br/>JwtAuthFilter, GlobalExceptionHandler"]
+    end
+    subgraph T3["controller – REST API (mọi lớp kế thừa BaseController)"]
+        CTL["AuthController · AdminAccountController · CatalogController · ShopController · SellerController<br/>InventoryController · OrderController · ReportController · ErrorLogController"]
+    end
+    subgraph T4["service – nghiệp vụ, chia theo tính năng"]
+        direction LR
+        S_AUTH["auth<br/>đăng nhập, JWT, đổi người"]
+        S_ACC["account<br/>quản lý tài khoản"]
+        S_SEL["seller<br/>người bán"]
+        S_CAT["catalog<br/>sản phẩm, nhóm hàng, NPP, ảnh"]
+        S_INV["inventory<br/>nhập hàng, kiểm kê, sổ kho"]
+        S_ORD["order<br/>đơn hàng, thu nợ, huỷ đơn"]
+        S_REP["report<br/>báo cáo, xuất Excel"]
+        S_ERR["errorlog<br/>nhật ký lỗi"]
+        S_CACHE["cache<br/>CacheService"]
+        S_AUTH -.-> S_CACHE
+        S_AUTH -.->|"đọc AccountRepository"| S_ACC
+        S_ACC -.-> S_SEL
+        S_ORD -.-> S_CAT
+        S_ORD -.-> S_INV
+        S_ORD -.->|"đọc SellerRepository"| S_SEL
+        S_INV -.-> S_CAT
+        S_CAT -.->|"StockLedger"| S_INV
+        S_REP -.->|"doanh thu, bán chạy"| S_ORD
+        S_REP -.->|"hàng còn tồn"| S_CAT
+    end
+    subgraph T5["repository · entity · dto (chia theo tính năng như service)"]
+        RP["repository/…: giao diện Spring Data JPA<br/>entity/…: lớp ánh xạ bảng · dto/…/request, response: dữ liệu vào ra API"]
+    end
+    subgraph T6["shared – dùng chung"]
+        SH["constant (Limits, ErrorMessage, FieldLabels…) · controller (BaseController, UserHeader)<br/>exception (ApiException, InsufficientStockException) · util (Money) · encrypt"]
+    end
+    DB[("MySQL 8 – Flyway V0001–V0005")]
+    T1 -. "REST / JSON" .-> T2
+    T2 -.-> T3
+    T3 -.-> T4
+    T4 -.-> T5
+    T5 -.-> DB
+    MW -.-> S_ERR
+    T3 -.-> T6
+    T4 -.-> T6

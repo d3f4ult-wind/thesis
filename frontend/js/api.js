@@ -13,6 +13,9 @@
  * - Mất mạng / máy chủ tắt -> lỗi NETWORK_ERROR với câu tiếng Việt (thay vì "Failed to fetch").
  * - Máy chủ trả lỗi không phải JSON (ví dụ 502 từ proxy) -> câu báo chung kèm mã HTTP.
  * - download(url, tenFileMacDinh): tải file (ví dụ Excel sổ doanh thu) có kèm token, vẫn báo lỗi đẹp nếu server trả lỗi.
+ * - (21/12/2026 – ảnh sản phẩm, D24) upload(url, formData): gửi FILE (multipart/form-data) kèm token;
+ *   blob(url): tải ẢNH về dạng Blob kèm token. Ảnh nằm sau đăng nhập nên KHÔNG gắn thẳng <img src="/api/...">
+ *   được (thẻ <img> không gửi header Authorization) – phải tải bằng fetch rồi tạo "đường dẫn tạm" blob:.
  * (Hàm withOwnerPin của cơ chế "PIN chủ" cũ – D01 – đã xoá ngày 03/12/2026: báo cáo giờ bảo vệ theo vai trò.)
  */
 const Api = (() => {
@@ -127,14 +130,17 @@ const Api = (() => {
   async function request(method, url, body, retried = false) {
     // "...authHeaders()": chép các cặp khoá-giá trị (Authorization) vào đối tượng headers.
     const headers = { Accept: 'application/json', ...authHeaders() };
-    if (body !== undefined) headers['Content-Type'] = 'application/json';
+    // (21/12/2026) body là FormData (gửi file ảnh): KHÔNG tự đặt Content-Type – trình duyệt tự ghi
+    // "multipart/form-data; boundary=..." (boundary là chuỗi ngăn cách các phần, phải khớp với nội dung gửi đi).
+    const isForm = typeof FormData !== 'undefined' && body instanceof FormData;
+    if (body !== undefined && !isForm) headers['Content-Type'] = 'application/json';
     let res;
     try {
       res = await fetch(url, {
         method,
         headers,
         credentials: 'same-origin',
-        body: body !== undefined ? JSON.stringify(body) : undefined,
+        body: body === undefined ? undefined : (isForm ? body : JSON.stringify(body)),
       });
     } catch (networkError) {
       throw networkFailure();
@@ -205,6 +211,37 @@ const Api = (() => {
     setTimeout(() => URL.revokeObjectURL(link.href), 10000);
   }
 
+  /**
+   * (21/12/2026 – D24) Tải một file (thường là ẢNH sản phẩm) về dạng Blob, có kèm token.
+   * Blob = "cục dữ liệu nhị phân" trong bộ nhớ trình duyệt; URL.createObjectURL(blob) biến nó thành đường dẫn tạm
+   * "blob:..." gắn được vào <img src>.
+   *
+   * Ví dụ: const b = await Api.blob('/api/products/12/image?v=1797865525459'); img.src = URL.createObjectURL(b);
+   *
+   * @throws Error có .status = 404 khi sản phẩm chưa có ảnh (trang gọi tự ẩn khung ảnh)
+   */
+  async function blob(url, retried = false) {
+    let res;
+    try {
+      res = await fetch(url, { headers: authHeaders(), credentials: 'same-origin' });
+    } catch (networkError) {
+      throw networkFailure();
+    }
+    if (res.status === 401) {
+      const data401 = await res.json().catch(() => null);
+      if (await handleUnauthorized(data401?.code, retried)) return blob(url, true);
+      throw new Error('Chưa đăng nhập');
+    }
+    if (!res.ok) {
+      const data = await res.json().catch(() => null);
+      const err = new Error(errorText(data, res.status));
+      err.status = res.status;
+      err.code = data?.code;
+      throw err;
+    }
+    return res.blob();
+  }
+
   /** Đăng xuất: xoá phiên phía server (refresh token + cookie), xoá token của tab, về trang đăng nhập. */
   async function logout() {
     try {
@@ -225,6 +262,9 @@ const Api = (() => {
     put: (url, body) => request('PUT', url, body),
     patch: (url, body) => request('PATCH', url, body),
     del: (url) => request('DELETE', url),
+    // (21/12/2026) Gửi file: Api.upload('/api/products/12/image', formData) – formData có trường "file".
+    upload: (url, formData) => request('POST', url, formData),
+    blob,
     download,
     logout,
     getToken,

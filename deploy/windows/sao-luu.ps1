@@ -96,7 +96,9 @@ try {
 
     # ---- Bước 1: dump. --defaults-extra-file PHẢI đứng đầu tiên trong danh sách tham số (quy định của MySQL).
     # Dấu `" trong chuỗi PowerShell = ký tự nháy kép thật (bao quanh đường dẫn có dấu cách).
-    $thamSo = "--defaults-extra-file=`"$FileCauHinh`" --single-transaction --no-tablespaces " +
+    # --hex-blob (21/12/2026): ảnh sản phẩm (bảng product_image) ghi dạng hex 0x... -> file .sql toàn chữ, mở bằng
+    # Notepad hay nạp lại bằng lệnh SOURCE đều không làm hỏng ảnh; nén .zip xong dung lượng gần như không đổi.
+    $thamSo = "--defaults-extra-file=`"$FileCauHinh`" --single-transaction --no-tablespaces --hex-blob " +
               "--default-character-set=utf8mb4 --result-file=`"$fileSql`" $CSDL"
     Chay-ChuongTrinh $mysqldump $thamSo
 

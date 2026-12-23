@@ -106,10 +106,13 @@ ghi_log "Bắt đầu sao lưu -> $BACKUP_DIR"
 # thay vì gõ -p<mật khẩu> trên dòng lệnh (dòng lệnh có thể bị người khác xem bằng "ps"; MySQL cũng cảnh báo).
 #   --single-transaction : ảnh chụp nhất quán của bảng InnoDB, không khoá bảng.
 #   --no-tablespaces     : không cần quyền PROCESS (tài khoản ứng dụng chỉ có quyền trên CSDL qlbh).
+#   --hex-blob           : (21/12/2026) ảnh sản phẩm (bảng product_image, kiểu BLOB) ghi dạng số hex 0x... -> file dump
+#                          toàn chữ thường, mở / chép bằng công cụ văn bản cũng không hỏng ảnh. Nén xong dung lượng gần như
+#                          không đổi (đã thử: 3 ảnh ~0,9 MB -> 1.022.894 byte không hex, 1.021.127 byte có hex).
 #   Không dùng --databases -> file không chứa "CREATE DATABASE/USE", nạp được vào CSDL tên bất kỳ (khôi phục thử).
 docker compose exec -T mysql bash -c '
   mysqldump --defaults-extra-file=<(printf "[client]\nuser=%s\npassword=%s\n" "$MYSQL_USER" "$MYSQL_PASSWORD") \
-            --single-transaction --no-tablespaces --default-character-set=utf8mb4 \
+            --single-transaction --no-tablespaces --hex-blob --default-character-set=utf8mb4 \
             "$MYSQL_DATABASE"
 ' | gzip -9 > "$FILE_GZ"
 

@@ -1,0 +1,46 @@
+%% SEQUENCE – ĐỔI NGƯỜI NHANH BẰNG PIN TRÊN MÁY DÙNG CHUNG (D15; bản refactor: REFACTOR.md R11). Cập nhật 22/12/2026.
+%% Bộ đếm sai PIN gắn với refresh token của máy (= "phiên trình duyệt"), lưu trong CacheService.
+sequenceDiagram
+    autonumber
+    actor U as Người dùng tại quầy
+    participant FE as Giao diện web<br/>(layout.js)
+    participant C as AuthController
+    participant S as AuthService
+    participant CA as CacheService<br/>(Caffeine)
+    participant DB as CSDL MySQL
+
+    U->>FE: Bấm dòng "Đang bán: tên" ở góc màn hình
+    FE->>C: GET /api/auth/switchable-users
+    C->>S: switchableUsers()
+    S->>DB: SELECT account (đang hoạt động,<br/>không phải ADMIN, đã có PIN)
+    S-->>FE: [{userId, displayName, role}]
+    FE-->>U: Hiện các nút tên người
+    U->>FE: Chọn tên mình, gõ PIN 4–6 số
+    FE->>C: POST /api/auth/switch {userId, pin}<br/>(kèm access token + cookie refresh_token)
+    activate C
+    C->>S: switchAccount(request, người đang đăng nhập)
+    activate S
+    S->>CA: Máy này có đang bị khoá đổi người không?
+    alt Đang bị khoá (đã sai PIN 5 lần)
+        S-->>C: 429 PIN_BLOCKED
+        C-->>FE: 429
+        FE-->>U: "Nhập sai PIN quá nhiều lần,<br/>vui lòng thử lại sau ít phút"
+    else Chưa bị khoá
+        S->>DB: SELECT account WHERE id = ?
+        S->>S: Kiểm tra đang hoạt động, không phải ADMIN,<br/>có PIN, PIN khớp bản băm BCrypt
+        alt Sai (mọi nguyên nhân)
+            S->>CA: Tăng bộ đếm sai, đủ 5 lần thì khoá đổi người 5 phút
+            S-->>C: 403 PIN_INVALID
+            C-->>FE: 403
+            FE-->>U: "PIN không đúng"
+        else Đúng
+            S->>CA: Xoá bộ đếm sai,<br/>gắn refresh token của máy sang người mới
+            S->>S: Ký access token của người mới (JWTService)
+            S-->>C: {access_token, me}
+            C-->>FE: 200
+            FE->>FE: Thay access token trong sessionStorage
+            FE-->>U: "Đã đổi sang tên mới",<br/>menu theo vai trò mới
+        end
+    end
+    deactivate S
+    deactivate C

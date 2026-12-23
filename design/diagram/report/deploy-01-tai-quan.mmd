@@ -1,0 +1,24 @@
+%% MÔ HÌNH TRIỂN KHAI – CÁCH 1: MÁY TÍNH TẠI QUÁN (bản Mermaid của deploy-01-tai-quan.puml). Cập nhật 22/12/2026.
+%% Theo deploy/HUONG_DAN_WINDOWS.md + deploy/HUONG_DAN_APP_VA_TU_XA.md.
+flowchart TB
+    MB["Điện thoại<br/>(trình duyệt hoặc app PWA)"]
+    subgraph CF[Cloudflare]
+        ACC["Cloudflare Access<br/>(chỉ email được phép, mã OTP)"]
+    end
+    subgraph PC["PC Windows tại quầy (bật 24/7, có bộ lưu điện)"]
+        BR["Trình duyệt<br/>http://localhost:8080"]
+        TUN["cloudflared<br/>(Cloudflare Tunnel)"]
+        subgraph SVC["Dịch vụ Windows QLBH (WinSW + JRE 25)"]
+            APP["qlbh.jar – Spring Boot<br/>chỉ nghe 127.0.0.1:8080"]
+        end
+        DB[("MySQL 8.4<br/>tài khoản ít quyền")]
+        BK["sao-luu.ps1<br/>(Task Scheduler 21:30)"]
+    end
+    OFF[("Bản sao lưu ngoài máy<br/>USB / thư mục Drive, mã hoá age")]
+    MB -- "HTTPS banhang.(tên miền)" --> ACC
+    ACC -- "đường hầm mã hoá (cloudflared tự kết nối ra, không mở cổng router)" --> TUN
+    TUN -- "HTTP nội bộ" --> APP
+    BR -- HTTP --> APP
+    APP -- JDBC --> DB
+    BK -. "mysqldump --hex-blob" .-> DB
+    BK -. "chép bản zip đã mã hoá" .-> OFF

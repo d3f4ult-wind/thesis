@@ -1,0 +1,55 @@
+%% SEQUENCE – ĐĂNG NHẬP BẰNG SỐ ĐIỆN THOẠI VÀ TỰ LÀM MỚI PHIÊN (bản refactor E:\thesis, REFACTOR.md R08, R10).
+%% Access token JWT 15 phút (gửi trong header), refresh token UUID 7 ngày trượt trong cookie HttpOnly. Cập nhật 22/12/2026.
+sequenceDiagram
+    autonumber
+    actor U as Người dùng
+    participant FE as Giao diện web<br/>(login.html, api.js)
+    participant SEC as Spring Security<br/>+ JwtAuthFilter
+    participant C as AuthController
+    participant S as AuthService
+    participant CA as CacheService<br/>(Caffeine)
+    participant DB as CSDL MySQL
+
+    U->>FE: Nhập số điện thoại, mật khẩu,<br/>tick "Ghi nhớ đăng nhập" nếu muốn
+    FE->>C: POST /api/auth/login {phone, password, rememberMe}
+    activate C
+    C->>S: login(request, response)
+    activate S
+    S->>DB: SELECT account WHERE phone = ?
+    DB-->>S: Tài khoản (mật khẩu băm, vai trò, is_active)
+    alt Không có số điện thoại hoặc sai mật khẩu (so bằng BCrypt)
+        S-->>C: 401 BAD_CREDENTIALS
+        C-->>FE: 401 (cùng một câu báo cho cả hai trường hợp)
+        FE-->>U: "Số điện thoại hoặc mật khẩu không đúng"
+    else Tài khoản đã bị khoá
+        S-->>C: 401 ACCOUNT_DISABLED
+        C-->>FE: 401 ACCOUNT_DISABLED
+        FE-->>U: "Tài khoản đã bị khóa hoặc chưa kích hoạt."
+    else Hợp lệ
+        S->>CA: Lưu refresh_token:UUID ứng với {accountId, rememberMe}, hạn 7 ngày
+        S->>S: Ký access token JWT (HS512, hạn 15 phút) qua JWTService
+        S-->>C: {access_token} + cookie refresh_token<br/>(HttpOnly, SameSite=Lax, path /api/auth)
+        C-->>FE: 200
+        FE->>FE: Lưu access token vào sessionStorage
+        FE->>C: GET /api/auth/me (Authorization: Bearer ..., qua JwtAuthFilter)
+        C-->>FE: userId, phone, displayName, role, sellerId
+        FE-->>U: ADMIN vào trang Quản trị,<br/>OWNER / STAFF vào màn hình Bán hàng
+    end
+    deactivate S
+    deactivate C
+
+    Note over FE,DB: Khoảng 15 phút sau, access token hết hạn
+    FE->>SEC: Gọi một API bất kỳ (token đã hết hạn)
+    SEC-->>FE: 401 UNAUTHORIZED
+    FE->>C: POST /api/auth/refresh (trình duyệt tự gửi cookie refresh_token)
+    C->>S: refresh(request, response)
+    S->>CA: Tìm refresh_token:UUID
+    S->>DB: Đọc lại tài khoản (còn hoạt động không?)
+    alt Hết phiên hoặc tài khoản vừa bị khoá
+        S-->>FE: 401 REFRESH_INVALID / ACCOUNT_DISABLED
+        FE-->>U: Chuyển về trang đăng nhập
+    else Còn hiệu lực
+        S->>CA: Gia hạn phiên thêm 7 ngày (trượt)
+        S-->>FE: {access_token} mới
+        FE->>SEC: Gửi lại đúng yêu cầu vừa bị 401
+    end

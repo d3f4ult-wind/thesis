@@ -11,6 +11,11 @@
  * - (05/12/2026 – rà soát lỗi D22) KIỂM TRA SỐ CHẶT: checkMoney / checkQty trả lỗi rõ ràng khi gõ chữ, số âm,
  *   số lẻ sai chỗ, số quá lớn; ô có inputmode="numeric"/"decimal" tự chặn gõ chữ; lỗi JS không bắt được
  *   (promise bị từ chối) được hiện thành thông báo thay vì im lặng.
+ * - (21/12/2026 – góp ý của chủ cửa hàng sau buổi demo, design/decisions.md D24–D26):
+ *   + Ô TIỀN (thẻ <input> có thuộc tính data-money) tự chấm hàng nghìn ngay khi gõ: gõ 80000 -> ô hiện 80.000.
+ *   + moneyToWords(80000) -> "Tám mươi nghìn đồng" cho dòng chữ nhỏ dưới ô tiền và dòng "Bằng chữ" trên hoá đơn.
+ *   + Ảnh sản phẩm: tải ảnh có kèm token, ô ảnh nhỏ (thumbnail) + bấm để xem ảnh lớn.
+ *   + openInvoice(id): mở trang in hoá đơn (invoice.html) trong thẻ mới.
  */
 const Ui = (() => {
   // --- Bảng đổi mã tiếng Anh -> tiếng Việt theo đúng mục 3.3 ---
@@ -196,6 +201,128 @@ const Ui = (() => {
     return { value, error: null };
   }
 
+  // ===== (21/12/2026) Ô TIỀN TỰ CHẤM HÀNG NGHÌN + ĐỌC SỐ TIỀN THÀNH CHỮ =====
+
+  /** Tối đa 15 chữ số trong ô tiền: vẫn lớn hơn giới hạn 10 tỷ (để checkMoney báo lỗi rõ), nhưng chặn số dài vô lý. */
+  const MONEY_MAX_DIGITS = 15;
+
+  /**
+   * Chấm hàng nghìn cho số tiền, KHÔNG kèm " đ" – dùng để đặt giá trị vào ô tiền và in cột tiền trên hoá đơn.
+   *
+   * Ví dụ: formatMoneyInput(80000)      -> "80.000"
+   *        formatMoneyInput('1500000')  -> "1.500.000"
+   *        formatMoneyInput('0050')     -> "50"      (bỏ số 0 thừa ở đầu)
+   *        formatMoneyInput(80000.4)    -> "80.000"  (tiền làm tròn về đồng)
+   *        formatMoneyInput('') / null  -> ""
+   *
+   * @param value số (dữ liệu từ backend) hoặc chuỗi người dùng gõ (bỏ mọi ký tự không phải chữ số)
+   */
+  function formatMoneyInput(value) {
+    if (value === null || value === undefined || value === '') return '';
+    let digits;
+    if (typeof value === 'number') {
+      digits = Number.isFinite(value) ? String(Math.round(Math.abs(value))) : '';
+    } else if (/^\d+\.\d{1,2}$/.test(String(value).trim())) {
+      // Chuỗi số thập phân kiểu "80000.50" (1–2 chữ số sau dấu chấm). Không nhầm với "80.000" đã chấm hàng nghìn
+      // vì nhóm hàng nghìn luôn đủ 3 chữ số.
+      digits = String(Math.round(Number(value)));
+    } else {
+      // "\D" trong biểu thức chính quy = ký tự KHÔNG phải chữ số; cờ "g" = thay ở mọi chỗ.
+      digits = String(value).replace(/\D/g, '');
+    }
+    // "^0+(?=\d)": các số 0 ở đầu mà phía sau vẫn còn chữ số -> bỏ ("0050" -> "50", nhưng "0" giữ nguyên).
+    digits = digits.replace(/^0+(?=\d)/, '').slice(0, MONEY_MAX_DIGITS);
+    // "\B(?=(\d{3})+(?!\d))": vị trí giữa hai chữ số mà phía sau còn đúng bội số của 3 chữ số -> chèn dấu chấm.
+    return digits.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  }
+
+  /**
+   * Đặt giá trị cho một ô tiền (đã chấm hàng nghìn).
+   * Ví dụ: Ui.setMoneyValue(elPayPaid, 1500000) -> ô hiện "1.500.000".
+   * Không phát sự kiện "input": trang tự cập nhật dòng xem trước ngay sau khi gọi (như trước đây).
+   */
+  function setMoneyValue(el, value) {
+    if (el) el.value = formatMoneyInput(value);
+  }
+
+  /** Tên chữ số 0–9 dùng khi đọc số tiền. */
+  const DIGIT_WORDS = ['không', 'một', 'hai', 'ba', 'bốn', 'năm', 'sáu', 'bảy', 'tám', 'chín'];
+
+  /**
+   * Đọc MỘT nhóm 3 chữ số (1–999) theo cách đọc tiền của người Việt.
+   *
+   * Ví dụ: readTriple(105, true) -> "một trăm linh năm";   readTriple(21, true) -> "hai mươi mốt"
+   *        readTriple(5, false)  -> "không trăm linh năm" (nhóm đứng sau nhóm khác: 1.005 = "một nghìn không trăm linh năm")
+   *
+   * @param n       số trong nhóm (0 < n < 1000)
+   * @param leading true nếu đây là nhóm ĐẦU TIÊN được đọc của cả số (khi đó không đọc "không trăm", "linh")
+   */
+  function readTriple(n, leading) {
+    const hundreds = Math.floor(n / 100);
+    const tens = Math.floor(n / 10) % 10;
+    const units = n % 10;
+    const words = [];
+    // Hàng trăm: nhóm đứng sau nhóm khác thì phải đọc cả "không trăm" (1.050.000 -> "một triệu không trăm năm mươi nghìn").
+    if (hundreds > 0 || !leading) words.push(`${DIGIT_WORDS[hundreds]} trăm`);
+    if (tens === 0) {
+      // Hàng chục bằng 0: "linh" (một trăm linh năm); số chỉ có 1 chữ số đứng đầu thì đọc thẳng ("năm").
+      if (units > 0) words.push(hundreds > 0 || !leading ? `linh ${DIGIT_WORDS[units]}` : DIGIT_WORDS[units]);
+    } else if (tens === 1) {
+      // 10–19: "mười", "mười một", ..., riêng 15 là "mười lăm".
+      words.push('mười');
+      if (units === 5) words.push('lăm');
+      else if (units > 0) words.push(DIGIT_WORDS[units]);
+    } else {
+      // 20–99: "hai mươi", "hai mươi mốt", "hai mươi tư", "hai mươi lăm".
+      words.push(`${DIGIT_WORDS[tens]} mươi`);
+      if (units === 1) words.push('mốt');
+      else if (units === 4) words.push('tư');
+      else if (units === 5) words.push('lăm');
+      else if (units > 0) words.push(DIGIT_WORDS[units]);
+    }
+    return words.join(' ');
+  }
+
+  /** Đọc số nguyên dương nhỏ hơn 1 tỷ theo 3 nhóm triệu / nghìn / đơn vị. leading: xem readTriple. */
+  function readBelowBillion(n, leading) {
+    const groups = [Math.floor(n / 1_000_000), Math.floor(n / 1000) % 1000, n % 1000];
+    const names = [' triệu', ' nghìn', ''];
+    const parts = [];
+    groups.forEach((g, i) => {
+      if (g === 0) return;   // nhóm toàn số 0 thì bỏ qua: 1.000.500 -> "một triệu năm trăm"
+      parts.push(readTriple(g, leading && parts.length === 0) + names[i]);
+    });
+    return parts.join(' ');
+  }
+
+  /** Đọc số nguyên không âm. Từ 1 tỷ trở lên: đọc phần "tỷ" trước (gọi lại chính hàm này), rồi đến phần còn lại. */
+  function readNumber(n) {
+    if (n === 0) return 'không';
+    const billions = Math.floor(n / 1_000_000_000);
+    const rest = n % 1_000_000_000;
+    const parts = [];
+    if (billions > 0) parts.push(`${readNumber(billions)} tỷ`);
+    if (rest > 0) parts.push(readBelowBillion(rest, billions === 0));
+    return parts.join(' ');
+  }
+
+  /**
+   * Đọc số tiền thành chữ (viết hoa chữ cái đầu, thêm "đồng") – dòng chữ nhỏ dưới ô tiền và "Bằng chữ" trên hoá đơn.
+   *
+   * Ví dụ: moneyToWords(80000)      -> "Tám mươi nghìn đồng"
+   *        moneyToWords(1050000)    -> "Một triệu không trăm năm mươi nghìn đồng"
+   *        moneyToWords(2500000000) -> "Hai tỷ năm trăm triệu đồng"
+   *        moneyToWords(0)          -> "Không đồng"
+   *
+   * @param value số tiền (số) hoặc chuỗi đang gõ ("80.000" cũng được)
+   */
+  function moneyToWords(value) {
+    const n = typeof value === 'string' ? parseMoney(value, 0) : Math.round(Math.abs(Number(value) || 0));
+    if (!Number.isSafeInteger(n)) return '';
+    const text = readNumber(n);
+    return text.charAt(0).toUpperCase() + text.slice(1) + ' đồng';
+  }
+
   /**
    * Tô đỏ MỘT ô nhập và hiện câu lỗi ngay dưới ô (dùng cùng checkMoney / checkQty).
    * Truyền error = null để xoá lỗi của ô đó.
@@ -234,6 +361,221 @@ const Ui = (() => {
       try { el.setSelectionRange(pos, pos); } catch (_) { /* một số loại ô không hỗ trợ đặt con trỏ */ }
     }
   });
+
+  // ===== (21/12/2026) Ô TIỀN data-money: CHẤM HÀNG NGHÌN NGAY KHI GÕ =====
+
+  /**
+   * Định dạng lại một ô tiền mà vẫn GIỮ ĐÚNG vị trí con trỏ: đếm xem trước con trỏ có bao nhiêu chữ số,
+   * định dạng lại, rồi đặt con trỏ ngay sau đúng ngần ấy chữ số.
+   *
+   * Ví dụ: ô đang "8.000", con trỏ ở cuối, gõ thêm "0" -> ô thành "8.0000" -> sửa ngay thành "80.000", con trỏ vẫn ở cuối.
+   *        Dán "1.500.000 đ" -> "1.500.000".  Gõ chữ cái -> bị bỏ.
+   */
+  function reformatMoneyField(el) {
+    const raw = el.value;
+    const caret = el.selectionStart ?? raw.length;
+    // Số chữ số đứng trước con trỏ, trừ đi các số 0 thừa ở đầu (chúng sẽ bị bỏ khi định dạng).
+    const allDigits = raw.replace(/\D/g, '');
+    const leadingZeros = allDigits.length - allDigits.replace(/^0+(?=\d)/, '').length;
+    const digitsBefore = Math.max(0, raw.slice(0, caret).replace(/\D/g, '').length - leadingZeros);
+    const formatted = formatMoneyInput(raw);
+    if (formatted === raw) return;
+    el.value = formatted;
+    // Đi từ trái sang phải, đếm đủ digitsBefore chữ số thì dừng: đó là vị trí con trỏ mới.
+    let pos = 0;
+    let seen = 0;
+    while (pos < formatted.length && seen < digitsBefore) {
+      if (formatted[pos] >= '0' && formatted[pos] <= '9') seen += 1;
+      pos += 1;
+    }
+    try { el.setSelectionRange(pos, pos); } catch (_) { /* bỏ qua */ }
+  }
+
+  // Tham số thứ 3 "true" = pha CAPTURE: bộ lắng nghe này chạy TRƯỚC các bộ lắng nghe "input" của từng trang.
+  // Nhờ vậy trang luôn đọc giá trị đã chấm ("80.000" – checkMoney chấp nhận), không bao giờ gặp "8.0000" đang dở.
+  document.addEventListener('input', (e) => {
+    const el = e.target;
+    if (!(el instanceof HTMLInputElement) || !el.hasAttribute('data-money')) return;
+    // Đang gõ bằng bộ gõ ghép chữ (IME) thì chưa sửa – đợi gõ xong (sự kiện compositionend bên dưới).
+    if (e.isComposing) return;
+    reformatMoneyField(el);
+  }, true);
+
+  document.addEventListener('compositionend', (e) => {
+    const el = e.target;
+    if (el instanceof HTMLInputElement && el.hasAttribute('data-money')) {
+      reformatMoneyField(el);
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+  }, true);
+
+  // Bấm xoá lùi (Backspace) ngay sau dấu chấm: xoá luôn chữ số đứng trước dấu chấm.
+  // Không có đoạn này thì người dùng bấm mà "không xoá được gì" (dấu chấm bị xoá rồi lại tự chèn lại).
+  // "beforeinput" = sự kiện xảy ra NGAY TRƯỚC khi trình duyệt sửa nội dung ô; preventDefault() = tự xử lý thay trình duyệt.
+  document.addEventListener('beforeinput', (e) => {
+    const el = e.target;
+    if (!(el instanceof HTMLInputElement) || !el.hasAttribute('data-money')) return;
+    const start = el.selectionStart;
+    if (start === null || start !== el.selectionEnd) return;   // đang bôi đen cả đoạn: để trình duyệt xoá bình thường
+    const v = el.value;
+    let next = null;
+    let caret = start;
+    if (e.inputType === 'deleteContentBackward' && start >= 2 && v[start - 1] === '.') {
+      next = v.slice(0, start - 2) + v.slice(start);   // bỏ chữ số + dấu chấm đứng trước con trỏ
+      caret = start - 2;
+    } else if (e.inputType === 'deleteContentForward' && v[start] === '.') {
+      next = v.slice(0, start) + v.slice(start + 2);   // phím Delete: bỏ dấu chấm + chữ số đứng sau
+    }
+    if (next === null) return;
+    e.preventDefault();
+    el.value = next;
+    try { el.setSelectionRange(caret, caret); } catch (_) { /* bỏ qua */ }
+    // Phát lại sự kiện "input" như khi gõ: bộ định dạng ở trên + các bộ lắng nghe của trang chạy như thường.
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+  }, true);
+
+  // ===== (21/12/2026 – D24) ẢNH SẢN PHẨM =====
+  // Ảnh nằm sau đăng nhập (GET /api/products/{id}/image cần token) nên không gắn thẳng vào <img src> được:
+  // tải bằng Api.blob() rồi tạo đường dẫn tạm "blob:..." (URL.createObjectURL).
+
+  /** Bộ nhớ tạm trong trang: đường dẫn ảnh -> Promise của đường dẫn "blob:" (mỗi ảnh chỉ tải 1 lần). */
+  const imageCache = new Map();
+  /** Mỗi vùng chứa (bảng, danh sách thẻ) một bộ theo dõi "ảnh đã cuộn tới chưa" – WeakMap tự dọn khi vùng bị xoá. */
+  const imageObservers = new WeakMap();
+
+  /** Đường dẫn ảnh; "?v=phiên bản" đổi mỗi khi ảnh đổi nên trình duyệt không bao giờ hiện ảnh cũ. */
+  function productImageUrl(productId, version) {
+    return `/api/products/${encodeURIComponent(productId)}/image?v=${encodeURIComponent(version)}`;
+  }
+
+  /** Tải ảnh (có token) -> Promise<"blob:..."> dùng cho <img src>. Lỗi thì xoá khỏi bộ nhớ tạm để lần sau thử lại. */
+  function loadProductImage(productId, version) {
+    const url = productImageUrl(productId, version);
+    if (!imageCache.has(url)) {
+      const promise = Api.blob(url).then((b) => URL.createObjectURL(b));
+      promise.catch(() => imageCache.delete(url));
+      imageCache.set(url, promise);
+    }
+    return imageCache.get(url);
+  }
+
+  /**
+   * HTML ô ảnh nhỏ (thumbnail) của một sản phẩm, bấm vào để xem ảnh lớn. Sản phẩm không có ảnh -> chuỗi rỗng.
+   * Sau khi gắn HTML vào trang phải gọi Ui.hydrateProductImages(vùngChứa) để ảnh được tải.
+   *
+   * @param p    sản phẩm từ GET /api/products (cần id, name, imageVersion)
+   * @param size 'sm' (bảng sản phẩm) | 'md' (thẻ bán hàng)
+   */
+  function productThumbHtml(p, size = 'md') {
+    if (!p || p.imageVersion === null || p.imageVersion === undefined) return '';
+    return `<button type="button" class="product-thumb product-thumb-${size}" data-zoom-product="${esc(p.id)}"
+                    data-zoom-version="${esc(p.imageVersion)}" data-zoom-title="${esc(p.name)}"
+                    title="Bấm để xem ảnh lớn" aria-label="Xem ảnh ${esc(p.name)}">
+              <img alt="" data-product-image="${esc(p.id)}" data-image-version="${esc(p.imageVersion)}">
+            </button>`;
+  }
+
+  /** Gắn ảnh thật vào một thẻ <img data-product-image>. */
+  async function fillProductImage(img) {
+    img.dataset.imageState = 'loading';
+    try {
+      img.src = await loadProductImage(img.dataset.productImage, img.dataset.imageVersion);
+      img.dataset.imageState = 'done';
+    } catch (err) {
+      img.dataset.imageState = 'error';
+      img.closest('.product-thumb')?.classList.add('is-broken');   // "?." = chỉ gọi tiếp nếu tìm thấy
+    }
+  }
+
+  /**
+   * Tải ảnh cho mọi <img data-product-image> trong vùng chứa – CHỈ khi ảnh sắp cuộn tới màn hình (IntersectionObserver),
+   * để danh sách 200 sản phẩm không tải 200 ảnh cùng lúc.
+   *
+   * Ví dụ: elProductRows.innerHTML = ...; Ui.hydrateProductImages(elProductRows);
+   */
+  function hydrateProductImages(root) {
+    if (!root) return;
+    imageObservers.get(root)?.disconnect();   // danh sách vừa vẽ lại: bỏ theo dõi các ảnh cũ
+    const imgs = root.querySelectorAll('img[data-product-image]:not([data-image-state])');
+    if (imgs.length === 0) return;
+    if (!('IntersectionObserver' in window)) {
+      imgs.forEach(fillProductImage);
+      return;
+    }
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        observer.unobserve(entry.target);
+        fillProductImage(entry.target);
+      });
+    }, { rootMargin: '300px' });   // tải sớm khi ảnh còn cách màn hình 300px
+    imgs.forEach((img) => {
+      img.dataset.imageState = 'waiting';
+      observer.observe(img);
+    });
+    imageObservers.set(root, observer);
+  }
+
+  /** Hộp xem ảnh lớn (tạo 1 lần, dùng chung). */
+  function openImageViewer(productId, version, title) {
+    let modalEl = document.getElementById('app-image-viewer');
+    if (!modalEl) {
+      modalEl = document.createElement('div');
+      modalEl.id = 'app-image-viewer';
+      modalEl.className = 'modal fade';
+      modalEl.tabIndex = -1;
+      modalEl.innerHTML = `
+        <div class="modal-dialog modal-dialog-centered modal-lg modal-fullscreen-sm-down">
+          <div class="modal-content">
+            <div class="modal-header py-2">
+              <h5 class="modal-title fw-bold" id="app-image-viewer-title"></h5>
+              <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+            </div>
+            <div class="modal-body p-2 text-center image-viewer-body">
+              <div class="text-muted py-5" id="app-image-viewer-status">Đang tải ảnh…</div>
+              <img id="app-image-viewer-img" alt="" class="image-viewer-img d-none">
+            </div>
+          </div>
+        </div>`;
+      document.body.appendChild(modalEl);
+    }
+    const imgEl = document.getElementById('app-image-viewer-img');
+    const statusEl = document.getElementById('app-image-viewer-status');
+    document.getElementById('app-image-viewer-title').textContent = title || 'Ảnh sản phẩm';
+    imgEl.alt = title || 'Ảnh sản phẩm';
+    imgEl.classList.add('d-none');
+    statusEl.textContent = 'Đang tải ảnh…';
+    statusEl.classList.remove('d-none');
+    bootstrap.Modal.getOrCreateInstance(modalEl).show();
+    loadProductImage(productId, version)
+      .then((src) => {
+        imgEl.src = src;
+        imgEl.classList.remove('d-none');
+        statusEl.classList.add('d-none');
+      })
+      .catch((err) => {
+        statusEl.textContent = err.status === 404 ? 'Sản phẩm này chưa có ảnh.' : errorMessage(err);
+      });
+  }
+
+  // Bấm vào ô ảnh nhỏ ở BẤT KỲ trang nào -> mở ảnh lớn. Pha capture + stopPropagation: cú bấm KHÔNG lọt xuống
+  // thẻ/dòng chứa ô ảnh (nếu không, bấm xem ảnh ở trang Bán hàng sẽ thêm luôn món vào giỏ).
+  document.addEventListener('click', (e) => {
+    const btn = e.target instanceof Element ? e.target.closest('[data-zoom-product]') : null;
+    if (!btn) return;
+    e.preventDefault();
+    e.stopPropagation();
+    openImageViewer(btn.dataset.zoomProduct, btn.dataset.zoomVersion, btn.dataset.zoomTitle);
+  }, true);
+
+  /**
+   * (21/12/2026 – D25) Mở trang in hoá đơn của một đơn hàng trong thẻ (tab) mới.
+   * Ví dụ: Ui.openInvoice(125) -> mở /invoice.html?id=125
+   */
+  function openInvoice(orderId) {
+    const w = window.open(`/invoice.html?id=${encodeURIComponent(orderId)}`, '_blank');
+    if (!w) toast('Trình duyệt đang chặn mở thẻ mới. Hãy cho phép cửa sổ bật lên (pop-up) cho trang này rồi bấm lại.', 'warning', 7000);
+  }
 
   // ===== LỖI JS KHÔNG ĐƯỢC BẮT (ví dụ quên try/catch khi gọi API) =====
   // Trước đây: nút bấm "không phản hồi", người dùng không biết chuyện gì. Giờ: hiện thông báo lỗi.
@@ -473,6 +815,14 @@ const Ui = (() => {
     parseQty,
     checkMoney,
     checkQty,
+    formatMoneyInput,   // (21/12/2026) 80000 -> "80.000"
+    setMoneyValue,      // (21/12/2026) đặt giá trị ô tiền đã chấm hàng nghìn
+    moneyToWords,       // (21/12/2026) 80000 -> "Tám mươi nghìn đồng"
+    productThumbHtml,   // (21/12/2026 – D24) ảnh sản phẩm
+    hydrateProductImages,
+    loadProductImage,
+    openImageViewer,
+    openInvoice,        // (21/12/2026 – D25) in hoá đơn
     setFieldError,
     toast,
     errorMessage,

@@ -1,0 +1,69 @@
+%% USE CASE – Phân hệ Bán hàng. Sinh từ gen_usecase.py (22/12/2026) – bản phụ: Mermaid không có kiểu use case,
+%% nên tác nhân vẽ bằng hình chữ nhật, use case bằng hình viên thuốc. Bản chính: usecase.drawio.
+%% Nét liền không mũi tên = tác nhân thực hiện use case; «include»: gốc -> phần luôn làm kèm;
+%% «extend»: phần mở rộng -> use case gốc (chỉ xảy ra khi có điều kiện); «tổng quát hoá»: con -> cha.
+flowchart LR
+    NV["Nhân viên"]
+    CHU["Chủ cửa hàng"]
+    subgraph HT["Phân hệ Bán hàng"]
+        subgraph G0["Lập đơn (đơn nháp – chỉ nằm trên màn hình)"]
+            ANH(["Xem ảnh sản phẩm (phóng to)"])
+            LAP(["Lập đơn nháp"])
+            THEM(["Thêm sản phẩm vào đơn"])
+            SUA(["Sửa số lượng / xoá sản phẩm"])
+            TTK(["Nhập thông tin khách, ghi chú"])
+            HUYNHAP(["Huỷ đơn nháp"])
+            XTON(["Xem tồn kho khi thêm"])
+            TINH(["Tính tổng tiền"])
+            GIAM(["Giảm giá / sửa giá bán"])
+        end
+        subgraph G1["Xác nhận đơn (một giao dịch CSDL)"]
+            XN(["Xác nhận đơn (người bán = người đang dùng)"])
+            THIEU(["Cảnh báo không đủ hàng: sửa đơn hoặc vẫn bán"])
+            KT(["Kiểm tra tồn kho"])
+            TT(["Thanh toán: tiền mặt / chuyển khoản, trả đủ / đặt cọc / nợ"])
+            TRU(["Trừ tồn kho"])
+        end
+        subgraph G2["In hoá đơn (trên trình duyệt)"]
+            IN(["In hoá đơn (A4, A5 hoặc giấy cuộn 80 / 58 mm)"])
+            KHO(["Chọn khổ giấy, cỡ chữ (nhớ cho lần sau)"])
+            TAM(["Điền tạm tên, SĐT, địa chỉ khách (không lưu)"])
+        end
+        subgraph G3["Tra cứu đơn và thu nợ"]
+            CT(["Xem chi tiết đơn"])
+            DS(["Xem lịch sử đơn"])
+            THUNO(["Thu nợ / thu tiền còn lại"])
+            LOC(["Lọc theo ngày, người bán, đơn còn nợ, sản phẩm"])
+            GIAMTRA(["Sửa giảm số tiền khách đã trả (khi ghi nhầm)"])
+            HUY(["Huỷ đơn đã hoàn thành"])
+            HOAN(["Hoàn tồn kho"])
+        end
+    end
+    NV --- LAP
+    NV --- XN
+    NV --- CT
+    NV --- DS
+    CHU --- GIAMTRA
+    CHU --- HUY
+    LAP -.->|"«include»"| THEM
+    SUA -.->|"«extend»"| LAP
+    TTK -.->|"«extend»"| LAP
+    HUYNHAP -.->|"«extend»"| LAP
+    ANH -.->|"«extend»"| THEM
+    THEM -.->|"«include»"| XTON
+    THEM -.->|"«include»"| TINH
+    SUA -.->|"«include»"| TINH
+    GIAM -.->|"«extend»"| SUA
+    XN -.->|"«include»"| KT
+    XN -.->|"«include»"| TT
+    XN -.->|"«include»"| TRU
+    THIEU -.->|"«extend»"| XN
+    IN -.->|"«extend»"| XN
+    IN -.->|"«extend»"| CT
+    IN -.->|"«include»"| KHO
+    TAM -.->|"«extend»"| IN
+    THUNO -.->|"«extend»"| CT
+    LOC -.->|"«extend»"| DS
+    GIAMTRA -.->|"«extend»"| THUNO
+    HUY -.->|"«include»"| HOAN
+    CHU -->|"«tổng quát hoá»"| NV

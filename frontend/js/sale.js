@@ -12,6 +12,10 @@
  *   ô tiền khách trả gõ chữ âm thầm thành 0 (= "nợ toàn bộ").
  * - Lỗi sản phẩm đã ngừng kinh doanh (PRODUCT_INACTIVE) khi giỏ mở từ trước: báo tên món, tải lại danh sách.
  * - Xử lý 409 INSUFFICIENT_STOCK: hiện bảng Sản phẩm – Cần – Còn và cho phép "Vẫn bán" (allowNegativeStock: true).
+ * - (21/12/2026 – góp ý của chủ cửa hàng sau buổi demo):
+ *   + Thẻ sản phẩm có ẢNH (nếu chủ đã thêm ảnh) – bấm vào ảnh để xem to cho khách, KHÔNG thêm vào giỏ (D24).
+ *   + Ô tiền (đơn giá, giảm giá, khách trả) tự chấm hàng nghìn; dòng chữ nhỏ bên dưới đọc số tiền bằng chữ (D26).
+ *   + Lưu đơn xong có nút "In hóa đơn" ngay trên dải báo thành công (D25, trang invoice.html).
  */
 (() => {
   const DRAFT_KEY = 'qlbh_sale_draft_v1';
@@ -90,7 +94,7 @@
       if (!raw) return;
       const data = JSON.parse(raw);
       if (Array.isArray(data.cart)) cart = data.cart;
-      elDiscount.value = data.discount ? String(data.discount) : '0';
+      elDiscount.value = data.discount ? Ui.formatMoneyInput(data.discount) : '0';
       elCustomerName.value = data.customerName || '';
       elCustomerPhone.value = data.customerPhone || '';
       elNote.value = data.note || '';
@@ -152,13 +156,16 @@
         <div class="col-12 col-sm-6">
           <div class="search-result-item h-100 d-flex flex-column justify-content-between ${statusCls}"
                role="button" tabindex="0" data-product-id="${p.id}">
-            <div>
-              <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
-                <div class="fw-bold lh-sm">${Ui.esc(p.name)}</div>
-                ${inCart ? `<span class="badge bg-primary rounded-pill flex-shrink-0">×${Api.qty(inCart.quantity)}</span>` : ''}
-              </div>
-              <div class="small text-muted mb-2">
-                ${p.code ? Ui.esc(p.code) + ' · ' : ''}${Ui.esc(p.categoryName)}
+            <div class="d-flex gap-2">
+              ${Ui.productThumbHtml(p, 'md') /* (D24) ảnh nhỏ – sản phẩm không có ảnh thì chuỗi rỗng */}
+              <div class="flex-grow-1 min-w-0">
+                <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+                  <div class="fw-bold lh-sm">${Ui.esc(p.name)}</div>
+                  ${inCart ? `<span class="badge bg-primary rounded-pill flex-shrink-0">×${Api.qty(inCart.quantity)}</span>` : ''}
+                </div>
+                <div class="small text-muted mb-2">
+                  ${p.code ? Ui.esc(p.code) + ' · ' : ''}${Ui.esc(p.categoryName)}
+                </div>
               </div>
             </div>
             <div class="pt-2 border-top">
@@ -174,6 +181,8 @@
           </div>
         </div>`;
     }).join('');
+    // (D24) Tải ảnh cho các thẻ vừa vẽ (chỉ ảnh sắp cuộn tới màn hình mới được tải).
+    Ui.hydrateProductImages(elSearchResults);
   }
 
   /** Thêm sản phẩm vào giỏ; nếu đã có trong giỏ thì cộng thêm 1. */
@@ -253,8 +262,9 @@
                   Đơn giá (đ)
                   ${priceChanged ? `<span class="text-decoration-line-through ms-1">${Api.money(item.listPrice)}</span>` : ''}
                 </label>
-                <input type="text" inputmode="numeric" class="form-control text-end fw-semibold"
-                       data-action="price" data-index="${idx}" value="${Number.isFinite(item.unitPrice) ? item.unitPrice : ''}">
+                <input type="text" inputmode="numeric" data-money class="form-control text-end fw-semibold"
+                       data-action="price" data-index="${idx}" value="${Number.isFinite(item.unitPrice) ? Ui.formatMoneyInput(item.unitPrice) : ''}">
+                <div class="form-text text-end money-words small" data-price-words="${idx}">${Number.isFinite(item.unitPrice) ? Ui.moneyToWords(item.unitPrice) : ''}</div>
               </div>
             </div>
 
@@ -272,7 +282,7 @@
   /** Cập nhật số liệu tổng kết nhanh. */
   function updateSummaryDisplay() {
     const { subtotal, discount, total } = calcTotals();
-    elDiscountPreview.textContent = Api.money(discount);
+    elDiscountPreview.textContent = Ui.moneyToWords(discount);   // (21/12/2026) số tiền bằng chữ
     elSubtotal.textContent = Api.money(subtotal);
     elSummaryDiscount.textContent = discount > 0 ? '− ' + Api.money(discount) : '0 đ';
     elTotal.textContent = Api.money(total);
@@ -320,7 +330,7 @@
     elPayMeta.textContent = `${cart.length} món · Người bán: ${sellerLabel}${cust ? ' · Khách: ' + cust : ''}`;
 
     document.getElementById('pay-method-cash').checked = true;
-    elPayPaid.value = String(total);
+    Ui.setMoneyValue(elPayPaid, total);   // "1.500.000" – ô tự chấm hàng nghìn
     elPayPaid.classList.remove('is-invalid');
     elPayPaidError.textContent = '';
 
@@ -334,7 +344,7 @@
     const raw = elPayPaid.value.trim();
     const paid = raw === '' ? total : Ui.parseMoney(raw, 0);
 
-    elPayPaidPreview.textContent = raw === '' ? `Để trống = Trả đủ (${Api.money(total)})` : Api.money(paid);
+    elPayPaidPreview.textContent = raw === '' ? `Để trống = Trả đủ (${Api.money(total)})` : Ui.moneyToWords(paid);
     elPayPaid.classList.remove('is-invalid');
     elPayPaidError.textContent = '';
 
@@ -418,6 +428,11 @@
           <div>
             <div class="fw-bold fs-5"><i class="bi bi-check-circle-fill me-2"></i>Đã lưu đơn ${Ui.esc(order.code)}</div>
             <div>Người bán: <strong>${Ui.esc(order.sellerName)}</strong> · Tổng: <strong>${Api.money(order.totalAmount)}</strong>${debtText}</div>
+            <!-- (21/12/2026 – D25) In hoá đơn ngay sau khi lưu: mở invoice.html trong thẻ mới -->
+            <button type="button" class="btn btn-light border fw-bold mt-2" data-print-order="${order.id}">
+              <i class="bi bi-printer-fill"></i>
+              <span>In hóa đơn</span>
+            </button>
           </div>
           <button type="button" class="btn-close" aria-label="Đóng"
                   onclick="document.getElementById('order-success-banner').classList.add('d-none')"></button>
@@ -506,6 +521,8 @@
   });
   elSearchResults.addEventListener('keydown', (e) => {
     if (e.key !== 'Enter' && e.key !== ' ') return;
+    // Đang đứng ở nút xem ảnh: để nút tự mở ảnh (ui.js), không thêm món vào giỏ.
+    if (e.target.closest('[data-zoom-product]')) return;
     const card = e.target.closest('[data-product-id]');
     if (card) {
       e.preventDefault();
@@ -549,6 +566,9 @@
       const r = Ui.checkMoney(input.value, 'Đơn giá');
       Ui.setFieldError(input, r.error);
       item.unitPrice = r.error ? NaN : r.value;
+      // (21/12/2026) Dòng chữ nhỏ dưới ô đơn giá: số tiền bằng chữ.
+      const wordsEl = elCartItems.querySelector(`[data-price-words="${idx}"]`);
+      if (wordsEl) wordsEl.textContent = r.error ? '' : Ui.moneyToWords(r.value);
     }
 
     const lineEl = elCartItems.querySelector(`[data-line-total="${idx}"]`);
@@ -578,8 +598,13 @@
 
   elPayPaid.addEventListener('input', updatePaymentStatusPreview);
   document.getElementById('btn-pay-full').addEventListener('click', () => {
-    elPayPaid.value = String(calcTotals().total);
+    Ui.setMoneyValue(elPayPaid, calcTotals().total);
     updatePaymentStatusPreview();
+  });
+  // (21/12/2026 – D25) Nút "In hóa đơn" trên dải báo lưu đơn thành công.
+  elSuccessBanner.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-print-order]');
+    if (btn) Ui.openInvoice(Number(btn.dataset.printOrder));
   });
   document.getElementById('btn-pay-zero').addEventListener('click', () => {
     elPayPaid.value = '0';

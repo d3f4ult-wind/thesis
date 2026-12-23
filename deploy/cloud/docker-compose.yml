@@ -112,6 +112,9 @@ services:
       APP_SHOP_ADDRESS: ${APP_SHOP_ADDRESS:-}
       APP_SHOP_TAX_CODE: ${APP_SHOP_TAX_CODE:-}
       APP_SHOP_LOCATION: ${APP_SHOP_LOCATION:-}
+      # (21/12/2026) In ở đầu hoá đơn bán hàng: số điện thoại + dòng giới thiệu ngành hàng
+      APP_SHOP_PHONE: ${APP_SHOP_PHONE:-}
+      APP_SHOP_DESCRIPTION: ${APP_SHOP_DESCRIPTION:-}
       # KHÔNG đặt SPRING_PROFILES_ACTIVE=demo: profile demo nạp tài khoản mẫu có MẬT KHẨU CÔNG KHAI trong REFACTOR.md
       # (0900000000/admin123...). Triển khai thật dùng CSDL trống, không nạp dữ liệu giả (AGENTS.md luật 2 của bản gốc).
     # Tham số dòng lệnh nối vào sau ENTRYPOINT của Dockerfile (Spring Boot hiểu dạng --ten.thuoc.tinh=gia_tri,

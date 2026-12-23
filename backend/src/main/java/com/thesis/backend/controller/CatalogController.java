@@ -7,13 +7,21 @@ import com.thesis.backend.dto.catalog.request.SupplierRequest;
 import com.thesis.backend.dto.catalog.response.CategoryResponse;
 import com.thesis.backend.dto.catalog.response.ProductResponse;
 import com.thesis.backend.dto.catalog.response.SupplierResponse;
+import com.thesis.backend.entity.catalog.ProductImage;
 import com.thesis.backend.service.catalog.CatalogService;
+import com.thesis.backend.service.catalog.ProductImageService;
 import jakarta.validation.Valid;
+import java.io.IOException;
+import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 /**
  * CONTROLLER DANH MỤC – nhóm hàng, nhà phân phối, sản phẩm.
@@ -31,6 +39,8 @@ import org.springframework.web.bind.annotation.*;
 public class CatalogController extends BaseController {
 
     private final CatalogService _catalogService;
+    // (21/12/2026 – D24) ảnh sản phẩm: lưu / đọc / xoá ảnh và gắn "phiên bản ảnh" vào sản phẩm trả về.
+    private final ProductImageService _productImageService;
 
     // ===== /api/categories – nhóm hàng =====
 
@@ -117,12 +127,13 @@ public class CatalogController extends BaseController {
     public List<ProductResponse> products(@RequestParam(required = false) String q,
                                           @RequestParam(required = false) Long categoryId,
                                           @RequestParam(defaultValue = "false") boolean includeInactive) {
-        return _catalogService.searchProducts(q, categoryId, includeInactive);
+        // (D24) Gắn "phiên bản ảnh" để giao diện biết sản phẩm nào có ảnh – thêm 1 câu SQL nhẹ cho cả danh sách.
+        return _productImageService.attachVersions(_catalogService.searchProducts(q, categoryId, includeInactive));
     }
 
     @GetMapping("/products/{id}")
     public ProductResponse product(@PathVariable Long id) {
-        return _catalogService.getProduct(id);
+        return _productImageService.attachVersion(_catalogService.getProduct(id));
     }
 
     @PostMapping("/products")
@@ -147,5 +158,55 @@ public class CatalogController extends BaseController {
     @PostMapping("/products/{id}/restore")
     public ProductResponse restoreProduct(@PathVariable Long id) {
         return _catalogService.restoreProduct(id);
+    }
+
+    // ===== /api/products/{id}/image – ảnh sản phẩm (21/12/2026 – góp ý của chủ cửa hàng, D24) =====
+
+    /**
+     * GET /api/products/{id}/image – trả về ảnh của sản phẩm (CHỦ và NHÂN VIÊN xem được).
+     *
+     * Ví dụ: GET /api/products/12/image?v=1797865525459 -> 200, Content-Type: image/jpeg, phần thân là các byte của ảnh.
+     *        Sản phẩm chưa có ảnh -> 404 NOT_FOUND.
+     *
+     * Tham số "?v=..." (phiên bản ảnh) chỉ để đường dẫn ĐỔI mỗi khi ảnh đổi; server không đọc nó. Nhờ vậy cho phép
+     * trình duyệt lưu tạm ảnh tới 1 năm (Cache-Control) mà vẫn không bao giờ hiện ảnh cũ.
+     *
+     * ResponseEntity<byte[]>: phản hồi HTTP tự dựng – tự đặt mã trạng thái, các header, phần thân là mảng byte.
+     */
+    @GetMapping("/products/{id}/image")
+    public ResponseEntity<byte[]> productImage(@PathVariable Long id) {
+        ProductImage image = _productImageService.getImage(id);
+        return ResponseEntity.ok()
+                // Loại nội dung lấy từ CSDL (đã kiểm tra bằng chữ ký file lúc lưu) – chỉ có thể là JPG / PNG / WEBP.
+                .contentType(MediaType.parseMediaType(image.getContentType()))
+                // "private": chỉ trình duyệt của người dùng được lưu tạm, máy chủ trung gian (proxy) không được lưu.
+                .cacheControl(CacheControl.maxAge(Duration.ofDays(365)).cachePrivate())
+                .body(image.getData());
+    }
+
+    /**
+     * POST /api/products/{id}/image – thêm hoặc thay ảnh sản phẩm (chỉ CHỦ: SecurityConfig đã có POST /api/products/** -> OWNER).
+     *
+     * Gửi dạng multipart/form-data, trường tên "file" (giao diện js/products.js thu nhỏ ảnh trước khi gửi).
+     * Ví dụ: curl -H "Authorization: Bearer <token>" -F "file=@voi-sen.jpg" http://localhost:8080/api/products/12/image
+     *   -> 200 + sản phẩm có imageVersion mới. File không phải ảnh -> 400 IMAGE_INVALID; > 1 MB -> 413 IMAGE_TOO_LARGE.
+     *
+     * @param id   mã sản phẩm
+     * @param file @RequestParam("file") MultipartFile: file người dùng gửi lên (Spring tự tách ra khỏi phần thân multipart)
+     * @return sản phẩm sau khi lưu ảnh
+     * @throws IOException hiếm gặp – lỗi đọc file tạm trên máy chủ (GlobalExceptionHandler ghi vào nhật ký lỗi)
+     */
+    @PostMapping(value = "/products/{id}/image", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ProductResponse uploadProductImage(@PathVariable Long id, @RequestParam("file") MultipartFile file)
+            throws IOException {
+        _productImageService.saveImage(id, file.getBytes());
+        return _productImageService.attachVersion(_catalogService.getProduct(id));
+    }
+
+    /** DELETE /api/products/{id}/image – xoá ảnh sản phẩm (chỉ CHỦ). Sản phẩm không có ảnh vẫn trả 204. */
+    @DeleteMapping("/products/{id}/image")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteProductImage(@PathVariable Long id) {
+        _productImageService.deleteImage(id);
     }
 }

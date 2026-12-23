@@ -1,0 +1,41 @@
+@startuml
+' MÔ HÌNH TRIỂN KHAI – CÁCH 2: MÁY CHỦ CLOUD (Chương 4, mục 4.5 – Hình "trien_khai_cloud.png").
+' Theo deploy/HUONG_DAN_CLOUD.md + deploy/cloud/docker-compose.yml (22/12/2026). Bản Mermaid: deploy-02-cloud.mmd
+skinparam defaultFontName "DejaVu Sans"
+skinparam shadowing false
+skinparam ArrowColor black
+skinparam node {
+  BorderColor black
+  BackgroundColor white
+}
+skinparam artifact {
+  BorderColor black
+  BackgroundColor white
+}
+skinparam database {
+  BorderColor black
+  BackgroundColor white
+}
+top to bottom direction
+
+node "PC tại quầy\n(trình duyệt)" as PC
+node "Điện thoại\n(trình duyệt hoặc app PWA)" as MB
+
+node "Máy ảo Ubuntu – Oracle Cloud Always Free (Singapore)\nDocker Compose" as VM {
+  node "caddy:2\nHTTPS tự động (Let's Encrypt)\ncổng 80 / 443" as CADDY
+  node "qlbh-app (JRE 25)\ncổng 8080 không mở ra ngoài" as APPN {
+    artifact "qlbh.jar\nSpring Boot" as APP
+  }
+  database "mysql:8.4\nkhông mở cổng 3306" as DB
+  artifact "sao-luu.sh\n(cron 2 giờ sáng, mã hoá age)" as BU
+}
+
+database "Bản sao lưu trên PC quán\n(tai-sao-luu-ve-pc.ps1, SFTP chỉ đọc)" as BK
+
+PC --> CADDY : HTTPS <tên>.duckdns.org
+MB --> CADDY : HTTPS
+CADDY --> APP : mạng nội bộ web
+APP --> DB : mạng nội bộ backend
+BU ..> DB : mysqldump --hex-blob
+BK ..> BU : tải bản mới nhất mỗi ngày
+@enduml

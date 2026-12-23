@@ -198,5 +198,56 @@ Mỗi quyết định: bối cảnh → quyết định → lý do. Dùng làm t
   - **Trùng tên/mã** báo rõ đang trùng với mục nào (`CATEGORY_NAME_TAKEN`, `SUPPLIER_NAME_TAKEN`, `PRODUCT_CODE_TAKEN`).
 - **Lý do:** NPP ngừng hợp tác là chuyện thường (hàng tồn vẫn phải bán hết); nhóm hàng thì không nên có sản phẩm "mồ côi".
 
+## D24 — Ảnh sản phẩm: bảng MỚI `product_image` trong MySQL — chốt 21/12/2026
+- **Bối cảnh:** sau buổi demo, chủ cửa hàng muốn thêm ảnh sản phẩm để cho khách xem kiểu dáng trước khi vào kho lấy hàng; ảnh **không bắt buộc**.
+  SV lo sửa CSDL đang chạy thật là rủi ro.
+- **Đã cân nhắc:** (a) thêm cột vào bảng `product` – phải `ALTER` bảng đang dùng, mọi câu đọc sản phẩm kéo theo ảnh; (b) lưu file trên ổ đĩa + đường dẫn
+  trong CSDL – thêm 1 thư mục phải sao lưu riêng, quyền file, volume Docker; (c) dịch vụ lưu trữ riêng (MinIO/S3) – thêm 1 phần mềm phải chạy và bảo vệ;
+  (d) **bảng mới** chỉ chứa ảnh. Chủ đề tài chọn (d) ("Bảng mới trong MySQL").
+- **Quyết định:**
+  - Migration **V0005 chỉ TẠO bảng mới** `product_image(product_id PK+FK, content_type, size_bytes, data MEDIUMBLOB, updated_at)`; không sửa V0001–V0004,
+    không đổi bảng `product`. Mỗi sản phẩm tối đa **1 ảnh** (khoá chính = `product_id`).
+  - Chỉ nhận **JPG, PNG, WEBP**, nhận dạng bằng **chữ ký đầu file** (không tin tên file / Content-Type trình duyệt gửi); **không nhận SVG** (có thể chứa
+    JavaScript). Tối đa **1 MB**; trình duyệt thu nhỏ trước khi gửi (cạnh dài ≤ 1280 px, JPEG). CSDL chặn thêm lần nữa bằng `CHECK`.
+  - API: `GET|POST|DELETE /api/products/{id}/image`. Danh sách / chi tiết sản phẩm có thêm `imageVersion` (thời điểm cập nhật ảnh, null = chưa có),
+    lấy bằng 1 câu truy vấn nhẹ **không đọc dữ liệu ảnh**. Đường dẫn ảnh kèm `?v=imageVersion` nên trình duyệt được giữ ảnh tạm 1 năm
+    (`Cache-Control: private`) mà không bao giờ hiện ảnh cũ.
+  - Quyền: thêm / đổi / xoá ảnh = **CHỦ** (luật sẵn có `POST/DELETE /api/products/**` → OWNER, không sửa `SecurityConfig`); xem ảnh = CHỦ + NHÂN VIÊN.
+    Không có đường dẫn ảnh công khai (ảnh tải bằng `fetch` kèm token rồi tạo đường dẫn tạm `blob:`).
+- **Đổi lại:** CSDL và bản sao lưu lớn thêm khoảng 0,2–0,4 MB mỗi ảnh (500 ảnh ≈ 100–200 MB); script sao lưu thêm `--hex-blob`.
+- **Lý do:** rủi ro thấp nhất với CSDL đang chạy thật; ảnh nằm cùng dữ liệu nên sao lưu / khôi phục một chỗ; đủ cho quy mô vài trăm sản phẩm.
+
+## D25 — In hoá đơn bán hàng từ trình duyệt; thông tin cửa hàng lấy từ cấu hình — chốt 21/12/2026
+- **Bối cảnh:** chủ cửa hàng muốn tạo đơn xong có nút in hoá đơn ngay; chưa rõ máy in (giấy A4 hay máy in hoá đơn nhỏ). Hoá đơn giấy cửa hàng đang
+  dùng có 2 khổ (A4 và khổ nhỏ hơn), nội dung giống nhau: tên cửa hàng, dòng ngành hàng, ĐC, ĐT; "HÓA ĐƠN BÁN HÀNG"; Tên khách hàng, Địa chỉ; bảng
+  STT | Tên hàng | Số lượng | Đơn giá | Thành tiền; Tổng cộng; Bằng chữ; Ngày … tháng … năm; chữ ký Khách hàng / Chủ cửa hàng.
+- **Quyết định:**
+  - Trang **`invoice.html`** dựng hoá đơn theo đúng bố cục trên bằng HTML/CSS và in bằng hộp thoại in của trình duyệt (`window.print()`): không thư viện
+    PDF, không cài phần mềm in riêng. Mở từ nút "In hóa đơn" ở dải báo lưu đơn (trang Bán hàng) và ở chi tiết đơn (trang Đơn hàng, đơn chưa huỷ).
+  - Khổ giấy: **A4, A5 dọc / ngang, giấy cuộn 80 mm / 58 mm**, hoặc tự nhập rộng × cao (mm); cỡ chữ 80–130 %; lựa chọn nhớ trên máy. Khổ tờ tự kẻ thêm
+    dòng trống cho đủ trang (giống mẫu giấy); hơi tràn thì tự giảm cỡ chữ tối đa 25 %; đơn dài in nhiều trang, dòng tiêu đề bảng lặp lại.
+    `@page { margin: 0 }` (lề nằm trong tờ) nên trình duyệt không in thêm đầu / chân trang.
+  - Phần đầu hoá đơn: biến môi trường `APP_SHOP_NAME`, `APP_SHOP_DESCRIPTION` (nhiều dòng ngăn bằng `|`), `APP_SHOP_ADDRESS`, `APP_SHOP_PHONE`, đọc qua
+    `GET /api/shop` (CHỦ + NV). **Không** thêm bảng cài đặt vào CSDL (như D20). Để trống → in dòng chấm để ghi tay.
+  - Địa chỉ khách: đơn hàng **không** có cột địa chỉ. Chủ đề tài chọn "dòng chấm + gõ tạm khi in": gõ ở thanh công cụ của trang in, chỉ để in,
+    **không lưu** (tên / SĐT khách lấy sẵn từ đơn và cũng sửa tạm được khi in).
+  - Đơn đã huỷ vẫn in được nhưng có chữ "ĐÃ HUỶ" mờ giữa tờ; tiền bằng chữ dùng hàm `Ui.moneyToWords` (D26).
+- **Giới hạn:** đây là **hoá đơn bán hàng nội bộ** giống mẫu giấy quán đang dùng, **không** phải hoá đơn điện tử theo quy định thuế; nếu quán thuộc diện
+  phải dùng hoá đơn điện tử thì vẫn lập riêng. Phần mềm không tự tạo file PDF (PV-23 vẫn giữ: báo cáo chỉ xuất Excel); người dùng muốn PDF thì chọn
+  "Lưu thành PDF" trong hộp thoại in của trình duyệt.
+
+## D26 — Che giá nhập trên màn hình; ô tiền tự chấm hàng nghìn + dòng "bằng chữ" — chốt 21/12/2026
+- **Bối cảnh (góp ý của chủ cửa hàng):** (1) ở trang Sản phẩm, giá nhập phải được ẩn, có nút để hiện, vì khách đứng cạnh có thể nhìn thấy; giá bán vẫn hiện.
+  (2) ô nhập tiền: gõ 80000 thì ngay trong ô phải thành 80.000, và dòng chữ nhỏ bên dưới ghi số tiền **bằng chữ** thay cho "80.000 đ".
+- **Quyết định:**
+  - Bảng sản phẩm: cột Giá nhập hiện `••••••`; nút "Hiện" ở tiêu đề cột mở cả cột, **tự che lại sau 30 giây** và khi chuyển sang thẻ / ứng dụng khác.
+    Form sửa sản phẩm: ô giá nhập và dòng chữ của nó bị làm nhoè; bấm vào ô (để sửa) hoặc bấm "Hiện" thì rõ. Thêm sản phẩm mới thì không che.
+    Đây là **che trên màn hình** chống nhìn trộm, **không** đổi phân quyền (NV vẫn không thấy cột này như trước – D15).
+  - Ô tiền: thẻ `<input>` có thuộc tính `data-money` được `ui.js` định dạng ngay khi gõ, giữ đúng vị trí con trỏ; Backspace ngay sau dấu chấm xoá luôn
+    chữ số trước nó. Áp dụng: giá bán, giá nhập (form sản phẩm, phiếu nhập), đơn giá trong giỏ, giảm giá, khách trả, thu nợ.
+  - Đọc số thành chữ theo cách đọc tiền thông dụng: "linh" (105 = một trăm linh năm), "mốt / tư / lăm", nhóm sau đọc đủ "không trăm"
+    (1.050.000 = một triệu không trăm năm mươi nghìn), bỏ nhóm toàn số 0, tỷ trở lên đọc phần tỷ trước; kết thúc bằng "đồng".
+  - Backend **không đổi**: vẫn kiểm tra số như cũ (`checkMoney` ở giao diện chấp nhận "80.000"; JSON gửi đi vẫn là số).
+
 ## Ghi chú: giải thích tên đề tài "vật liệu xây dựng"
 > Cửa hàng kinh doanh nhóm vật liệu và thiết bị hoàn thiện công trình: gạch ốp lát, thiết bị vệ sinh, vật tư điện nước, cùng thiết bị gia dụng đi kèm khi khách làm nhà — thực tế thường gọi chung là cửa hàng vật liệu xây dựng – điện nước. Hệ thống quản lý theo nhóm hàng tùy chỉnh, không gắn cứng loại hàng, nên áp dụng cho toàn bộ mặt hàng của cửa hàng.

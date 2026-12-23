@@ -97,9 +97,10 @@
             <div class="row g-2 mb-2">
               <div class="col-12 col-sm-6">
                 <label class="form-label small fw-bold mb-1" for="sale-discount">Giảm giá tổng đơn (đ)</label>
-                <input type="text" inputmode="numeric" class="form-control text-end fw-semibold" id="sale-discount"
+                <!-- (21/12/2026) data-money: ô tự chấm hàng nghìn khi gõ (js/ui.js); dòng dưới đọc số tiền thành chữ -->
+                <input type="text" inputmode="numeric" data-money class="form-control text-end fw-semibold" id="sale-discount"
                        name="discountAmount" value="0" placeholder="0">
-                <div class="form-text text-end" id="sale-discount-preview">0 đ</div>
+                <div class="form-text text-end money-words" id="sale-discount-preview">Không đồng</div>
               </div>
               <div class="col-12 col-sm-6">
                 <label class="form-label small fw-bold mb-1" for="sale-customer-name">Tên khách hàng (nếu có)</label>
@@ -214,9 +215,9 @@
               <button type="button" class="btn btn-outline-success btn-sm" id="btn-pay-full">Trả đủ</button>
             </div>
           </div>
-          <input type="text" inputmode="numeric" class="form-control form-control-lg text-end fw-bold"
+          <input type="text" inputmode="numeric" data-money class="form-control form-control-lg text-end fw-bold"
                  id="pay-paid-amount" name="paidAmount" placeholder="Để trống = trả đủ">
-          <div class="form-text text-end fw-semibold" id="pay-paid-preview"></div>
+          <div class="form-text text-end fw-semibold money-words" id="pay-paid-preview"></div>
           <div class="invalid-feedback" id="pay-paid-error"></div>
         </div>
 

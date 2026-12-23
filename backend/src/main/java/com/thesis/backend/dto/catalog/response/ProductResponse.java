@@ -21,7 +21,11 @@ public record ProductResponse(
         BigDecimal stockQty, BigDecimal lowStockThreshold, StockStatus stockStatus,
         // active: sản phẩm còn kinh doanh; categoryActive / supplierActive: nhóm / NPP còn dùng
         // (supplierActive = null khi sản phẩm không gắn NPP). Giao diện dùng để hiện "(đã ẩn)".
-        boolean active, boolean categoryActive, Boolean supplierActive) {
+        boolean active, boolean categoryActive, Boolean supplierActive,
+        // (21/12/2026 – D24) "Phiên bản ảnh": null = sản phẩm chưa có ảnh; có giá trị = số mili-giây lúc lưu ảnh,
+        // giao diện gắn vào đường dẫn ảnh (/api/products/{id}/image?v=...) để trình duyệt biết khi ảnh đổi.
+        // Chỉ GET /api/products và GET /api/products/{id} điền giá trị này (ProductImageService.attachVersions).
+        Long imageVersion) {
 
     /**
      * Đổi entity -> DTO.
@@ -37,6 +41,21 @@ public record ProductResponse(
                 p.getUnit(), p.getSalePrice(), p.getCostPrice(),
                 p.getStockQty(), p.getLowStockThreshold(), p.stockStatus(),
                 p.isActive(), p.getCategory().isActive(),
-                p.getSupplier() == null ? null : p.getSupplier().isActive());
+                p.getSupplier() == null ? null : p.getSupplier().isActive(),
+                null);   // imageVersion: điền sau bằng ProductImageService.attachVersions (không đọc bảng ảnh ở đây)
+    }
+
+    /**
+     * Tạo bản sao của sản phẩm này với "phiên bản ảnh" mới.
+     * Record (bản ghi) của Java không sửa được giá trị sau khi tạo, nên muốn "đổi" một trường thì tạo bản sao.
+     *
+     * Ví dụ: p.withImageVersion(1797865525459L) -> giống hệt p, chỉ khác imageVersion.
+     *
+     * @param version phiên bản ảnh, null = không có ảnh
+     */
+    public ProductResponse withImageVersion(Long version) {
+        return new ProductResponse(id, code, name, categoryId, categoryName, supplierId, supplierName,
+                unit, salePrice, costPrice, stockQty, lowStockThreshold, stockStatus,
+                active, categoryActive, supplierActive, version);
     }
 }

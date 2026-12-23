@@ -1,0 +1,36 @@
+%% ACTIVITY – QUY TRÌNH BÁN HÀNG KHI CÓ HỆ THỐNG (Chương 2, mục 2.2.3 – Hình "activity_ban_hang.png").
+%% Cập nhật 22/12/2026: thêm bước cho khách xem ảnh mẫu và in hoá đơn (góp ý của chủ cửa hàng sau buổi demo – GY-1, GY-2).
+flowchart TD
+    S((Bắt đầu)) --> K1
+    subgraph KH[Khách hàng]
+        K1[Khách đến cửa hàng, nêu nhu cầu]
+        K2{Khách đồng ý mua?}
+        K3[Thanh toán: trả đủ / đặt cọc / mua chịu]
+        K4[Nhận hàng và hoá đơn]
+        D2{Khách cần hoá đơn?}
+    end
+    subgraph NB[Người bán]
+        N1[Tư vấn, tìm sản phẩm trên hệ thống]
+        N2["Cho khách xem ảnh mẫu<br/>(nếu sản phẩm có ảnh)"]
+        N3[Thêm sản phẩm vào đơn nháp<br/>sửa số lượng, giá, giảm giá]
+        N4[Báo khách hết hàng<br/>gợi ý sản phẩm khác]
+        N5[Lấy hàng giao khách]
+        N6[Huỷ đơn nháp]
+        N7[Xác nhận đơn, nhập số tiền khách trả]
+        N8[Bấm In hoá đơn, chọn khổ giấy]
+        D1{Còn đủ hàng?}
+    end
+    subgraph HT[Hệ thống]
+        H1[Hiển thị tồn kho, trạng thái<br/>còn / sắp hết / hết, ảnh thu nhỏ]
+        H2[Tự tính tổng tiền]
+        H3[Lưu đơn + trừ kho trong 1 giao dịch]
+        H4[Ghi trạng thái thanh toán<br/>đơn còn nợ chờ thu sau]
+        H5["Dựng hoá đơn theo khổ giấy<br/>(A4, A5, giấy cuộn), mở hộp thoại in"]
+    end
+    K1 --> N1 --> H1 --> D1{Còn đủ hàng?}
+    D1 -- Không --> N4 --> K2
+    D1 -- Có --> N2 --> N3 --> H2 --> K2
+    K2 -- Không --> N6 --> E1((Kết thúc))
+    K2 -- Có --> N5 --> N7 --> H3 --> H4 --> K3 --> D2{Khách cần hoá đơn?}
+    D2 -- Có --> N8 --> H5 --> K4 --> E2((Kết thúc))
+    D2 -- Không --> E2

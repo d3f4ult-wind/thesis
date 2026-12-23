@@ -9,6 +9,8 @@
  *   Khi chọn sản phẩm mà khoảng ngày chỉ có 1 ngày, tự mở rộng "Từ ngày" về 3 tháng trước (tra lịch sử thường cần dài).
  * - Xem chi tiết đơn (GET /api/orders/{id}) & thu tiền nợ (PATCH /api/orders/{id}/payment gửi TỔNG đã trả).
  * - Nút "Huỷ đơn" CHỈ hiện với vai trò OWNER; hỏi xác nhận 2 lần ghi rõ hàng sẽ được trả lại kho.
+ * - (21/12/2026 – góp ý của chủ cửa hàng) Nút "In hóa đơn" trong chi tiết đơn (đơn chưa huỷ) -> invoice.html (D25);
+ *   ô "Số tiền khách trả thêm" tự chấm hàng nghìn, có dòng số tiền bằng chữ (D26).
  */
 (() => {
   let isOwner = false;
@@ -215,8 +217,9 @@
               <label class="form-label fw-semibold mb-0" for="collect-extra-amount">Số tiền khách trả thêm (đ)</label>
               <button type="button" class="btn btn-outline-success btn-sm" id="btn-collect-all">Trả hết nợ</button>
             </div>
-            <input type="text" inputmode="numeric" class="form-control form-control-lg text-end fw-bold"
-                   id="collect-extra-amount" value="${remaining}" placeholder="Nhập số tiền trả thêm">
+            <input type="text" inputmode="numeric" data-money class="form-control form-control-lg text-end fw-bold"
+                   id="collect-extra-amount" value="${Ui.formatMoneyInput(remaining)}" placeholder="Nhập số tiền trả thêm">
+            <div class="form-text text-end money-words" id="collect-words"></div>
             <div class="form-text text-end fw-semibold" id="collect-preview"></div>
           </div>
           <div class="mb-3">
@@ -288,20 +291,25 @@
     // D15: chỉ OWNER thấy nút Huỷ đơn (mục 7 #3)
     elDetailFooter.innerHTML = `
       ${isOwner ? '<button type="button" class="btn btn-outline-danger" id="btn-cancel-order"><i class="bi bi-x-octagon"></i><span>Huỷ đơn</span></button>' : ''}
-      <div class="d-flex gap-2 ms-auto">
+      <div class="d-flex gap-2 ms-auto flex-wrap justify-content-end">
+        <button type="button" class="btn btn-outline-primary" id="btn-print-invoice"><i class="bi bi-printer"></i><span>In hóa đơn</span></button>
         ${remaining > 0 ? '<button type="button" class="btn btn-success fw-bold" id="btn-open-collect"><i class="bi bi-cash-coin"></i><span>Thu tiền</span></button>' : ''}
         <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Đóng</button>
       </div>`;
 
     document.getElementById('btn-cancel-order')?.addEventListener('click', handleCancelOrder);
+    // (D25) In hoá đơn của đơn đang xem (mở invoice.html trong thẻ mới).
+    document.getElementById('btn-print-invoice').addEventListener('click', () => Ui.openInvoice(o.id));
 
     if (remaining > 0) {
       const box = document.getElementById('collect-debt-box');
       const inputExtra = document.getElementById('collect-extra-amount');
       const previewEl = document.getElementById('collect-preview');
+      const wordsEl = document.getElementById('collect-words');
 
       const updateCollectPreview = () => {
         const extra = Ui.parseMoney(inputExtra.value, 0);
+        wordsEl.textContent = inputExtra.value.trim() === '' ? '' : Ui.moneyToWords(extra);   // số tiền bằng chữ
         const newTotalPaid = Number(o.paidAmount) + extra;
         const afterDebt = Number(o.totalAmount) - newTotalPaid;
         if (extra <= 0) {
@@ -324,7 +332,7 @@
       });
       document.getElementById('btn-cancel-collect').addEventListener('click', () => box.classList.add('d-none'));
       document.getElementById('btn-collect-all').addEventListener('click', () => {
-        inputExtra.value = String(remaining);
+        Ui.setMoneyValue(inputExtra, remaining);
         updateCollectPreview();
       });
       inputExtra.addEventListener('input', updateCollectPreview);

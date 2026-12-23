@@ -1,0 +1,50 @@
+@startuml
+' MÔ HÌNH TRIỂN KHAI – CÁCH 1: MÁY TÍNH TẠI QUÁN (Chương 4, mục 4.5 – Hình "trien_khai_tai_quan.png").
+' Theo deploy/HUONG_DAN_WINDOWS.md + deploy/HUONG_DAN_APP_VA_TU_XA.md (22/12/2026). Bản Mermaid: deploy-01-tai-quan.mmd
+skinparam defaultFontName "DejaVu Sans"
+skinparam shadowing false
+skinparam ArrowColor black
+skinparam node {
+  BorderColor black
+  BackgroundColor white
+}
+skinparam artifact {
+  BorderColor black
+  BackgroundColor white
+}
+skinparam database {
+  BorderColor black
+  BackgroundColor white
+}
+skinparam cloud {
+  BorderColor black
+  BackgroundColor white
+}
+top to bottom direction
+
+node "Điện thoại\n(trình duyệt hoặc app PWA)" as MB
+
+cloud "Cloudflare" as CF {
+  node "Cloudflare Access\n(chỉ email được phép, mã OTP)" as ACC
+}
+
+node "PC Windows tại quầy (bật 24/7, có bộ lưu điện)" as PC {
+  node "Trình duyệt\nhttp://localhost:8080" as BR
+  node "Dịch vụ Windows QLBH\n(WinSW + JRE 25)" as SVC {
+    artifact "qlbh.jar\nSpring Boot – chỉ nghe 127.0.0.1:8080" as APP
+  }
+  database "MySQL 8.4\n(tài khoản ít quyền)" as DB
+  node "cloudflared\n(Cloudflare Tunnel)" as TUN
+  artifact "sao-luu.ps1\n(Task Scheduler 21:30)" as BK
+}
+
+database "Bản sao lưu ngoài máy\n(USB / thư mục Drive, mã hoá age)" as OFF
+
+BR --> APP : HTTP
+APP --> DB : JDBC
+MB --> ACC : HTTPS\nbanhang.<tên-miền>
+ACC --> TUN : đường hầm mã hoá\n(cloudflared tự kết nối ra,\nkhông mở cổng router)
+TUN --> APP : HTTP nội bộ
+BK ..> DB : mysqldump --hex-blob
+BK ..> OFF : chép bản zip đã mã hoá
+@enduml

@@ -30,7 +30,7 @@ biến môi trường `MYSQL_*`, `JWT_SECRET`, `COOKIE_SECURE`, `APP_ADMIN_PHONE
 ## 0. Chuẩn bị trên máy dev
 ```powershell
 cd E:\thesis\backend
-.\mvnw.cmd package          # chạy 39 ca test (cần MySQL của máy dev như mọi lần) + đóng gói; cần BUILD SUCCESS
+.\mvnw.cmd package          # chạy 44 ca test (cần MySQL của máy dev như mọi lần) + đóng gói; cần BUILD SUCCESS
 dir target\*.jar            # -> backend-0.0.1-SNAPSHOT.jar (jar "béo": chứa sẵn Tomcat, Spring, thư viện – KHÔNG chứa giao diện)
 ```
 Chép sang USB để mang ra máy quán:
@@ -98,7 +98,8 @@ Trong `qlbh-service.xml` (và `chay-thu.bat`) cần điền:
   ($b | ForEach-Object { $_.ToString('x2') }) -join ''
   ```
 - `APP_ADMIN_PHONE` = số điện thoại dùng để đăng nhập ADMIN (**9–11 chữ số**); `APP_ADMIN_PASSWORD` = mật khẩu lần đầu (12–40 ký tự).
-- `APP_SHOP_*` nếu muốn in tên/địa chỉ/mã số thuế hộ kinh doanh lên sổ S1a-HKD.
+- `APP_SHOP_*` nếu muốn in tên/địa chỉ/mã số thuế hộ kinh doanh lên sổ S1a-HKD; `APP_SHOP_PHONE`, `APP_SHOP_DESCRIPTION`
+  (thêm 21/12/2026) cùng tên + địa chỉ được in ở đầu **hoá đơn bán hàng** (để trống thì hoá đơn in dòng chấm để ghi tay).
 
 Các giá trị đã đặt sẵn, **không sửa**: `PORT=8080`, `APP_ENV=production`, `MYSQL_HOST=localhost:3306`, `COOKIE_SECURE=true`,
 `FRONTEND_DIR=frontend` (tính từ thư mục làm việc `C:\QLBH`), và trong `<arguments>`: `--server.address=127.0.0.1` (chỉ máy này vào được),

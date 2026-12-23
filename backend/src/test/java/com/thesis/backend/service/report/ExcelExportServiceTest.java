@@ -66,7 +66,8 @@ class ExcelExportServiceTest {
                         new RevenueRow(LocalDate.of(2026, 11, 18), "18/11/2026", 1, new BigDecimal("250000"))),
                 4, new BigDecimal("1750000")));
 
-        byte[] file = service(new AppProperties.Shop("Cửa hàng ABC", "Số 1 phố X", "0101234567", "Số 1 phố X"))
+        byte[] file = service(new AppProperties.Shop("Cửa hàng ABC", "Số 1 phố X", "0101234567", "Số 1 phố X",
+                "0900000001", "Vật liệu xây dựng"))
                 .exportRevenueS1a(FROM, TO, TODAY);
         String all = String.join("\n", readAll(file));
 

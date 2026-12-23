@@ -1,0 +1,88 @@
+%% THIẾT KẾ CHI TIẾT GÓI – bán hàng, kho, danh mục (Chương 4, mục 4.1.3 – Hình "class_goi_ban_hang_kho.png").
+%% Cập nhật 22/12/2026 theo bản refactor: tên gói là gói Java thật (com.thesis.backend.<gói>), thêm phần ảnh sản phẩm.
+%% *-- hợp thành (dòng không tồn tại nếu không có chứng từ) · --> liên kết · ..> phụ thuộc (gọi tới) · --|> kế thừa
+classDiagram
+    direction TB
+    namespace controller {
+        class OrderController
+        class InventoryController
+        class CatalogController
+    }
+    namespace service.order {
+        class OrderService
+    }
+    namespace service.inventory {
+        class InventoryService
+        class StockLedger
+    }
+    namespace service.catalog {
+        class CatalogService
+        class ProductImageService
+    }
+    namespace repository.order {
+        class SalesOrderRepository
+    }
+    namespace repository.catalog {
+        class ProductRepository
+        class ProductImageRepository
+    }
+    namespace entity.order {
+        class SalesOrder
+        class SalesOrderItem
+        class PaymentStatus
+        class OrderStatus
+    }
+    namespace entity.inventory {
+        class StockReceipt
+        class StockReceiptItem
+        class StockMovement
+        class MovementType
+    }
+    namespace entity.catalog {
+        class Product
+        class Category
+        class Supplier
+        class ProductImage
+    }
+    namespace shared.exception {
+        class ApiException
+        class InsufficientStockException
+    }
+    class JpaRepository~T,ID~
+    <<interface>> JpaRepository
+    <<interface>> SalesOrderRepository
+    <<interface>> ProductRepository
+    <<interface>> ProductImageRepository
+    <<enumeration>> PaymentStatus
+    <<enumeration>> OrderStatus
+    <<enumeration>> MovementType
+
+    OrderController ..> OrderService : gọi
+    OrderService ..> CatalogService : khoá sản phẩm
+    OrderService ..> StockLedger : ghi sổ kho
+    OrderService --> SalesOrderRepository
+    SalesOrderRepository --|> JpaRepository
+    ProductRepository --|> JpaRepository
+    ProductImageRepository --|> JpaRepository
+    SalesOrder *-- "1..*" SalesOrderItem : gồm
+    SalesOrderItem --> Product : tham chiếu
+    SalesOrder --> PaymentStatus
+    SalesOrder --> OrderStatus
+    InsufficientStockException --|> ApiException
+    InventoryController ..> InventoryService
+    InventoryService ..> CatalogService
+    InventoryService ..> StockLedger
+    StockReceipt *-- "1..*" StockReceiptItem : gồm
+    StockReceipt --> "0..1" Supplier : từ NPP
+    StockReceiptItem --> Product
+    StockLedger ..> StockMovement : tạo
+    StockMovement --> Product
+    StockMovement --> MovementType
+    CatalogController ..> CatalogService
+    CatalogController ..> ProductImageService : ảnh
+    CatalogService --> ProductRepository
+    CatalogService ..> StockLedger : tồn đầu kỳ
+    ProductImageService --> ProductImageRepository
+    ProductImage "0..1" --> "1" Product : cùng khoá product_id
+    Product --> "1" Category
+    Product --> "0..1" Supplier

@@ -1,0 +1,111 @@
+@startuml
+' THIẾT KẾ CHI TIẾT GÓI – bán hàng, kho, danh mục (Chương 4, mục 4.1.3 – Hình "class_goi_ban_hang_kho.png").
+' Cập nhật 22/12/2026 theo bản refactor E:\thesis. Cùng nội dung với class-01-ban-hang-kho.mmd (bản Mermaid).
+' Tên gói là gói Java thật dưới com.thesis.backend; "service.order" = gói service, gói con order.
+skinparam defaultFontName "DejaVu Sans"
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam packageStyle folder
+skinparam class {
+  BackgroundColor white
+  BorderColor black
+  ArrowColor black
+}
+skinparam package {
+  BorderColor #555555
+}
+hide empty members
+hide circle
+
+package controller {
+  class OrderController
+  class InventoryController
+  class CatalogController
+}
+
+package service {
+  package order as s_order {
+    class OrderService
+  }
+  package inventory as s_inv {
+    class InventoryService
+    class StockLedger
+  }
+  package catalog as s_cat {
+    class CatalogService
+    class ProductImageService
+  }
+}
+
+package repository {
+  package order as r_order {
+    interface SalesOrderRepository
+  }
+  package catalog as r_cat {
+    interface ProductRepository
+    interface ProductImageRepository
+  }
+}
+
+interface "JpaRepository<T, ID>" as JpaRepository
+
+package entity {
+  package order as e_order {
+    class SalesOrder
+    class SalesOrderItem
+    enum PaymentStatus
+    enum OrderStatus
+  }
+  package inventory as e_inv {
+    class StockReceipt
+    class StockReceiptItem
+    class StockMovement
+    enum MovementType
+  }
+  package catalog as e_cat {
+    class Product
+    class Category
+    class Supplier
+    class ProductImage
+  }
+}
+
+package shared.exception {
+  class ApiException
+  class InsufficientStockException
+}
+
+OrderController ..> OrderService : gọi
+InventoryController ..> InventoryService
+CatalogController ..> CatalogService
+CatalogController ..> ProductImageService : ảnh
+
+OrderService ..> CatalogService : khoá sản phẩm
+OrderService ..> StockLedger : ghi sổ kho
+InventoryService ..> CatalogService
+InventoryService ..> StockLedger
+CatalogService ..> StockLedger : tồn đầu kỳ
+
+OrderService --> SalesOrderRepository
+CatalogService --> ProductRepository
+ProductImageService --> ProductImageRepository
+SalesOrderRepository --|> JpaRepository
+ProductRepository --|> JpaRepository
+ProductImageRepository --|> JpaRepository
+
+SalesOrder *-- "1..*" SalesOrderItem : gồm
+SalesOrder --> PaymentStatus
+SalesOrder --> OrderStatus
+SalesOrderItem --> Product : tham chiếu
+StockReceipt *-- "1..*" StockReceiptItem : gồm
+StockReceipt --> "0..1" Supplier : từ NPP
+StockReceiptItem --> Product
+StockLedger ..> StockMovement : tạo
+StockMovement --> Product
+StockMovement --> MovementType
+ProductImage "0..1" --> "1" Product : cùng khoá product_id
+Product --> "1" Category
+Product --> "0..1" Supplier
+
+InsufficientStockException --|> ApiException
+@enduml

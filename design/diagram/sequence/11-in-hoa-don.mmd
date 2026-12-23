@@ -1,0 +1,31 @@
+%% SEQUENCE – IN HOÁ ĐƠN BÁN HÀNG (góp ý GY-2 của chủ cửa hàng, design/decisions.md D25). Thêm 22/12/2026.
+%% In ngay trên trình duyệt (window.print), không cần cài phần mềm in. Đây là hoá đơn bán hàng nội bộ,
+%% KHÔNG phải hoá đơn điện tử theo quy định thuế.
+sequenceDiagram
+    autonumber
+    actor U as Nhân viên / Chủ
+    participant FE as Màn hình bán hàng<br/>hoặc chi tiết đơn
+    participant P as Trang in hoá đơn<br/>(invoice.html, invoice.js)
+    participant OC as OrderController
+    participant SC as ShopController
+    participant DB as CSDL MySQL
+
+    U->>FE: Bấm "In hoá đơn" (ngay sau khi lưu đơn<br/>hoặc trong chi tiết đơn)
+    FE->>P: Mở tab mới /invoice.html?id={id đơn}
+    par Lấy dữ liệu đơn
+        P->>OC: GET /api/orders/{id}
+        OC->>DB: đọc đơn và các dòng đơn
+        OC-->>P: Đơn hàng (tên hàng, đơn giá chụp lúc bán)
+    and Lấy thông tin cửa hàng
+        P->>SC: GET /api/shop
+        SC-->>P: Tên, dòng ngành hàng, địa chỉ, số điện thoại<br/>(từ biến môi trường APP_SHOP_*)
+    end
+    P->>P: Đọc khổ giấy, cỡ chữ đã chọn lần trước (localStorage)
+    P->>P: Dựng hoá đơn: A4 / A5 kẻ thêm dòng trống cho kín trang như mẫu giấy,<br/>hơi tràn thì tự giảm cỡ chữ, giấy cuộn 80 / 58 mm thì dài theo nội dung
+    P-->>U: Xem trước hoá đơn
+    opt Khách cần ghi tên, địa chỉ
+        U->>P: Gõ tạm tên, số điện thoại, địa chỉ (không lưu vào CSDL)
+    end
+    U->>P: Bấm "In"
+    P->>P: window.print() với @page theo khổ giấy đã chọn
+    P-->>U: Hộp thoại in của trình duyệt<br/>(chọn máy in, hoặc Lưu thành PDF)

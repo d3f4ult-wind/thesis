@@ -1,0 +1,63 @@
+%% USE CASE – Hệ thống quản lý bán hàng và tồn kho. Sinh từ gen_usecase.py (22/12/2026) – bản phụ: Mermaid không có kiểu use case,
+%% nên tác nhân vẽ bằng hình chữ nhật, use case bằng hình viên thuốc. Bản chính: usecase.drawio.
+%% Nét liền không mũi tên = tác nhân thực hiện use case; «include»: gốc -> phần luôn làm kèm;
+%% «extend»: phần mở rộng -> use case gốc (chỉ xảy ra khi có điều kiện); «tổng quát hoá»: con -> cha.
+flowchart LR
+    ND["Người dùng"]
+    NV["Nhân viên"]
+    AD["Quản trị viên"]
+    CHU["Chủ cửa hàng"]
+    subgraph HT["Hệ thống quản lý bán hàng và tồn kho"]
+        subgraph G0["Tài khoản và đăng nhập"]
+            TK1(["Đăng nhập / Đăng xuất"])
+            TK2(["Đổi mật khẩu của mình"])
+            TK3(["Đổi PIN của mình"])
+            TK4(["Đổi người nhanh bằng PIN"])
+            TK5(["Quản lý tài khoản"])
+            TK6(["Xem nhật ký lỗi hệ thống"])
+        end
+        subgraph G1["Sản phẩm và danh mục"]
+            SP1(["Xem, tìm kiếm sản phẩm (kèm ảnh)"])
+            SP2(["Quản lý sản phẩm, nhóm hàng, nhà phân phối"])
+            SP3(["Quản lý ảnh sản phẩm"])
+        end
+        subgraph G2["Kho hàng"]
+            K1(["Tạo phiếu nhập"])
+            K2(["Xem tồn kho, sổ kho, cảnh báo sắp hết"])
+            K4(["Kiểm kê, điều chỉnh tồn"])
+        end
+        subgraph G3["Bán hàng"]
+            B1(["Lập và xác nhận đơn (kèm thanh toán)"])
+            B2(["Tra cứu đơn, thu nợ"])
+            B3(["In hoá đơn"])
+            B4(["Huỷ đơn đã hoàn thành"])
+        end
+        subgraph G4["Báo cáo"]
+            R1(["Xem doanh thu, lợi nhuận gộp"])
+            R2(["Xem hàng bán chạy / bán chậm"])
+            R3(["Xuất sổ doanh thu Excel (mẫu S1a-HKD)"])
+        end
+    end
+    ND --- TK1
+    ND --- TK2
+    NV --- TK3
+    NV --- TK4
+    NV --- SP1
+    NV --- K1
+    NV --- K2
+    NV --- B1
+    NV --- B2
+    AD --- TK5
+    AD --- TK6
+    CHU --- SP2
+    CHU --- SP3
+    CHU --- K4
+    CHU --- B4
+    CHU --- R1
+    CHU --- R2
+    B3 -.->|"«extend»"| B1
+    B3 -.->|"«extend»"| B2
+    R3 -.->|"«extend»"| R1
+    NV -->|"«tổng quát hoá»"| ND
+    AD -->|"«tổng quát hoá»"| ND
+    CHU -->|"«tổng quát hoá»"| NV

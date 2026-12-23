@@ -13,6 +13,14 @@
  * - Công tắc "Hiện cả mục đã ẩn": hiện sản phẩm ngừng kinh doanh, nhóm / NPP đã ẩn kèm nút "Khôi phục".
  * - Giá / số lượng kiểm tra chặt (Ui.checkMoney / Ui.checkQty): gõ chữ -> báo lỗi đúng ô, không âm thầm thành 0.
  * - Ẩn nhóm còn sản phẩm: backend chặn (CATEGORY_IN_USE) và báo rõ số sản phẩm; ẩn NPP: báo số sản phẩm vẫn giữ NPP.
+ *
+ * (21/12/2026 – góp ý của chủ cửa hàng sau buổi demo):
+ * - GIÁ NHẬP bị che (••••••) ở bảng sản phẩm, bấm "Hiện" mới thấy và tự che lại sau 30 giây; trong form sửa, ô giá nhập
+ *   bị làm nhoè cho đến khi bấm vào ô hoặc bấm "Hiện" (D26). Giá bán vẫn hiện bình thường.
+ * - ẢNH SẢN PHẨM (không bắt buộc, D24): chọn / chụp ảnh -> trình duyệt thu nhỏ (cạnh dài tối đa 1280px, JPEG, < 1 MB)
+ *   -> bấm "Lưu sản phẩm" thì lưu sản phẩm trước rồi mới gửi ảnh (POST /api/products/{id}/image) hoặc xoá ảnh
+ *   (DELETE .../image). Ảnh lỗi KHÔNG làm mất thông tin sản phẩm vừa lưu – chỉ báo để chủ thử lại.
+ * - Ô giá tự chấm hàng nghìn; dòng chữ nhỏ dưới ô đọc số tiền bằng chữ (D26).
  */
 (() => {
   let isOwner = false;
@@ -48,6 +56,17 @@
   const elProdCurrentWrap = document.getElementById('prod-current-stock-wrap');
   const elProdCurrentText = document.getElementById('prod-current-stock-text');
   const elBtnDeleteProduct = document.getElementById('btn-delete-product');
+  // (21/12/2026) Che giá nhập + ảnh sản phẩm
+  const elProductTable = document.getElementById('product-table');
+  const elBtnToggleCost = document.getElementById('btn-toggle-cost');
+  const elBtnPeekCost = document.getElementById('btn-peek-cost');
+  const elImagePreview = document.getElementById('prod-image-preview');
+  const elImageEmpty = document.getElementById('prod-image-empty');
+  const elImageFile = document.getElementById('prod-image-file');
+  const elImageHint = document.getElementById('prod-image-hint');
+  const elBtnPickImageText = document.getElementById('btn-pick-image-text');
+  const elBtnRemoveImage = document.getElementById('btn-remove-image');
+  const elBtnUndoImage = document.getElementById('btn-undo-image');
 
   const categoryModal = new bootstrap.Modal(document.getElementById('categoryModal'));
   const elCategoryList = document.getElementById('category-list');
@@ -379,16 +398,24 @@
     elProductRows.innerHTML = products.map((p) => `
       <tr class="${isOwner ? 'clickable-row' : ''} ${p.active === false ? 'is-hidden-item' : ''}" ${isOwner ? `data-prod-edit="${p.id}"` : ''}>
         <td>
-          <div class="fw-bold">${Ui.esc(p.name)}${p.active === false ? hiddenBadge('Ngừng kinh doanh') : ''}</div>
-          <div class="small text-muted">
-            ${p.code ? Ui.esc(p.code) : 'Chưa có mã'}${supplierText(p)}
+          <div class="d-flex align-items-center gap-2">
+            ${Ui.productThumbHtml(p, 'sm') /* (D24) ảnh nhỏ, bấm để xem to – không mở form sửa */}
+            <div class="min-w-0">
+              <div class="fw-bold">${Ui.esc(p.name)}${p.active === false ? hiddenBadge('Ngừng kinh doanh') : ''}</div>
+              <div class="small text-muted">
+                ${p.code ? Ui.esc(p.code) : 'Chưa có mã'}${supplierText(p)}
+              </div>
+              ${restoreButton(p)}
+            </div>
           </div>
-          ${restoreButton(p)}
         </td>
         <td>${Ui.esc(p.categoryName)}${p.categoryActive === false ? ' <span class="small text-muted">(nhóm đã ẩn)</span>' : ''}</td>
         <td>${Ui.esc(p.unit)}</td>
         <td class="money fw-bold text-primary">${Api.money(p.salePrice)}</td>
-        <td class="money text-muted owner-only-col">${Api.money(p.costPrice)}</td>
+        <td class="money text-muted owner-only-col cost-cell">
+          <span class="cost-mask" title="Giá nhập đang được che">••••••</span>
+          <span class="cost-value">${Api.money(p.costPrice)}</span>
+        </td>
         <td class="money fw-bold">${Api.qty(p.stockQty)}</td>
         <td>${Ui.stockBadge(p.stockStatus)}</td>
       </tr>`).join('');
@@ -398,10 +425,13 @@
       return `
         <div class="mobile-card ${cardCls} ${isOwner ? 'clickable-row' : ''} ${p.active === false ? 'is-hidden-item' : ''}" ${isOwner ? `data-prod-edit="${p.id}"` : ''}>
           <div class="d-flex justify-content-between align-items-start gap-2">
-            <div class="min-w-0">
-              <div class="fw-bold">${Ui.esc(p.name)}${p.active === false ? hiddenBadge('Ngừng kinh doanh') : ''}</div>
-              ${restoreButton(p)}
-              <div class="small text-muted">${Ui.esc(p.categoryName)} · ĐVT: ${Ui.esc(p.unit)}</div>
+            <div class="d-flex gap-2 min-w-0">
+              ${Ui.productThumbHtml(p, 'md')}
+              <div class="min-w-0">
+                <div class="fw-bold">${Ui.esc(p.name)}${p.active === false ? hiddenBadge('Ngừng kinh doanh') : ''}</div>
+                ${restoreButton(p)}
+                <div class="small text-muted">${Ui.esc(p.categoryName)} · ĐVT: ${Ui.esc(p.unit)}</div>
+              </div>
             </div>
             <div class="text-end flex-shrink-0">
               <div class="fw-bold text-primary money">${Api.money(p.salePrice)}</div>
@@ -414,6 +444,186 @@
           </div>
         </div>`;
     }).join('');
+    // (D24) Tải ảnh nhỏ cho bảng (máy tính) và thẻ (điện thoại) – vùng đang bị ẩn thì ảnh chưa tải.
+    Ui.hydrateProductImages(elProductRows);
+    Ui.hydrateProductImages(elProductCards);
+  }
+
+  // ==================== (21/12/2026 – D26) CHE GIÁ NHẬP ====================
+  // Chủ cửa hàng: "giá nhập phải được ẩn đi (có nút hiện lên) vì đề phòng khách hàng tò mò nhìn lén".
+  // Che bằng giao diện (khách đứng cạnh không đọc được); NHÂN VIÊN thì không bao giờ thấy cột này (CSS role-staff).
+  const COST_AUTO_HIDE_MS = 30000;   // hiện xong 30 giây thì tự che lại
+  let costHideTimer = null;
+
+  /** Hiện (true) / che (false) cả cột Giá nhập trong bảng sản phẩm. */
+  function setCostRevealed(revealed) {
+    clearTimeout(costHideTimer);
+    elProductTable.classList.toggle('cost-revealed', revealed);
+    elBtnToggleCost.setAttribute('aria-pressed', String(revealed));
+    elBtnToggleCost.innerHTML = revealed
+      ? '<i class="bi bi-eye-slash"></i><span>Che</span>'
+      : '<i class="bi bi-eye"></i><span>Hiện</span>';
+    if (revealed) costHideTimer = setTimeout(() => setCostRevealed(false), COST_AUTO_HIDE_MS);
+  }
+
+  /**
+   * Trạng thái ô Giá nhập trong form sửa:
+   * 'hidden' = đang nhoè | 'shown' = đã bấm nút Hiện | 'focus' = tạm hiện vì đang gõ trong ô (rời ô thì nhoè lại).
+   */
+  let costPeek = 'hidden';
+
+  function applyCostPeek() {
+    const masked = costPeek === 'hidden';
+    elProdCostPrice.classList.toggle('peek-masked', masked);
+    elProdCostPreview.classList.toggle('peek-masked', masked);
+    elBtnPeekCost.setAttribute('aria-pressed', String(!masked));
+    elBtnPeekCost.innerHTML = masked
+      ? '<i class="bi bi-eye"></i><span>Hiện</span>'
+      : '<i class="bi bi-eye-slash"></i><span>Che</span>';
+  }
+
+  // ==================== (21/12/2026 – D24) ẢNH SẢN PHẨM TRONG FORM ====================
+  const IMAGE_MAX_BYTES = 1024 * 1024;              // khớp backend: ProductImageService.MAX_BYTES (1 MB)
+  const IMAGE_SOURCE_MAX_BYTES = 25 * 1024 * 1024;  // ảnh gốc trên 25 MB: từ chối luôn (máy yếu xử lý rất lâu)
+  // Các mức thử khi thu nhỏ: [cạnh dài nhất (px), chất lượng JPEG 0–1]. Ảnh điện thoại thường đạt ngay mức đầu (~200–400 KB).
+  const IMAGE_STEPS = [[1280, 0.82], [1280, 0.7], [960, 0.7], [720, 0.62]];
+
+  /**
+   * Ảnh trong form:
+   * - current: ảnh đang có trên máy chủ { id, version } hoặc null
+   * - pendingBlob / pendingUrl: ảnh MỚI đã thu nhỏ, chờ bấm Lưu (pendingUrl là đường dẫn tạm "blob:" để xem trước)
+   * - remove: true = chủ đã bấm "Bỏ ảnh" -> xoá ảnh trên máy chủ khi bấm Lưu
+   */
+  let imageForm = { current: null, pendingBlob: null, pendingUrl: null, remove: false };
+
+  /** Vẽ một ảnh (đã giải mã) lên canvas với cạnh dài tối đa maxSide rồi xuất JPEG. Trả về Promise<Blob>. */
+  function drawToJpeg(img, maxSide, quality) {
+    const scale = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight));
+    const w = Math.max(1, Math.round(img.naturalWidth * scale));
+    const h = Math.max(1, Math.round(img.naturalHeight * scale));
+    const canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#ffffff';     // nền trắng: ảnh PNG trong suốt đổi sang JPEG không bị nền đen
+    ctx.fillRect(0, 0, w, h);
+    ctx.drawImage(img, 0, 0, w, h);
+    return new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', quality));
+  }
+
+  /**
+   * Thu nhỏ ảnh người dùng chọn xuống dưới 1 MB (JPEG). Ảnh chụp điện thoại 4–8 MB thường còn khoảng 200–400 KB.
+   * Trình duyệt hiện nay tự xoay ảnh theo hướng chụp (thông tin EXIF) khi giải mã, nên ảnh không bị nằm ngang.
+   *
+   * @param file  đối tượng File từ <input type="file">
+   * @returns Promise<Blob> ảnh JPEG đã thu nhỏ
+   * @throws Error với câu tiếng Việt: không phải ảnh / ảnh gốc quá lớn / không đọc được (ví dụ HEIC trên Windows)
+   */
+  function compressImage(file) {
+    return new Promise((resolve, reject) => {
+      if (!file.type.startsWith('image/')) {
+        reject(new Error('File này không phải ảnh. Hãy chọn ảnh JPG hoặc PNG.'));
+        return;
+      }
+      if (file.size > IMAGE_SOURCE_MAX_BYTES) {
+        reject(new Error('Ảnh gốc quá lớn (trên 25 MB). Hãy chọn ảnh khác.'));
+        return;
+      }
+      const srcUrl = URL.createObjectURL(file);
+      const img = new Image();   // thẻ <img> tạo bằng JS, không gắn vào trang – chỉ để trình duyệt giải mã ảnh
+      img.onload = async () => {
+        URL.revokeObjectURL(srcUrl);   // giải phóng đường dẫn tạm của ảnh gốc
+        try {
+          for (const [side, quality] of IMAGE_STEPS) {
+            const blob = await drawToJpeg(img, side, quality);
+            if (blob && blob.size <= IMAGE_MAX_BYTES) {
+              resolve(blob);
+              return;
+            }
+          }
+          reject(new Error('Không thu nhỏ được ảnh xuống dưới 1 MB. Hãy chọn ảnh khác.'));
+        } catch (err) {
+          reject(err);
+        }
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(srcUrl);
+        reject(new Error('Không đọc được ảnh này (có thể là định dạng HEIC của iPhone). Hãy chọn ảnh JPG hoặc PNG.'));
+      };
+      img.src = srcUrl;
+    });
+  }
+
+  /** Vẽ lại khung ảnh + các nút theo trạng thái imageForm. */
+  function renderImageForm() {
+    const { current, pendingUrl, remove } = imageForm;
+    const showImage = Boolean(pendingUrl) || (Boolean(current) && !remove);
+    elImagePreview.classList.toggle('d-none', !showImage);
+    elImageEmpty.classList.toggle('d-none', showImage);
+    elBtnRemoveImage.classList.toggle('d-none', !showImage);
+    elBtnUndoImage.classList.toggle('d-none', !(remove && current && !pendingUrl));
+    elBtnPickImageText.textContent = showImage ? 'Đổi ảnh' : 'Chọn / chụp ảnh';
+
+    if (pendingUrl) {
+      elImagePreview.src = pendingUrl;
+      elImageHint.innerHTML = 'Ảnh <strong>mới</strong> – sẽ được lưu khi bấm <strong>Lưu sản phẩm</strong>.';
+    } else if (current && !remove) {
+      elImagePreview.removeAttribute('src');
+      // Ảnh đang có trên máy chủ: tải có kèm token (Ui.loadProductImage có bộ nhớ tạm, mở lại không tải lại).
+      Ui.loadProductImage(current.id, current.version)
+        .then((src) => { if (imageForm.current === current && !imageForm.pendingUrl) elImagePreview.src = src; })
+        .catch(() => { elImageHint.textContent = 'Không tải được ảnh hiện tại. Có thể chọn ảnh khác để thay.'; });
+      elImageHint.innerHTML = 'Bấm <strong>Đổi ảnh</strong> để thay, <strong>Bỏ ảnh</strong> để xoá.';
+    } else if (remove && current) {
+      elImageHint.innerHTML = 'Ảnh cũ sẽ bị <strong>xoá</strong> khi bấm <strong>Lưu sản phẩm</strong>.';
+    } else {
+      elImageHint.innerHTML = 'Ảnh to sẽ được thu nhỏ tự động trước khi gửi (dưới 1 MB). Ảnh được lưu khi bấm <strong>Lưu sản phẩm</strong>.';
+    }
+  }
+
+  /** Bỏ ảnh mới đang chờ (giải phóng đường dẫn tạm "blob:" để không tốn bộ nhớ). */
+  function discardPendingImage() {
+    if (imageForm.pendingUrl) URL.revokeObjectURL(imageForm.pendingUrl);
+    imageForm.pendingBlob = null;
+    imageForm.pendingUrl = null;
+  }
+
+  /** Người dùng vừa chọn file ảnh: kiểm tra + thu nhỏ rồi hiện xem trước. */
+  async function handleImagePicked() {
+    const file = elImageFile.files && elImageFile.files[0];
+    elImageFile.value = '';   // xoá lựa chọn để chọn lại đúng file đó vẫn nhận được sự kiện "change"
+    if (!file) return;
+    elImageHint.textContent = 'Đang thu nhỏ ảnh…';
+    try {
+      const blob = await compressImage(file);
+      discardPendingImage();
+      imageForm.pendingBlob = blob;
+      imageForm.pendingUrl = URL.createObjectURL(blob);
+      imageForm.remove = false;
+      renderImageForm();
+    } catch (err) {
+      renderImageForm();
+      Ui.toast(err.message, 'danger', 6000);
+    }
+  }
+
+  /**
+   * Sau khi lưu sản phẩm xong: gửi ảnh mới hoặc xoá ảnh (nếu có thay đổi).
+   * @returns chuỗi mô tả để ghép vào thông báo, ví dụ " (kèm ảnh)"; không đổi ảnh -> ""
+   */
+  async function saveImageChanges(productId) {
+    if (imageForm.pendingBlob) {
+      // FormData = "phong bì" gửi file: trường "file" khớp @RequestParam("file") ở CatalogController.
+      const fd = new FormData();
+      fd.append('file', imageForm.pendingBlob, 'anh-san-pham.jpg');
+      await Api.upload(`/api/products/${productId}/image`, fd);
+      return ' (kèm ảnh)';
+    }
+    if (imageForm.remove && imageForm.current) {
+      await Api.del(`/api/products/${productId}/image`);
+      return ' (đã xoá ảnh)';
+    }
+    return '';
   }
 
   /** " · Tên NPP" (kèm "(ngừng hợp tác)" nếu NPP đã ẩn). */
@@ -440,9 +650,10 @@
     }
   }
 
+  /** (21/12/2026) Dòng chữ nhỏ dưới ô giá: số tiền BẰNG CHỮ ("Tám mươi nghìn đồng"). */
   function updatePricePreviews() {
-    elProdSalePreview.textContent = Api.money(Ui.parseMoney(elProdSalePrice.value, 0));
-    elProdCostPreview.textContent = Api.money(Ui.parseMoney(elProdCostPrice.value, 0));
+    elProdSalePreview.textContent = Ui.moneyToWords(Ui.parseMoney(elProdSalePrice.value, 0));
+    elProdCostPreview.textContent = Ui.moneyToWords(Ui.parseMoney(elProdCostPrice.value, 0));
   }
 
   function openProductModal(prod = null) {
@@ -461,8 +672,8 @@
     elProdCategory.value = isEdit ? String(prod.categoryId) : (firstActiveCat ? String(firstActiveCat.id) : '');
     elProdSupplier.value = isEdit && prod.supplierId ? String(prod.supplierId) : '';
     elProdUnit.value = isEdit ? prod.unit : '';
-    elProdSalePrice.value = isEdit ? String(prod.salePrice) : '';
-    elProdCostPrice.value = isEdit ? String(prod.costPrice) : '';
+    Ui.setMoneyValue(elProdSalePrice, isEdit ? prod.salePrice : '');   // "1.500.000"
+    Ui.setMoneyValue(elProdCostPrice, isEdit ? prod.costPrice : '');
     elProdThreshold.value = isEdit ? String(prod.lowStockThreshold ?? 0) : '0';
     elProdInitialStock.value = '0';
 
@@ -472,6 +683,19 @@
     if (isEdit) elProdCurrentText.textContent = `${Api.qty(prod.stockQty)} ${prod.unit}`;
 
     updatePricePreviews();
+    // (D26) Sửa sản phẩm: giá nhập nhoè cho đến khi chủ bấm vào ô / bấm "Hiện". Thêm mới: hiện luôn để gõ.
+    costPeek = isEdit ? 'hidden' : 'shown';
+    applyCostPeek();
+    // (D24) Ảnh: bắt đầu từ ảnh đang có của sản phẩm (nếu có), chưa có thay đổi nào.
+    discardPendingImage();
+    imageForm = {
+      current: isEdit && prod.imageVersion !== null && prod.imageVersion !== undefined
+        ? { id: prod.id, version: prod.imageVersion } : null,
+      pendingBlob: null,
+      pendingUrl: null,
+      remove: false,
+    };
+    renderImageForm();
     productModal.show();
     setTimeout(() => elProdName.focus(), 180);
   }
@@ -534,13 +758,16 @@
     const btn = document.getElementById('btn-save-product');
     btn.disabled = true;
     try {
-      if (isEdit) {
-        await Api.put(`/api/products/${id}`, body);
-        Ui.toast(`Đã cập nhật "${name}".`, 'success');
-      } else {
-        await Api.post('/api/products', body);
-        Ui.toast(`Đã thêm sản phẩm "${name}".`, 'success');
+      // Bước 1: lưu thông tin sản phẩm (sản phẩm mới -> nhận về id để gửi ảnh ở bước 2).
+      const saved = isEdit ? await Api.put(`/api/products/${id}`, body) : await Api.post('/api/products', body);
+      // Bước 2 (D24): gửi / xoá ảnh. Lỗi ở đây KHÔNG huỷ bước 1 – thông tin đã lưu, chỉ báo để thử lại ảnh.
+      let imageNote = '';
+      try {
+        imageNote = await saveImageChanges(saved.id);
+      } catch (imgErr) {
+        Ui.toast(`Đã lưu "${name}" nhưng CHƯA lưu được ảnh: ${Ui.errorMessage(imgErr)} Mở lại sản phẩm để thử lại.`, 'warning', 9000);
       }
+      Ui.toast(isEdit ? `Đã cập nhật "${name}"${imageNote}.` : `Đã thêm sản phẩm "${name}"${imageNote}.`, 'success');
       productModal.hide();
       await searchProducts();
     } catch (err) {
@@ -595,6 +822,48 @@
 
   elProdSalePrice.addEventListener('input', updatePricePreviews);
   elProdCostPrice.addEventListener('input', updatePricePreviews);
+
+  // (D26) Che / hiện giá nhập
+  elBtnToggleCost.addEventListener('click', () => setCostRevealed(!elProductTable.classList.contains('cost-revealed')));
+  // Rời trang (chuyển thẻ, tắt màn hình điện thoại) -> che lại ngay.
+  document.addEventListener('visibilitychange', () => { if (document.hidden) setCostRevealed(false); });
+  // "pointerdown" + preventDefault: bấm nút KHÔNG làm ô giá nhập mất focus (nếu không, rời ô sẽ đổi trạng thái trước khi bấm).
+  elBtnPeekCost.addEventListener('pointerdown', (e) => e.preventDefault());
+  elBtnPeekCost.addEventListener('click', () => {
+    costPeek = costPeek === 'hidden' ? 'shown' : 'hidden';
+    applyCostPeek();
+  });
+  elProdCostPrice.addEventListener('focus', () => {
+    if (costPeek === 'hidden') {
+      costPeek = 'focus';   // chủ bấm vào ô để sửa giá nhập -> hiện tạm
+      applyCostPeek();
+    }
+  });
+  elProdCostPrice.addEventListener('blur', () => {
+    if (costPeek === 'focus') {
+      costPeek = 'hidden';
+      applyCostPeek();
+    }
+  });
+
+  // (D24) Ảnh sản phẩm trong form
+  elImageFile.addEventListener('change', handleImagePicked);
+  elBtnRemoveImage.addEventListener('click', () => {
+    discardPendingImage();
+    imageForm.remove = Boolean(imageForm.current);
+    renderImageForm();
+  });
+  elBtnUndoImage.addEventListener('click', () => {
+    imageForm.remove = false;
+    renderImageForm();
+  });
+  // Đóng form: bỏ ảnh mới chưa lưu (giải phóng bộ nhớ) và nhoè lại giá nhập.
+  document.getElementById('productModal').addEventListener('hidden.bs.modal', () => {
+    discardPendingImage();
+    elImagePreview.removeAttribute('src');
+    costPeek = 'hidden';
+    applyCostPeek();
+  });
   elProductForm.addEventListener('submit', saveProduct);
   elBtnDeleteProduct.addEventListener('click', deleteCurrentProduct);
 

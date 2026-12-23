@@ -15,6 +15,10 @@
   **manifest + biểu tượng** (`frontend/assets/`) nên điện thoại "cài" được như app (PWA): có biểu tượng trên màn hình chính, mở toàn màn hình.
 - **Cách 1 mà chủ quán đi giao hàng xa vẫn dùng được** → `HUONG_DAN_APP_VA_TU_XA.md`: Cloudflare Tunnel (không mở cổng router) +
   Cloudflare Access (chỉ email được phép, mã OTP) + HTTPS; ứng dụng chỉ nghe `127.0.0.1` nên không ai trong Wi-Fi gõ cửa trực tiếp được.
+- **(21/12/2026) Sau góp ý của chủ quán:** ảnh sản phẩm lưu **trong MySQL** (bảng `product_image`, migration V0005) nên tự nằm trong
+  bản sao lưu – không có thư mục ảnh riêng phải chép (script sao lưu dùng `--hex-blob`). Hoá đơn in thẳng từ trình duyệt
+  (trang `invoice.html`: A4, A5, giấy cuộn 80/58 mm), không cần cài phần mềm in; phần đầu hoá đơn lấy từ `APP_SHOP_NAME`,
+  `APP_SHOP_DESCRIPTION`, `APP_SHOP_ADDRESS`, `APP_SHOP_PHONE` (để trống thì in dòng chấm).
 
 ## 2. Chọn cách nào?
 
@@ -39,6 +43,28 @@
 - Giao diện hiện tải Bootstrap/Bootstrap Icons/Chart.js từ `cdn.jsdelivr.net` và font từ Google Fonts: mất Internet thì trang có thể vỡ bố cục.
   Muốn chạy offline + an toàn hơn: chép các thư viện vào `frontend/assets/vendor/` (đường dẫn `/assets/**` đã được phép tải tự do)
   rồi sửa thẻ `<link>`/`<script>` – việc sửa code, chưa làm (`design/BAO_MAT.md` mục 4).
+
+### 2.1. Chi phí ước tính (tra cứu ngày 21/12/2026, đồng, chưa gồm VAT)
+
+Giả định: PC chạy phần mềm tại quán bật 24/7, tiêu thụ ~50 W (PC văn phòng, tắt màn hình) × giá điện kinh doanh hạ áp giờ bình thường
+3.089 đ/kWh (từ 1/11/2026) ≈ **111.000 đ/tháng**; mua 1 bộ lưu điện 1000VA (~1,69 triệu đ); quán đã có sẵn máy (nếu phải mua máy
+mới thì cộng thêm giá máy vào các dòng "Tại quán"). Tỷ giá 26.250 đ/USD (Vietcombank bán ra 12/12/2026).
+
+| Phương án | 1 năm | 3 năm |
+|---|---:|---:|
+| Tại quán, chỉ dùng trên máy quán | ~3,02 triệu | ~5,69 triệu |
+| Tại quán + dùng từ xa (Cloudflare Tunnel + Access miễn phí ≤ 50 người), tên miền biz.vn miễn phí 3 năm từ 1/1/2027 cho hộ kinh doanh chưa có tên miền .vn | ~3,02 triệu | ~5,69 triệu |
+| Như trên nhưng dùng tên miền .com (~430.000 đ/năm) | ~3,45 triệu | ~6,98 triệu |
+| Cloud miễn phí Oracle Always Free (rủi ro: xác minh thẻ, hết máy, máy "rảnh" bị thu hồi) | 0 | 0 |
+| VPS Việt Nam giá rẻ 2 nhân/4 GB (Vietnix VPS CHEAP 2, 209.000 đ/tháng) | ~2,51 triệu | ~7,52 triệu |
+| VPS Việt Nam 2 nhân/4 GB (CloudFly, 440.000 đ/tháng) | ~5,28 triệu | ~15,84 triệu |
+| Viettel IDC gói cơ bản 2 nhân/4 GB (614.000 đ/tháng) | ~7,37 triệu | ~22,10 triệu |
+| DigitalOcean Singapore 2 nhân/4 GB (24 USD/tháng) | ~7,56 triệu | ~22,68 triệu |
+
+Chưa tính: Internet và máy dùng để bán hàng (cách nào cũng cần); công cài đặt và kiểm tra sao lưu (cách nào cũng cần một người làm).
+Nguồn: giá điện – CafeF (Quyết định 2892/QĐ-BCT); tỷ giá – Thời báo Tài chính VN; UPS – An Phát; tên miền .com – Sapo; biz.vn miễn phí –
+Báo Pháp luật VN (Thông tư 149/2026/TT-BTC); Cloudflare Zero Trust Free – cloudflare.com; VPS – bài so sánh của AZDIGI (Vietnix), cloudfly.vn,
+GreenNode (Viettel IDC), digitalocean.com. Giá thay đổi theo thời gian và khuyến mãi: kiểm tra lại trước khi chốt.
 
 ## 3. Nền tảng cloud miễn phí (kiểm tra ngày 19/12/2026)
 
@@ -74,7 +100,10 @@ backend 24/7, và các gói đó đã ngừng/giới hạn như bảng trên.
 | `windows/tao-user-mysql.sql`, `windows/mysql-sao-luu.cnf.example`, `windows/sao-luu.ps1` | Cách 1 | Tài khoản MySQL ít quyền; sao lưu zip + bản ngoài máy mã hoá age |
 
 ## 5. Kiểm tra trước khi bàn giao cho khách (cả 2 cách)
-- [ ] `.\mvnw.cmd test` đạt trên máy dev (39 ca); bản triển khai **không** bật profile `demo` (CSDL thật trống, không có tài khoản mật khẩu công khai)
+- [ ] `.\mvnw.cmd test` đạt trên máy dev (44 ca / 10 lớp sau khi thêm ảnh sản phẩm 21/12/2026); bản triển khai **không** bật profile `demo` (CSDL thật trống, không có tài khoản mật khẩu công khai)
+- [ ] Đã điền `APP_SHOP_NAME`, `APP_SHOP_DESCRIPTION`, `APP_SHOP_ADDRESS`, `APP_SHOP_PHONE`; **in thử 1 hoá đơn trên máy in thật của quán** (chọn khổ giấy
+      trên trang in, cỡ chữ; trong hộp thoại in chọn đúng khổ giấy, tỷ lệ Mặc định)
+- [ ] Thêm thử 1 ảnh sản phẩm, chạy sao lưu rồi khôi phục thử: ảnh vẫn hiện (bảng `product_image` có trong bản sao lưu)
 - [ ] `JWT_SECRET` là chuỗi ngẫu nhiên riêng ≥ 32 ký tự (khuyên 64 ký tự hex); `COOKIE_SECURE=true`; `APP_ENV=production`
 - [ ] Đổi mật khẩu ADMIN sau lần đăng nhập đầu; xoá `APP_ADMIN_PASSWORD` khỏi cấu hình; mỗi người dùng mật khẩu **≥ 12 ký tự** + PIN riêng
 - [ ] `https://…/swagger-ui.html` và `/v3/api-docs` trả **404**; log không còn in câu SQL

@@ -17,7 +17,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * @param initialAccount tài khoản ADMIN tạo ở lần chạy đầu (khi CSDL chưa có tài khoản nào)
  * @param pin            cấu hình đổi người bằng PIN (D15)
  * @param report         cấu hình báo cáo
- * @param shop           thông tin cửa hàng in trên file Excel
+ * @param shop           thông tin cửa hàng in trên file Excel và trên hóa đơn bán hàng
  * (Bản gốc có thêm "security" – khoá remember-me; đã bỏ vì chuyển sang JWT – REFACTOR.md R19.)
  */
 // prefix = "app": chỉ đọc các khoá bắt đầu bằng "app." trong application.properties
@@ -53,15 +53,19 @@ public record AppProperties(InitialAccount initialAccount, Pin pin, Report repor
 
 
     /**
-     * app.shop.* – thông tin hộ kinh doanh in ở phần đầu sổ doanh thu mẫu S1a-HKD (F16, service/report/ExcelExportService).
-     * Đặt bằng biến môi trường khi triển khai (APP_SHOP_NAME, APP_SHOP_ADDRESS, APP_SHOP_TAX_CODE, APP_SHOP_LOCATION).
-     * Để trống thì trên sổ in dòng chấm "......" để chủ cửa hàng tự ghi tay (D20).
+     * app.shop.* – thông tin hộ kinh doanh in ở phần đầu sổ doanh thu mẫu S1a-HKD (F16, service/report/ExcelExportService)
+     * và ở phần đầu HÓA ĐƠN BÁN HÀNG (trang invoice.html, đọc qua GET /api/shop – controller/ShopController, D25).
+     * Đặt bằng biến môi trường khi triển khai (APP_SHOP_NAME, APP_SHOP_ADDRESS, APP_SHOP_TAX_CODE, APP_SHOP_LOCATION,
+     * APP_SHOP_PHONE, APP_SHOP_DESCRIPTION). Để trống thì in dòng chấm "......" để chủ cửa hàng tự ghi tay (D20).
      *
      * @param name     tên hộ / cá nhân kinh doanh
      * @param address  địa chỉ (theo đăng ký)
      * @param taxCode  mã số thuế
      * @param location địa điểm kinh doanh (thường trùng địa chỉ cửa hàng)
+     * @param phone       (21/12/2026) số điện thoại in trên hóa đơn, ví dụ "0900.000.001 – 0900.000.002"
+     * @param description (21/12/2026) dòng giới thiệu ngành hàng in dưới tên quán trên hóa đơn,
+     *                    ví dụ "Chuyên phân phối gạch ốp lát, thiết bị vệ sinh, điện nước"
      */
-    public record Shop(String name, String address, String taxCode, String location) {
+    public record Shop(String name, String address, String taxCode, String location, String phone, String description) {
     }
 }

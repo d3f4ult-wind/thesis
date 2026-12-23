@@ -39,6 +39,7 @@
 | **Dnn** | Quyết định thiết kế số *nn* trong `docs/decisions.md` | Đổi được nhưng phải ghi quyết định mới |
 | **Fnn / Nnn** | Yêu cầu chức năng / phi chức năng trong `docs/requirements.md` | Như nguồn của yêu cầu đó |
 | **SV** | Sinh viên đề xuất, khách chưa xác nhận | Đổi được, ghi lại lý do |
+| **GY-n** | Góp ý số *n* của chủ cửa hàng sau buổi demo (21/12/2026): GY-1 ảnh sản phẩm, GY-2 in hoá đơn, GY-3 che giá nhập, GY-4 ô tiền + bằng chữ, GY-5 so sánh chi phí cloud / tại quán | Không đổi nếu khách chưa đồng ý |
 
 ### 0.2. Ký hiệu mức bắt buộc
 - **PHẢI** – sai là lỗi nghiệp vụ (sai tiền, sai kho, lộ dữ liệu). Refactor xong mà vi phạm = **không được merge**.
@@ -329,6 +330,12 @@ Sơ đồ ERD đầy đủ: `docs/diagram/erd.mmd`. Đặc tả bảng: `docs/de
   - Đơn vị tính **cố định 1 đơn vị / sản phẩm, không quy đổi** (D07). "Gạch hộp" và "gạch m²" muốn bán cả hai thì là 2 sản phẩm.
   - Biến thể (màu, kích thước, công suất) = sản phẩm riêng (D16). **Không** tự thêm bảng biến thể.
   - Giá nhập trên sản phẩm = giá nhập **gần nhất** (6.12), **không** phải giá bình quân. Lợi nhuận gộp vì vậy là ước lượng – đã ghi trong báo cáo đồ án.
+- **(21/12/2026) Ảnh sản phẩm** (GY-1, D24): không bắt buộc; tối đa 1 ảnh / sản phẩm; JPG, PNG, WEBP ≤ 1 MB (trình duyệt tự thu nhỏ trước khi gửi);
+  lưu ở bảng `product_image`. Thêm / đổi / xoá: CHỦ; xem: CHỦ + NV. API `GET|POST|DELETE /api/products/{id}/image`; sản phẩm trả về có `imageVersion`
+  (null = chưa có ảnh). Lưu thông tin sản phẩm trước, gửi ảnh sau: ảnh lỗi (quá lớn, sai định dạng) **không** làm mất thông tin vừa lưu.
+  Lỗi: `IMAGE_EMPTY`, `IMAGE_INVALID` (400), `IMAGE_TOO_LARGE` (413), sản phẩm không có → `NOT_FOUND` (404).
+- **(21/12/2026) Che giá nhập trên màn hình** (GY-3, D26): bảng hiện `••••••`, bấm "Hiện" (tự che sau 30 giây); form sửa làm nhoè ô giá nhập.
+  Chỉ chống khách nhìn trộm, **không** đổi phân quyền.
 
 ### 6.7. Lập đơn nháp (giỏ hàng)
 - **Mục đích & nguồn:** đúng quy trình bán của quán (PV-8: hỏi nhu cầu → tư vấn → lấy hàng → tính tiền). Khách có thể đổi ý / bỏ đi giữa chừng → cần nháp và huỷ nháp (D18).
@@ -493,6 +500,22 @@ Sơ đồ ERD đầy đủ: `docs/diagram/erd.mmd`. Đặc tả bảng: `docs/de
 
 Kiểm tra ở **cả hai phía** (frontend để báo sớm, backend để không tin client). Thêm trường số mới → dùng lại hằng số trong `Limits`, thêm nhãn vào `FieldLabels`.
 
+### 6.23. In hoá đơn bán hàng (GY-2, D25 – thêm 21/12/2026)
+- **Mục đích & nguồn:** chủ cửa hàng muốn lưu đơn xong in hoá đơn đưa khách ngay, giống hoá đơn giấy đang dùng (2 khổ: A4 và khổ nhỏ hơn, nội dung y hệt).
+- **Ai:** CHỦ + NHÂN VIÊN (mọi người lập đơn). Mở từ dải báo lưu đơn (trang Bán hàng) hoặc chi tiết đơn (trang Đơn hàng) → `invoice.html?id=…`.
+- **Dữ liệu:** đơn (`GET /api/orders/{id}`) + thông tin cửa hàng (`GET /api/shop`, từ `APP_SHOP_*`). Tên / SĐT khách lấy từ đơn; **địa chỉ khách gõ tạm khi
+  in, không lưu**.
+- **Nội dung in:** tên cửa hàng, dòng ngành hàng, ĐC, ĐT; "HÓA ĐƠN BÁN HÀNG", số đơn; Tên khách hàng, Địa chỉ (+ Điện thoại nếu có); bảng
+  STT | Tên hàng | Số lượng (kèm đơn vị) | Đơn giá | Thành tiền – dùng **đơn giá thật** của dòng đơn (bản chụp, INV-07); có giảm giá thì thêm dòng
+  "Cộng tiền hàng", "Giảm giá"; "Tổng cộng" = `total_amount`; "Bằng chữ" đọc tổng cộng; còn nợ thì ghi "Khách đã trả … – Còn nợ …"; ngày tháng năm của
+  ngày tạo đơn; chữ ký Khách hàng / Chủ cửa hàng. Đơn đã huỷ: in được, có chữ "ĐÃ HUỶ".
+- **Khổ giấy:** A4, A5 (dọc / ngang), giấy cuộn 80 / 58 mm, tự nhập mm; cỡ chữ 80–130 %; nhớ lựa chọn trên từng máy.
+- **⚠️ Lưu ý:** số trên hoá đơn **PHẢI** lấy đúng từ đơn đã lưu (không tính lại ở giao diện) để khớp báo cáo. Đây không phải hoá đơn điện tử theo quy định thuế.
+
+### 6.24. Ô nhập tiền và số tiền bằng chữ (GY-4, D26 – thêm 21/12/2026)
+- Ô tiền tự chấm hàng nghìn khi gõ (80000 → 80.000); dòng chữ nhỏ dưới ô là số tiền bằng chữ ("Tám mươi nghìn đồng").
+- Quy tắc kiểm tra số **không đổi** (6.22): giao diện vẫn dùng `checkMoney` (chấp nhận "80.000"), backend nhận số nguyên như cũ.
+
 ---
 
 ## 7. Ma trận phân quyền
@@ -510,6 +533,8 @@ Kiểm tra ở **cả hai phía** (frontend để báo sớm, backend để khô
 | Nhập hàng | ❌ | ✅ | ✅ | |
 | Kiểm kê | ❌ | ✅ | ❌ | `POST /api/inventory/adjustments` → OWNER |
 | Báo cáo, xuất Excel | ❌ | ✅ | ❌ | `/api/reports/**` → OWNER |
+| (21/12) Thêm / đổi / xoá ảnh sản phẩm | ❌ | ✅ | ❌ | `POST/DELETE /api/products/**` → OWNER (luật sẵn có) |
+| (21/12) Xem ảnh sản phẩm, in hoá đơn, đọc thông tin cửa hàng | ❌ | ✅ | ✅ | `/api/**` OWNER, STAFF |
 | Đổi người bằng PIN, đổi mật khẩu / PIN của mình | – (không PIN) | ✅ | ✅ | `/api/session/**`, `/api/me/**` |
 
 **⚠️ Thứ tự các dòng `requestMatchers` trong `SecurityConfig` có ý nghĩa** (luật cụ thể đứng trước luật chung `/api/**`). Refactor đảo thứ tự = có thể mở quyền cho NV.
@@ -585,7 +610,7 @@ Kiểm tra ở **cả hai phía** (frontend để báo sớm, backend để khô
 
 Khách đã bỏ Sapo vì "nhiều chức năng, phức tạp" (PV-19). Các mục sau **khách chưa xác nhận** (PV phần IX, requirements §5) – **không làm** trừ khi khách yêu cầu và đã ghi quyết định:
 - Số sê-ri, thời hạn bảo hành (PV-15 ghi chú).
-- Xuất PDF (PV-23 chỉ Excel).
+- Xuất PDF (PV-23 chỉ Excel). *(21/12/2026: in hoá đơn bằng hộp thoại in của trình duyệt đã được chủ quán yêu cầu – D25; phần mềm vẫn không tự tạo file PDF.)*
 - Báo cáo doanh thu theo người bán / theo nhóm hàng (PV-18 ghi chú) – lưu ý: bảo mật doanh thu là lý do chính.
 - Biến thể sản phẩm (D16), quy đổi đơn vị (D07), cảnh báo hàng đầy (D17).
 - Đăng ký tài khoản, OTP SMS (D15), đồng bộ offline 2 chiều (D03).
@@ -617,6 +642,10 @@ Chạy trên profile demo (`.\mvnw.cmd spring-boot:run "-Dspring-boot.run.profil
 | R14 | Đổi người: sai PIN 5 lần | Khoá đổi người 5 phút | 6.2 |
 | R15 | Xuất Excel tháng | Mỗi ngày có bán 1 dòng; tổng = báo cáo doanh thu tháng đó | 6.20 |
 | R16 | SQL INV-03 | Rỗng | INV-03 |
+| R17 | (21/12) CHỦ thêm ảnh chụp điện thoại 5–10 MB cho 1 sản phẩm | Ảnh được thu nhỏ < 1 MB và lưu; thẻ sản phẩm ở trang Bán hàng có ảnh; bấm ảnh không thêm vào giỏ | 6.6, D24 |
+| R18 | (21/12) Gửi file chữ đổi đuôi `.jpg` thẳng vào API ảnh | 400 `IMAGE_INVALID`, không có dòng nào trong `product_image` | 6.6, D24 |
+| R19 | (21/12) Lưu đơn 3 món có giảm giá, trả một phần → In hóa đơn khổ A5 | 1 trang; Cộng tiền hàng − Giảm giá = Tổng cộng = tổng đơn; bằng chữ đúng; có dòng còn nợ | 6.23 |
+| R20 | (21/12) Gõ 80000 vào ô giảm giá | Ô hiện 80.000; dòng dưới "Tám mươi nghìn đồng"; tổng đơn giảm 80.000 | 6.24 |
 
 Kịch bản xấu đầy đủ (~45 trường hợp): `docs/review/kich-ban-xau.md`.
 
@@ -632,4 +661,7 @@ Không tự trả lời các câu này trong code; hỏi quán khi dùng thử (
 5. Tiêu chí "bán chậm" 30 ngày có hợp lý không? (F14)
 6. Có cần theo dõi lịch sử từng lần thu nợ / hoàn tiền khi huỷ đơn không?
 7. Có cần huỷ phiếu nhập không, hay kiểm kê là đủ?
-8. Triển khai cloud hay máy tại quán? Sao lưu thế nào? (D02, D03 – SV đề xuất, chưa xác nhận)
+8. Triển khai cloud hay máy tại quán? Sao lưu thế nào? (D02, D03 – SV đề xuất, chưa xác nhận) – 21/12/2026: đã lập bảng chi phí 1 năm / 3 năm
+   (`deploy/README.md` mục 2.1) để chủ quán quyết định (GY-5).
+9. Máy in của quán là loại nào: giấy A4 / A5 hay máy in nhiệt 80 mm? (D25 – trang in đã làm sẵn nhiều khổ)
+10. Có cần lưu địa chỉ khách vào đơn không? (D25 – hiện chỉ gõ tạm khi in, không lưu)
