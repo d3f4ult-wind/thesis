@@ -123,7 +123,7 @@ export function HistoryView() {
               onClick={() => setIsDeleting(true)}
             >
               <Trash2 className="size-4" strokeWidth={1.75} aria-hidden />
-              Xóa đã chọn
+              Xóa đã chọn ({selectedIds.length})
             </Button>
           )}
         </div>

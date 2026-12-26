@@ -1,9 +1,12 @@
 package com.thesis.backend.service.stock;
 
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 import org.springframework.data.domain.Page;
@@ -15,6 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import com.thesis.backend.dto.stock.request.StockCreateRequest;
+import com.thesis.backend.dto.stock.request.StockDeleteRequest;
 import com.thesis.backend.dto.stock.response.StockHistoryResponse;
 import com.thesis.backend.dto.stock.response.StockResponse;
 import com.thesis.backend.entity.product.Product;
@@ -99,25 +103,46 @@ public class StockService {
     public boolean delete(UserHeader user, UUID shopId, UUID stockId) {
         Shop shop = ShopServiceExtension.getManagedShop(_shopRepository, user, shopId);
 
-        Stock stock = _stockRepository.findByIdAndShopId(stockId, shopId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, ErrorMessage.STOCK_NOT_FOUND));
-        Product product = StockServiceExtension.getProductForUpdate(_productRepository, shopId,
-                stock.getProduct().getId());
+        StockServiceExtension.deleteAll(_stockRepository, _productRepository, _actionHistoryService, user, shop,
+                Set.of(stockId));
 
-        long currentStock = StockServiceExtension.getCurrentStock(_stockRepository, product.getId());
-        if (_stockRepository.deleteDirectly(stockId) == 0) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, ErrorMessage.STOCK_NOT_FOUND);
-        }
-        long newStock = StockServiceExtension.applyChange(product, currentStock, -stock.getAmount());
+        return true;
+    }
 
-        _actionHistoryService.create(user, shop, ETypeReference.STOCK, ActionMessage.STOCK_DELETE,
-                StockServiceExtension.toHistoryInfo(product, stock, currentStock, newStock));
+    @Transactional
+    public boolean deleteAll(UserHeader user, UUID shopId, StockDeleteRequest request) {
+        Shop shop = ShopServiceExtension.getManagedShop(_shopRepository, user, shopId);
+
+        StockServiceExtension.deleteAll(_stockRepository, _productRepository, _actionHistoryService, user, shop,
+                request.getIds());
 
         return true;
     }
 
     public static class StockServiceExtension {
         private StockServiceExtension() {
+        }
+
+        public static void deleteAll(StockRepository stockRepository, ProductRepository productRepository,
+                ActionHistoryService actionHistoryService, UserHeader user, Shop shop, Set<UUID> ids) {
+            List<Stock> stocks = stockRepository.findByIdInAndShopIdOrderByCreatedAt(ids, shop.getId());
+            Set<UUID> productIds = stocks.stream().map(stock -> stock.getProduct().getId())
+                    .collect(Collectors.toSet());
+            Map<UUID, Product> products = productRepository.findAllForUpdate(productIds, shop.getId()).stream()
+                    .collect(Collectors.toMap(Product::getId, Function.identity()));
+            Map<UUID, Long> currentStocks = new HashMap<>(getCurrentStocks(stockRepository, productIds));
+            if (stocks.size() != ids.size() || stockRepository.deleteAllDirectly(ids) != ids.size()) {
+                throw new ResponseStatusException(HttpStatus.NOT_FOUND, ErrorMessage.STOCK_NOT_FOUND);
+            }
+
+            for (Stock stock : stocks) {
+                Product product = products.get(stock.getProduct().getId());
+                long currentStock = currentStocks.get(product.getId());
+                long newStock = currentStock - stock.getAmount();
+                currentStocks.put(product.getId(), newStock);
+                actionHistoryService.create(user, shop, ETypeReference.STOCK, ActionMessage.STOCK_DELETE,
+                        toHistoryInfo(product, stock, currentStock, newStock));
+            }
         }
 
         public static Stock create(StockRepository stockRepository, ProductRepository productRepository,

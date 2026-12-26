@@ -7,9 +7,10 @@ import { CreateSlipSheet } from "@/components/stock/create-slip-sheet";
 import { CELL_CLASS, StockPanel, type StockColumn } from "@/components/stock/stock-panel";
 import { useStockQuery } from "@/components/stock/use-stock-query";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useToast } from "@/components/ui/toast";
-import { deleteStockSlip, searchStockSlips, type StockKind } from "@/lib/stock";
+import { deleteStockSlip, deleteStockSlips, searchStockSlips, type StockKind } from "@/lib/stock";
 import { useQuery } from "@/lib/use-query";
 import { cn, formatDateTime, formatNumber } from "@/lib/utils";
 import type { StockSlip } from "@/types/warehouse";
@@ -29,8 +30,11 @@ export function StockSlipsView({ kind }: { kind: StockKind }) {
   const query = useStockQuery();
   const [isCreating, setIsCreating] = useState(false);
   const [deleting, setDeleting] = useState<StockSlip | null>(null);
+  const [selection, setSelection] = useState<{ scope: string; ids: string[] }>({ scope: "", ids: [] });
+  const [isDeletingSelected, setIsDeletingSelected] = useState(false);
   const name = kind === "import" ? "phiếu nhập" : "phiếu xuất";
-  const result = useQuery(`stock-${kind}:${shop.id}:${JSON.stringify(query.paging)}`, (signal) =>
+  const scope = `stock-${kind}:${shop.id}:${JSON.stringify(query.paging)}`;
+  const result = useQuery(scope, (signal) =>
     searchStockSlips(
       shop.id,
       { filters: [{ name: "amount", type: kind === "import" ? "GT" : "LT", value: "0" }], ...query.paging },
@@ -38,11 +42,32 @@ export function StockSlipsView({ kind }: { kind: StockKind }) {
     ),
   );
 
+  const slipIds = result.data?.items.map((slip) => slip.id) ?? [];
+  const selectedIds = slipIds.filter((id) => selection.scope === scope && selection.ids.includes(id));
+  const isAllSelected = slipIds.length > 0 && selectedIds.length === slipIds.length;
+
+  function handleSelect(id: string) {
+    setSelection({
+      scope,
+      ids: selectedIds.includes(id) ? selectedIds.filter((item) => item !== id) : [...selectedIds, id],
+    });
+  }
+
   async function handleDelete(slip: StockSlip) {
     await deleteStockSlip(shop.id, slip.id);
     setDeleting(null);
-    showToast(`Đã xóa ${name}.`);
-    if (result.data?.items.length === 1 && query.paging.page_index > 1) {
+    finishDelete(1, `Đã xóa ${name}.`);
+  }
+
+  async function handleDeleteSelected() {
+    await deleteStockSlips(shop.id, selectedIds);
+    setIsDeletingSelected(false);
+    finishDelete(selectedIds.length, `Đã xóa ${selectedIds.length} ${name}.`);
+  }
+
+  function finishDelete(count: number, message: string) {
+    showToast(message);
+    if (result.data?.items.length === count && query.paging.page_index > 1) {
       query.setPageIndex(query.paging.page_index - 1);
     }
     result.reload();
@@ -55,16 +80,40 @@ export function StockSlipsView({ kind }: { kind: StockKind }) {
         query={query}
         result={result}
         columns={COLUMNS}
+        selectAll={
+          <Checkbox
+            label={`Chọn tất cả ${name} trên trang`}
+            checked={isAllSelected}
+            disabled={result.isLoading || !result.data}
+            onChange={() => setSelection({ scope, ids: isAllSelected ? [] : slipIds })}
+          />
+        }
         emptyTitle={`Chưa có ${name} nào`}
         emptyDescription={`Tạo ${name} đầu tiên cho cửa hàng.`}
         action={
-          <Button onClick={() => setIsCreating(true)}>
-            <Plus className="size-4" strokeWidth={1.75} aria-hidden />
-            Tạo {name}
-          </Button>
+          <div className="flex shrink-0 flex-wrap justify-end gap-2">
+            {selectedIds.length > 0 && (
+              <Button variant="danger" disabled={result.isLoading} onClick={() => setIsDeletingSelected(true)}>
+                <Trash2 className="size-4" strokeWidth={1.75} aria-hidden />
+                Xóa đã chọn ({selectedIds.length})
+              </Button>
+            )}
+            <Button onClick={() => setIsCreating(true)}>
+              <Plus className="size-4" strokeWidth={1.75} aria-hidden />
+              Tạo {name}
+            </Button>
+          </div>
         }
         renderRow={(slip) => (
-          <tr key={slip.id} className="hover:bg-yellow-50">
+          <tr key={slip.id} className={cn("hover:bg-yellow-50", selectedIds.includes(slip.id) && "bg-yellow-50")}>
+            <td className={cn(CELL_CLASS, "w-10")}>
+              <Checkbox
+                label={`Chọn ${name} của ${slip.product_name}`}
+                checked={selectedIds.includes(slip.id)}
+                disabled={result.isLoading}
+                onChange={() => handleSelect(slip.id)}
+              />
+            </td>
             <td className={cn(CELL_CLASS, "whitespace-nowrap tabular-nums")}>{formatDateTime(slip.created_at)}</td>
             <td className={cn(CELL_CLASS, "min-w-52")}>
               <div className="break-words font-medium">{slip.product_name}</div>
@@ -100,6 +149,16 @@ export function StockSlipsView({ kind }: { kind: StockKind }) {
             result.reload();
           }}
           onClose={() => setIsCreating(false)}
+        />
+      )}
+      {isDeletingSelected && (
+        <ConfirmDialog
+          title={`Xóa ${name}`}
+          description={`Xóa vĩnh viễn ${selectedIds.length} ${name} đã chọn? Tồn kho sẽ được tính lại.`}
+          confirmLabel="Xóa phiếu"
+          isDangerous
+          onConfirm={handleDeleteSelected}
+          onClose={() => setIsDeletingSelected(false)}
         />
       )}
       {deleting && (

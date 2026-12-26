@@ -6,6 +6,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import com.thesis.backend.dto.stock.request.StockCreateRequest;
+import com.thesis.backend.dto.stock.request.StockDeleteRequest;
 import com.thesis.backend.dto.stock.response.StockHistoryResponse;
 import com.thesis.backend.dto.stock.response.StockResponse;
 import com.thesis.backend.service.stock.StockService;
@@ -55,5 +56,12 @@ public class StockController extends BaseController {
             @PathVariable UUID id,
             @RequestParam("shop_id") UUID shopId) {
         return ResponseEntity.ok(_stockService.delete(getUserHeader(), shopId, id));
+    }
+
+    @PostMapping("/delete")
+    public ResponseEntity<Boolean> deleteAll(
+            @RequestParam("shop_id") UUID shopId,
+            @Valid @RequestBody StockDeleteRequest request) {
+        return ResponseEntity.ok(_stockService.deleteAll(getUserHeader(), shopId, request));
     }
 }

@@ -78,6 +78,7 @@ public final class ErrorMessage {
 
     // stock
     public static final String STOCK_NOT_FOUND = "Không tìm thấy phiếu kho.";
+    public static final String STOCK_DELETE_EMPTY = "Vui lòng chọn ít nhất một phiếu kho để xóa.";
     public static final String STOCK_EMPTY_PRODUCT = "Sản phẩm không được để trống.";
     public static final String STOCK_INVALID_AMOUNT = "Số lượng phải là số nguyên từ 1 đến 1.000.000.000.";
     public static final String STOCK_INVALID_INITIAL = "Tồn ban đầu phải từ -1.000.000.000 đến 1.000.000.000.";

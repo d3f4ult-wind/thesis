@@ -25,6 +25,7 @@ interface StockPanelProps<T> {
   query: StockQuery;
   result: { data: PagedResponse<T> | null; error: string; isLoading: boolean; reload: () => void };
   columns: StockColumn[];
+  selectAll?: React.ReactNode;
   emptyTitle: string;
   emptyDescription: string;
   action?: React.ReactNode;
@@ -36,6 +37,7 @@ export function StockPanel<T>({
   query,
   result: { data, error, isLoading, reload },
   columns,
+  selectAll,
   emptyTitle,
   emptyDescription,
   action,
@@ -95,6 +97,11 @@ export function StockPanel<T>({
             <table aria-busy={isLoading} className={TABLE_CLASS}>
               <thead>
                 <tr>
+                  {selectAll && (
+                    <th scope="col" className={cn(HEAD_CLASS, "w-10")}>
+                      {selectAll}
+                    </th>
+                  )}
                   {columns.map((column) => (
                     <th key={column.label} scope="col" className={cn(HEAD_CLASS, column.className)}>
                       {column.label}
@@ -107,6 +114,11 @@ export function StockPanel<T>({
                   ? data.items.map(renderRow)
                   : Array.from({ length: 8 }, (_, index) => (
                       <tr key={index}>
+                        {selectAll && (
+                          <td className={cn(CELL_CLASS, "w-10")}>
+                            <Skeleton className="size-4" />
+                          </td>
+                        )}
                         {columns.map((column) => (
                           <td key={column.label} className={CELL_CLASS}>
                             <Skeleton className="h-5 w-24" />

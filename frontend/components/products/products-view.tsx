@@ -201,7 +201,7 @@ export function ProductsView() {
                 onClick={() => setPanel({ type: "delete-selected" })}
               >
                 <Trash2 className="size-4" strokeWidth={1.75} aria-hidden />
-                Xóa đã chọn
+                Xóa đã chọn ({selection.products.length})
               </Button>
             )}
           </div>

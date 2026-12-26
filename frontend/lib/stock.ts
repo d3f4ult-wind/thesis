@@ -35,6 +35,10 @@ export function deleteStockSlip(shopId: string, id: string) {
   return request<boolean>(url(shopId, `/${id}`), { method: "DELETE" });
 }
 
+export function deleteStockSlips(shopId: string, ids: string[]) {
+  return request<boolean>(url(shopId, "/delete"), { method: "POST", body: { ids } });
+}
+
 export async function adjustStock(shopId: string, productId: string, expectedStock: number, targetStock: number) {
   const page = await searchStock(shopId, {
     filters: [{ name: "id", type: "EQUAL", value: productId }, STOCK_ENABLED],

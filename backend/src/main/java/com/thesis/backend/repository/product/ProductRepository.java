@@ -35,6 +35,10 @@ public interface ProductRepository extends JpaRepository<Product, UUID>, JpaSpec
     @Query("SELECT p FROM Product p WHERE p.id = :id AND p.shop.id = :shopId")
     Optional<Product> findForUpdate(@Param("id") UUID id, @Param("shopId") UUID shopId);
 
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT p FROM Product p WHERE p.id IN :ids AND p.shop.id = :shopId ORDER BY p.id")
+    List<Product> findAllForUpdate(@Param("ids") Collection<UUID> ids, @Param("shopId") UUID shopId);
+
     List<Product> findByParentIdOrderByCreatedAt(UUID parentId);
 
     boolean existsByParentId(UUID parentId);

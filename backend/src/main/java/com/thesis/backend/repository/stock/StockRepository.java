@@ -2,7 +2,6 @@ package com.thesis.backend.repository.stock;
 
 import java.util.Collection;
 import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
 
 import org.springframework.data.domain.Page;
@@ -28,12 +27,12 @@ public interface StockRepository extends JpaRepository<Stock, UUID>, JpaSpecific
     @EntityGraph(attributePaths = { "product", "account" })
     Page<Stock> findAll(Specification<Stock> specification, Pageable pageable);
 
-    Optional<Stock> findByIdAndShopId(UUID id, UUID shopId);
+    List<Stock> findByIdInAndShopIdOrderByCreatedAt(Collection<UUID> ids, UUID shopId);
 
     @Query("SELECT s.product.id AS productId, SUM(s.amount) AS stock FROM Stock s WHERE s.product.id IN :productIds GROUP BY s.product.id")
     List<ProductStock> sumByProductIds(@Param("productIds") Collection<UUID> productIds);
 
     @Modifying(flushAutomatically = true)
-    @Query("DELETE FROM Stock e WHERE e.id = :id")
-    int deleteDirectly(@Param("id") UUID id);
+    @Query("DELETE FROM Stock e WHERE e.id IN :ids")
+    int deleteAllDirectly(@Param("ids") Collection<UUID> ids);
 }
