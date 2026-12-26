@@ -3,8 +3,9 @@
 import { useState } from "react";
 import { AdminField } from "@/components/accounts/admin-field";
 import { Button } from "@/components/ui/button";
-import { FormError, TextField } from "@/components/ui/field";
+import { TextField } from "@/components/ui/field";
 import { Overlay, OverlayBody, OverlayFooter } from "@/components/ui/overlay";
+import { useToast } from "@/components/ui/toast";
 import { createAccount } from "@/lib/accounts";
 import { errorMessage } from "@/lib/api";
 import { validatePassword, validatePhone } from "@/lib/validation";
@@ -16,12 +17,12 @@ interface CreateAccountSheetProps {
 }
 
 export function CreateAccountSheet({ onClose, onCreated }: CreateAccountSheetProps) {
+  const showToast = useToast();
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
   const [isAdmin, setIsAdmin] = useState(false);
   const [isActive, setIsActive] = useState(true);
   const [errors, setErrors] = useState<{ phone?: string; password?: string }>({});
-  const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   async function handleSubmit(event: React.FormEvent) {
@@ -31,7 +32,6 @@ export function CreateAccountSheet({ onClose, onCreated }: CreateAccountSheetPro
       password: validatePassword(password),
     };
     setErrors(nextErrors);
-    setError("");
     if (nextErrors.phone || nextErrors.password) return;
 
     setIsSubmitting(true);
@@ -45,7 +45,7 @@ export function CreateAccountSheet({ onClose, onCreated }: CreateAccountSheetPro
         }),
       );
     } catch (cause) {
-      setError(errorMessage(cause));
+      showToast(errorMessage(cause), "error");
       setIsSubmitting(false);
     }
   }
@@ -54,7 +54,6 @@ export function CreateAccountSheet({ onClose, onCreated }: CreateAccountSheetPro
     <Overlay title="Tạo tài khoản" placement="right" isBusy={isSubmitting} onClose={onClose}>
       <form noValidate onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
         <OverlayBody>
-          <FormError message={error} />
           <TextField
             label="Số điện thoại"
             type="tel"

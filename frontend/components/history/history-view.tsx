@@ -153,7 +153,7 @@ export function HistoryView() {
             <StateMessage
               icon={History}
               title="Chưa có thao tác nào"
-              description="Các thay đổi về sản phẩm và cửa hàng sẽ hiện ở đây."
+              description="Các thay đổi về sản phẩm, kho và cửa hàng sẽ hiện ở đây."
             />
           )
         ) : (

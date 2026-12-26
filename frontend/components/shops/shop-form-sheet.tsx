@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { FormError, TextField } from "@/components/ui/field";
 import { Overlay, OverlayBody, OverlayFooter } from "@/components/ui/overlay";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useToast } from "@/components/ui/toast";
 import { errorMessage } from "@/lib/api";
 import { DEFAULT_ROLE_CODE } from "@/lib/roles";
 import { createShop, getShopAccounts, updateShopAsAdmin } from "@/lib/shops";
@@ -24,6 +25,7 @@ interface ShopFormSheetProps {
 }
 
 export function ShopFormSheet({ shop, onClose, onSaved }: ShopFormSheetProps) {
+  const showToast = useToast();
   const { user } = useSession();
   const initial = useQuery<ShopAccountDraft[]>(`shop-form:${shop?.id ?? "new"}`, async (signal) =>
     shop ? getShopAccounts(shop.id, signal) : [],
@@ -31,7 +33,6 @@ export function ShopFormSheet({ shop, onClose, onSaved }: ShopFormSheetProps) {
   const [name, setName] = useState(shop?.name ?? "");
   const [nameError, setNameError] = useState<string>();
   const [draft, setDraft] = useState<ShopAccountDraft[] | null>(null);
-  const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const accounts = draft ?? initial.data;
@@ -60,7 +61,6 @@ export function ShopFormSheet({ shop, onClose, onSaved }: ShopFormSheetProps) {
     event.preventDefault();
     const nextError = validateName(name, "Tên cửa hàng");
     setNameError(nextError);
-    setError("");
     if (nextError || !accounts) return;
 
     const body = { name: name.trim(), accounts: accounts.map(({ id, role_code }) => ({ account_id: id, role_code })) };
@@ -68,7 +68,7 @@ export function ShopFormSheet({ shop, onClose, onSaved }: ShopFormSheetProps) {
     try {
       onSaved(await (shop ? updateShopAsAdmin(shop.id, body) : createShop(body)));
     } catch (cause) {
-      setError(errorMessage(cause));
+      showToast(errorMessage(cause), "error");
       setIsSubmitting(false);
     }
   }
@@ -77,7 +77,6 @@ export function ShopFormSheet({ shop, onClose, onSaved }: ShopFormSheetProps) {
     <Overlay title={title} placement="right" isBusy={isSubmitting} onClose={onClose}>
       <form noValidate onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
         <OverlayBody>
-          <FormError message={error} />
           <TextField
             label="Tên cửa hàng"
             autoComplete="off"

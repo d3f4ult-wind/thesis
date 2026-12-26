@@ -1,5 +1,6 @@
 import type { AttributeActions } from "@/components/products/attribute-section";
 import {
+  toInitialStock,
   toProductRequest,
   type AttributeRow,
   type ProductFormValues,
@@ -55,7 +56,15 @@ function removeValues(variants: Product[], valueIds: string[]): Product[] {
 }
 
 export function toDraftProduct(shopId: string, id: string, values: ProductFormValues): Product {
-  return { ...toProductRequest(values), id, shop_id: shopId, parent_id: null, created_at: "", updated_at: "" };
+  return {
+    ...toProductRequest(values),
+    id,
+    shop_id: shopId,
+    parent_id: null,
+    stock: toInitialStock(values),
+    created_at: "",
+    updated_at: "",
+  };
 }
 
 export function addDraftVariant(draft: ProductDraft, shopId: string, values: ProductFormValues): ProductDraft {
@@ -182,6 +191,11 @@ export function toCreateRequest(values: ProductFormValues, draft: ProductDraft):
     sale_price: product.sale_price,
     cost_price: product.cost_price,
     image_url: product.image_url,
+    has_stock: product.has_stock,
+    validate_stock: product.validate_stock,
+    min_stock: product.min_stock,
+    max_stock: product.max_stock,
+    stock: toInitialStock(values),
     attributes: attributes.map((attribute) => ({
       name: attribute.name,
       values: attribute.values.map((value) => value.value),
@@ -202,6 +216,11 @@ export function toCreateRequest(values: ProductFormValues, draft: ProductDraft):
       sale_price: variant.sale_price,
       cost_price: variant.cost_price,
       image_url: variant.image_url,
+      has_stock: variant.has_stock,
+      validate_stock: variant.validate_stock,
+      min_stock: variant.min_stock,
+      max_stock: variant.max_stock,
+      stock: variant.stock,
       unit_name: units.find((unit) => unit.id === variant.unit_id)?.name ?? null,
       attribute_values: toSelections(attributes, variant.attribute_value_ids),
     })),

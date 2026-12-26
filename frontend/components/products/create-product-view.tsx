@@ -49,7 +49,6 @@ export function CreateProductView() {
   const [draft, setDraft] = useState(EMPTY_DRAFT);
   const [panel, setPanel] = useState<OpenPanel | null>(null);
   const [errors, setErrors] = useState<ProductFormErrors>({});
-  const [error, setError] = useState("");
   const [isUploading, setIsUploading] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const categoryQuery = useQuery(`categories:${shop.id}`, (signal) => getCategories(shop.id, signal));
@@ -65,7 +64,6 @@ export function CreateProductView() {
   async function handleSubmit() {
     const nextErrors = validateProductForm(values);
     setErrors(nextErrors);
-    setError("");
     if (hasErrors(nextErrors)) {
       headerRef.current?.scrollIntoView({ block: "end" });
       return;
@@ -76,9 +74,8 @@ export function CreateProductView() {
       showToast(`Đã thêm ${product.name}.`);
       router.replace(`${listUrl}/${product.id}`);
     } catch (cause) {
-      setError(errorMessage(cause));
+      showToast(errorMessage(cause), "error");
       setIsSubmitting(false);
-      headerRef.current?.scrollIntoView({ block: "end" });
     }
   }
 
@@ -119,7 +116,6 @@ export function CreateProductView() {
             </Button>
           </div>
         </div>
-        <FormError message={error} />
         {categoryQuery.error && <FormError message={`Không tải được danh mục: ${categoryQuery.error}`} />}
       </div>
 
@@ -137,6 +133,7 @@ export function CreateProductView() {
                 categories={categoryQuery.data ?? []}
                 attributes={draft.attributes}
                 units={draft.units}
+                hasInitialStock
                 isUploading={isUploading}
                 onUploadingChange={setIsUploading}
                 onChange={(changes) => setForm((current) => ({ ...current, ...changes }))}
@@ -166,6 +163,7 @@ export function CreateProductView() {
           shopId={shop.id}
           root={root}
           variant={panel.type === "edit" ? panel.variant : undefined}
+          hasInitialStock
           onSubmit={handleVariantSubmit}
           onClose={() => setPanel(null)}
         />

@@ -2,8 +2,9 @@
 
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { FormError, TextAreaField, TextField } from "@/components/ui/field";
+import { TextAreaField, TextField } from "@/components/ui/field";
 import { Overlay, OverlayBody, OverlayFooter } from "@/components/ui/overlay";
+import { useToast } from "@/components/ui/toast";
 import { errorMessage } from "@/lib/api";
 import { validateName } from "@/lib/validation";
 
@@ -22,10 +23,10 @@ function parseValues(text: string): string[] {
 }
 
 export function CreateAttributeDialog({ onSubmit, onClose }: CreateAttributeDialogProps) {
+  const showToast = useToast();
   const [name, setName] = useState("");
   const [values, setValues] = useState("");
   const [nameError, setNameError] = useState<string>();
-  const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   async function handleSubmit(event: React.FormEvent) {
@@ -34,13 +35,13 @@ export function CreateAttributeDialog({ onSubmit, onClose }: CreateAttributeDial
     const nextNameError = validateName(name, "Tên thuộc tính");
     const valueError = nextValues.some((value) => value.length > 255) ? "Mỗi giá trị không được vượt quá 255 ký tự." : "";
     setNameError(nextNameError);
-    setError(valueError);
+    if (valueError) showToast(valueError, "error");
     if (nextNameError || valueError) return;
     setIsSubmitting(true);
     try {
       await onSubmit(name.trim(), nextValues);
     } catch (cause) {
-      setError(errorMessage(cause));
+      showToast(errorMessage(cause), "error");
       setIsSubmitting(false);
     }
   }
@@ -49,7 +50,6 @@ export function CreateAttributeDialog({ onSubmit, onClose }: CreateAttributeDial
     <Overlay title="Thêm thuộc tính" isBusy={isSubmitting} onClose={onClose}>
       <form noValidate onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
         <OverlayBody>
-          <FormError message={error} />
           <TextField
             label="Tên thuộc tính"
             placeholder="Màu sắc"

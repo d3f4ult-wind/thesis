@@ -3,6 +3,7 @@
 import { historyTypeLabel, splitDetail } from "@/components/history/history-format";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Skeleton } from "@/components/ui/skeleton";
+import { TABLE_CLASS } from "@/components/ui/table";
 import { cn, formatDateTime } from "@/lib/utils";
 import type { ActionHistory } from "@/types/history";
 
@@ -14,8 +15,8 @@ const COLUMNS: { label: string; className?: string }[] = [
 ];
 
 const HEAD_CLASS =
-  "sticky top-0 z-10 whitespace-nowrap border-b border-r border-zinc-200 bg-zinc-50 px-3 py-2.5 font-medium text-zinc-600 last:border-r-0";
-const CELL_CLASS = "border-b border-r border-zinc-200 px-3 py-2.5 align-top last:border-r-0";
+  "sticky top-0 z-10 whitespace-nowrap border-b border-zinc-200 bg-zinc-50 px-3 py-2.5 font-medium text-zinc-600";
+const CELL_CLASS = "border-b border-zinc-200 px-3 py-2.5 align-top";
 
 function HistoryContent({ detail }: { detail: string }) {
   const { oldInfo, info } = splitDetail(detail);
@@ -50,7 +51,7 @@ export function HistoryTable({ histories, isLoading, selectedIds, onSelect }: Hi
   }
 
   return (
-    <table aria-busy={isLoading} className="w-full border-separate border-spacing-0 text-left text-sm">
+    <table aria-busy={isLoading} className={TABLE_CLASS}>
       <thead>
         <tr>
           <th scope="col" className={HEAD_CLASS}>
@@ -97,7 +98,9 @@ export function HistoryTable({ histories, isLoading, selectedIds, onSelect }: Hi
                 </td>
                 <td className={cn(CELL_CLASS, "whitespace-nowrap tabular-nums")}>{history.account_phone}</td>
                 <td className={cn(CELL_CLASS, "whitespace-nowrap")}>
-                  {history.action} {historyTypeLabel(history.type).toLowerCase()}
+                  {history.type === "STOCK"
+                    ? history.action
+                    : `${history.action} ${historyTypeLabel(history.type).toLowerCase()}`}
                 </td>
                 <td className={CELL_CLASS}>
                   <HistoryContent detail={history.detail} />

@@ -27,7 +27,8 @@ public interface ProductMapper {
     @Mapping(target = "productCategoryId", source = "product.productCategory.id")
     @Mapping(target = "unitId", source = "product.unit.id")
     @Mapping(target = "attributeValueIds", source = "attributeValueIds")
-    ProductResponse toResponse(Product product, List<UUID> attributeValueIds);
+    @Mapping(target = "stock", source = "stock")
+    ProductResponse toResponse(Product product, List<UUID> attributeValueIds, Long stock);
 
     @BeanMapping(ignoreByDefault = true)
     @Mapping(target = "name", expression = "java(request.getName().trim())")

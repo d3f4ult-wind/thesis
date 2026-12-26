@@ -2,6 +2,22 @@
 
 @theme inline {
   --font-sans: var(--font-be-vietnam-pro);
+  --animate-toast: toast-slide 5.6s both;
+
+  @keyframes toast-slide {
+    0% {
+      transform: translateX(calc(100% + 1rem));
+      animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    7%,
+    95% {
+      transform: translateX(0);
+      animation-timing-function: cubic-bezier(0.7, 0, 0.84, 0);
+    }
+    100% {
+      transform: translateX(calc(100% + 1rem));
+    }
+  }
 }
 
 @layer base {
@@ -13,5 +29,22 @@
   select:not(:disabled),
   summary {
     cursor: pointer;
+  }
+}
+
+@keyframes toast-fade {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  5%,
+  95% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-toast {
+    animation-name: toast-fade;
   }
 }

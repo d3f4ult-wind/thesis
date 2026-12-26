@@ -29,6 +29,7 @@ import com.thesis.backend.dto.product.request.ProductCreateRequest;
 import com.thesis.backend.dto.product.request.ProductDeleteRequest;
 import com.thesis.backend.dto.product.request.ProductSubUnitRequest;
 import com.thesis.backend.dto.product.request.ProductUnitTreeRequest;
+import com.thesis.backend.dto.product.request.ProductStockStatusRequest;
 import com.thesis.backend.dto.product.request.ProductUpdateRequest;
 import com.thesis.backend.dto.product.request.ProductVariantCreateRequest;
 import com.thesis.backend.dto.product.response.ProductAttributeResponse;
@@ -44,6 +45,7 @@ import com.thesis.backend.entity.product.ProductCategory;
 import com.thesis.backend.entity.product.ProductUnit;
 import com.thesis.backend.entity.shop.Shop;
 import com.thesis.backend.mapper.product.ProductMapper;
+import com.thesis.backend.repository.account.AccountRepository;
 import com.thesis.backend.repository.product.ProductAttributeLinkRepository;
 import com.thesis.backend.repository.product.ProductAttributeRepository;
 import com.thesis.backend.repository.product.ProductAttributeValueRepository;
@@ -51,10 +53,12 @@ import com.thesis.backend.repository.product.ProductCategoryRepository;
 import com.thesis.backend.repository.product.ProductRepository;
 import com.thesis.backend.repository.product.ProductUnitRepository;
 import com.thesis.backend.repository.shop.ShopRepository;
+import com.thesis.backend.repository.stock.StockRepository;
 import com.thesis.backend.service.code.CodeService;
 import com.thesis.backend.service.history.ActionHistoryService.ActionHistoryServiceExtension;
 import com.thesis.backend.service.history.ActionHistoryService;
 import com.thesis.backend.service.shop.ShopService.ShopServiceExtension;
+import com.thesis.backend.service.stock.StockService.StockServiceExtension;
 import com.thesis.backend.service.storage.ImageService;
 import com.thesis.backend.shared.constant.ActionMessage;
 import com.thesis.backend.shared.constant.ErrorMessage;
@@ -80,6 +84,8 @@ public class ProductService {
     private final ProductUnitRepository _productUnitRepository;
     private final ProductMapper _productMapper;
     private final ShopRepository _shopRepository;
+    private final StockRepository _stockRepository;
+    private final AccountRepository _accountRepository;
     private final CodeService _codeService;
     private final ImageService _imageService;
     private final ActionHistoryService _actionHistoryService;
@@ -94,7 +100,7 @@ public class ProductService {
         Pageable pageable = SpecificationBuilder.toPageable(request, ProductFilterConfig.CONFIG);
         Page<Product> page = _productRepository.findAll(specification, pageable);
         return PagedResponse.of(page,
-                products -> ProductServiceExtension.toResponses(_productAttributeLinkRepository, _productMapper,
+                products -> ProductServiceExtension.toResponses(_productAttributeLinkRepository, _stockRepository, _productMapper,
                         products));
     }
 
@@ -116,10 +122,11 @@ public class ProductService {
                 .toList();
 
         return ProductDetailResponse.builder()
-                .product(ProductServiceExtension.toResponse(_productAttributeLinkRepository, _productMapper, product))
+                .product(ProductServiceExtension.toResponse(_productAttributeLinkRepository, _stockRepository,
+                        _productMapper, product))
                 .attributes(attributes)
                 .units(_productMapper.toUnitResponses(_productUnitRepository.findByProductIdOrderByCreatedAt(rootId)))
-                .variants(ProductServiceExtension.toResponses(_productAttributeLinkRepository, _productMapper,
+                .variants(ProductServiceExtension.toResponses(_productAttributeLinkRepository, _stockRepository, _productMapper,
                         _productRepository.findByParentIdOrderByCreatedAt(productId)))
                 .build();
     }
@@ -163,6 +170,8 @@ public class ProductService {
                 .unit(ProductServiceExtension.resolveUnit(_productUnitRepository, parent, null, request.getUnitId()))
                 .code(codes.getFirst())
                 .build();
+        ProductServiceExtension.setStockConfig(product, request.getHasStock(), request.getValidateStock(),
+                request.getMinStock(), request.getMaxStock());
         List<ProductAttributeValue> values = ProductServiceExtension.resolveValues(_productAttributeValueRepository,
                 parent == null ? null : parent.getId(),
                 request.getAttributeValueIds());
@@ -191,7 +200,15 @@ public class ProductService {
         }
         _actionHistoryService.create(user, shop, ETypeReference.PRODUCT, ActionMessage.CREATE, info);
 
-        return _productMapper.toResponse(product, ProductServiceExtension.toIds(values));
+        StockServiceExtension.createInitial(_stockRepository, _accountRepository, _actionHistoryService, user, product,
+                request.getStock());
+        for (int i = 0; i < variants.size(); i++) {
+            StockServiceExtension.createInitial(_stockRepository, _accountRepository, _actionHistoryService, user,
+                    variants.get(i), variantRequests.get(i).getStock());
+        }
+
+        return _productMapper.toResponse(product, ProductServiceExtension.toIds(values),
+                request.getStock() == null ? 0L : request.getStock());
     }
 
     @Transactional
@@ -222,6 +239,9 @@ public class ProductService {
         product.setImageUrl(ProductServiceExtension.resolveImageUrl(shopId, request.getImageUrl()));
         product.setProductCategory(category);
         product.setUnit(unit);
+        ProductServiceExtension.setStockConfig(product, request.getHasStock(), request.getValidateStock(),
+                request.getMinStock() == null ? product.getMinStock() : request.getMinStock().orElse(null),
+                request.getMaxStock() == null ? product.getMaxStock() : request.getMaxStock().orElse(null));
         for (Product variant : _productRepository.findByParentIdOrderByCreatedAt(productId)) {
             variant.setProductCategory(category);
         }
@@ -235,7 +255,29 @@ public class ProductService {
                     ActionHistoryServiceExtension.toUpdateDetail(oldInfo, newInfo));
         }
 
-        return _productMapper.toResponse(product, ProductServiceExtension.toIds(values));
+        return _productMapper.toResponse(product, ProductServiceExtension.toIds(values),
+                StockServiceExtension.getCurrentStock(_stockRepository, productId));
+    }
+
+    @Transactional
+    public ProductResponse updateStockStatus(UserHeader user, UUID shopId, UUID productId,
+            ProductStockStatusRequest request) {
+        Shop shop = ShopServiceExtension.getManagedShop(_shopRepository, user, shopId);
+
+        Product product = StockServiceExtension.getProductForUpdate(_productRepository, shopId, productId);
+        List<ProductAttributeValue> values = ProductServiceExtension.getValues(_productAttributeValueRepository,
+                _productAttributeLinkRepository, productId);
+        if (!product.getHasStock().equals(request.getHasStock())) {
+            String oldInfo = ProductServiceExtension.toHistoryInfo(product, values);
+            product.setHasStock(request.getHasStock());
+            product = ProductServiceExtension.save(_productRepository, product);
+            _actionHistoryService.create(user, shop, ETypeReference.PRODUCT, ActionMessage.UPDATE,
+                    ActionHistoryServiceExtension.toUpdateDetail(oldInfo,
+                            ProductServiceExtension.toHistoryInfo(product, values)));
+        }
+
+        return _productMapper.toResponse(product, ProductServiceExtension.toIds(values),
+                StockServiceExtension.getCurrentStock(_stockRepository, productId));
     }
 
     @Transactional
@@ -392,7 +434,7 @@ public class ProductService {
             List<List<ProductAttributeValue>> values = new ArrayList<>();
             for (int i = 0; i < requests.size(); i++) {
                 ProductVariantCreateRequest request = requests.get(i);
-                variants.add(Product.builder()
+                Product variant = Product.builder()
                         .shop(root.getShop())
                         .parent(root)
                         .productCategory(root.getProductCategory())
@@ -403,7 +445,10 @@ public class ProductService {
                         .salePrice(request.getSalePrice())
                         .costPrice(request.getCostPrice())
                         .imageUrl(resolveImageUrl(root.getShop().getId(), request.getImageUrl()))
-                        .build());
+                        .build();
+                setStockConfig(variant, request.getHasStock(), request.getValidateStock(), request.getMinStock(),
+                        request.getMaxStock());
+                variants.add(variant);
                 values.add(selectValues(attributes, request.getAttributeValues()));
             }
 
@@ -413,6 +458,21 @@ public class ProductService {
                 saveLinks(productAttributeLinkRepository, variant.getId(), values.get(i));
             }
             return variants;
+        }
+
+        public static void setStockConfig(Product product, Boolean hasStock, Boolean validateStock, Long minStock,
+                Long maxStock) {
+            if (minStock != null && maxStock != null && minStock > maxStock) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, ErrorMessage.STOCK_INVALID_LIMIT);
+            }
+            if (hasStock != null) {
+                product.setHasStock(hasStock);
+            }
+            if (validateStock != null) {
+                product.setValidateStock(validateStock);
+            }
+            product.setMinStock(minStock);
+            product.setMaxStock(maxStock);
         }
 
         public static ProductUnit selectUnit(Map<String, ProductUnit> units, String name) {
@@ -587,18 +647,20 @@ public class ProductService {
         }
 
         public static ProductResponse toResponse(ProductAttributeLinkRepository productAttributeLinkRepository,
-                ProductMapper productMapper, Product product) {
-            return toResponses(productAttributeLinkRepository, productMapper, List.of(product)).getFirst();
+                StockRepository stockRepository, ProductMapper productMapper, Product product) {
+            return toResponses(productAttributeLinkRepository, stockRepository, productMapper, List.of(product)).getFirst();
         }
 
         public static List<ProductResponse> toResponses(
-                ProductAttributeLinkRepository productAttributeLinkRepository, ProductMapper productMapper,
-                List<Product> products) {
-            Map<UUID, List<UUID>> valueIds = getValueIds(productAttributeLinkRepository,
-                    products.stream().map(Product::getId).toList());
+                ProductAttributeLinkRepository productAttributeLinkRepository, StockRepository stockRepository,
+                ProductMapper productMapper, List<Product> products) {
+            List<UUID> ids = products.stream().map(Product::getId).toList();
+            Map<UUID, List<UUID>> valueIds = getValueIds(productAttributeLinkRepository, ids);
+            Map<UUID, Long> stocks = StockServiceExtension.getCurrentStocks(stockRepository, ids);
             return products.stream()
                     .map(product -> productMapper.toResponse(product,
-                            valueIds.getOrDefault(product.getId(), List.of())))
+                            valueIds.getOrDefault(product.getId(), List.of()),
+                            stocks.getOrDefault(product.getId(), 0L)))
                     .toList();
         }
 
@@ -620,6 +682,10 @@ public class ProductService {
                     "Giá gốc: " + product.getCostPrice(),
                     "Danh mục: " + (product.getProductCategory() == null ? "" : product.getProductCategory().getName()),
                     "Đơn vị: " + (product.getUnit() == null ? "" : product.getUnit().getName()),
+                    "Tồn kho: " + (product.getHasStock() ? "Bật" : "Tắt"),
+                    "Chặn vượt mức tồn: " + (product.getValidateStock() ? "Bật" : "Tắt"),
+                    "Tồn tối thiểu: " + (product.getMinStock() == null ? "" : product.getMinStock()),
+                    "Tồn tối đa: " + (product.getMaxStock() == null ? "" : product.getMaxStock()),
                     "Thuộc tính: " + values.stream()
                             .map(value -> value.getAttribute().getName() + " - " + value.getValue())
                             .collect(Collectors.joining(", ")));

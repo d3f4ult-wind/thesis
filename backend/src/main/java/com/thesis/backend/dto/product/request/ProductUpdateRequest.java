@@ -1,6 +1,7 @@
 package com.thesis.backend.dto.product.request;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
@@ -44,6 +45,18 @@ public class ProductUpdateRequest {
 
     @JsonProperty("image_url")
     private String imageUrl;
+
+    @JsonProperty("has_stock")
+    private Boolean hasStock;
+
+    @JsonProperty("validate_stock")
+    private Boolean validateStock;
+
+    @JsonProperty("min_stock")
+    private Optional<Long> minStock;
+
+    @JsonProperty("max_stock")
+    private Optional<Long> maxStock;
 
     @JsonProperty("attribute_value_ids")
     private List<@NotNull(message = ErrorMessage.PRODUCT_ATTRIBUTE_VALUE_INVALID) UUID> attributeValueIds;

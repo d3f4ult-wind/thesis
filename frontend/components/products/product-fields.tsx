@@ -5,6 +5,7 @@ import { ImagePlus, LoaderCircle, X } from "lucide-react";
 import { AttributeRows } from "@/components/products/attribute-rows";
 import type { ProductFormErrors, ProductFormValues } from "@/components/products/product-form";
 import { ProductImage } from "@/components/products/product-image";
+import { QuantityField } from "@/components/stock/quantity-field";
 import { Button } from "@/components/ui/button";
 import { SelectField, TextAreaField, TextField } from "@/components/ui/field";
 import { errorMessage } from "@/lib/api";
@@ -105,6 +106,86 @@ function ImageField({ shopId, value, isUploading, onUploadingChange, onChange }:
   );
 }
 
+interface CheckFieldProps {
+  label: string;
+  description: string;
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+}
+
+function CheckField({ label, description, checked, onChange }: CheckFieldProps) {
+  return (
+    <label className="flex cursor-pointer items-start gap-3 text-sm">
+      <input
+        type="checkbox"
+        checked={checked}
+        onChange={(event) => onChange(event.target.checked)}
+        className="mt-0.5 size-4 shrink-0 accent-yellow-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-yellow-500"
+      />
+      <span>
+        <span className="block font-medium">{label}</span>
+        <span className="text-zinc-600">{description}</span>
+      </span>
+    </label>
+  );
+}
+
+interface StockFieldsProps {
+  values: ProductFormValues;
+  errors: ProductFormErrors;
+  hasInitialStock: boolean;
+  onChange: (values: Partial<ProductFormValues>) => void;
+}
+
+function StockFields({ values, errors, hasInitialStock, onChange }: StockFieldsProps) {
+  const isOpen = values.hasStock || Boolean(errors.minStock || errors.maxStock);
+  return (
+    <div className="space-y-4 rounded-lg border border-zinc-200 p-4">
+      <CheckField
+        label="Quản lý tồn kho"
+        description="Cho phép nhập, xuất và theo dõi số lượng."
+        checked={values.hasStock}
+        onChange={(hasStock) => onChange({ hasStock })}
+      />
+      {isOpen && (
+        <>
+          {hasInitialStock && (
+            <QuantityField
+              label="Tồn ban đầu"
+              placeholder="0"
+              value={values.stock}
+              error={errors.stock}
+              onChange={(stock) => onChange({ stock })}
+            />
+          )}
+          <div className="grid grid-cols-2 gap-4">
+            <QuantityField
+              label="Tồn tối thiểu"
+              placeholder="Không giới hạn"
+              value={values.minStock}
+              error={errors.minStock}
+              onChange={(minStock) => onChange({ minStock })}
+            />
+            <QuantityField
+              label="Tồn tối đa"
+              placeholder="Không giới hạn"
+              value={values.maxStock}
+              error={errors.maxStock}
+              onChange={(maxStock) => onChange({ maxStock })}
+            />
+          </div>
+          <CheckField
+            label="Chặn khi vượt mức tồn"
+            description="Không cho nhập quá mức tối đa hoặc xuất dưới mức tối thiểu."
+            checked={values.validateStock}
+            onChange={(validateStock) => onChange({ validateStock })}
+          />
+        </>
+      )}
+    </div>
+  );
+}
+
 interface ProductFieldsProps {
   shopId: string;
   values: ProductFormValues;
@@ -113,6 +194,7 @@ interface ProductFieldsProps {
   attributes?: ProductAttribute[];
   units?: ProductUnit[];
   isVariant?: boolean;
+  hasInitialStock?: boolean;
   isUploading: boolean;
   onUploadingChange: (isUploading: boolean) => void;
   onChange: (values: Partial<ProductFormValues>) => void;
@@ -126,6 +208,7 @@ export function ProductFields({
   attributes = [],
   units = [],
   isVariant = false,
+  hasInitialStock = false,
   isUploading,
   onUploadingChange,
   onChange,
@@ -184,6 +267,7 @@ export function ProductFields({
           onChange={(costPrice) => onChange({ costPrice })}
         />
       </div>
+      <StockFields values={values} errors={errors} hasInitialStock={hasInitialStock} onChange={onChange} />
       {!isVariant && (
         <TextAreaField
           label="Mô tả"

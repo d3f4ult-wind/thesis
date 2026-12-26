@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { ProductFields } from "@/components/products/product-fields";
 import {
+  EMPTY_PRODUCT_FORM,
   hasErrors,
   selectedValueNames,
   toProductForm,
@@ -11,8 +12,8 @@ import {
   type ProductFormValues,
 } from "@/components/products/product-form";
 import { Button } from "@/components/ui/button";
-import { FormError } from "@/components/ui/field";
 import { Overlay, OverlayBody, OverlayFooter } from "@/components/ui/overlay";
+import { useToast } from "@/components/ui/toast";
 import { errorMessage } from "@/lib/api";
 import type { Product, ProductDetail } from "@/types/warehouse";
 
@@ -20,20 +21,25 @@ interface VariantSheetProps {
   shopId: string;
   root: ProductDetail;
   variant?: Product;
+  hasInitialStock: boolean;
   onSubmit: (values: ProductFormValues) => Promise<void>;
   onClose: () => void;
 }
 
-function toInitialValues(root: ProductDetail, variant?: Product): ProductFormValues {
-  if (variant) return toProductForm(variant, root.attributes);
-  return { ...toProductForm(root.product, []), code: "", description: "", unitId: "", imageUrl: null };
+function toInitialValues(root: ProductDetail, hasInitialStock: boolean, variant?: Product): ProductFormValues {
+  if (variant) {
+    const stock = hasInitialStock && variant.stock !== 0 ? String(variant.stock) : "";
+    return { ...toProductForm(variant, root.attributes), stock };
+  }
+  const { name, categoryId, salePrice, costPrice } = toProductForm(root.product, []);
+  return { ...EMPTY_PRODUCT_FORM, name, categoryId, salePrice, costPrice };
 }
 
-export function VariantSheet({ shopId, root, variant, onSubmit, onClose }: VariantSheetProps) {
-  const [form, setForm] = useState(() => toInitialValues(root, variant));
+export function VariantSheet({ shopId, root, variant, hasInitialStock, onSubmit, onClose }: VariantSheetProps) {
+  const showToast = useToast();
+  const [form, setForm] = useState(() => toInitialValues(root, hasInitialStock, variant));
   const [isNameEdited, setIsNameEdited] = useState(Boolean(variant));
   const [errors, setErrors] = useState<ProductFormErrors>({});
-  const [error, setError] = useState("");
   const [isUploading, setIsUploading] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -55,13 +61,12 @@ export function VariantSheet({ shopId, root, variant, onSubmit, onClose }: Varia
     event.preventDefault();
     const nextErrors = validateProductForm(values);
     setErrors(nextErrors);
-    setError("");
     if (hasErrors(nextErrors) || isUploading) return;
     setIsSubmitting(true);
     try {
       await onSubmit(values);
     } catch (cause) {
-      setError(errorMessage(cause));
+      showToast(errorMessage(cause), "error");
       setIsSubmitting(false);
     }
   }
@@ -75,7 +80,6 @@ export function VariantSheet({ shopId, root, variant, onSubmit, onClose }: Varia
     >
       <form noValidate onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
         <OverlayBody>
-          <FormError message={error} />
           <ProductFields
             shopId={shopId}
             values={values}
@@ -83,6 +87,7 @@ export function VariantSheet({ shopId, root, variant, onSubmit, onClose }: Varia
             attributes={root.attributes}
             units={root.units}
             isVariant
+            hasInitialStock={hasInitialStock}
             isUploading={isUploading}
             onUploadingChange={setIsUploading}
             onChange={handleChange}

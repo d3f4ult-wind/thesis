@@ -250,6 +250,7 @@ export function ProductsView() {
                   selection={selection}
                   sort={query.sort}
                   onSort={handleSort}
+                  onStockChanged={reload}
                   onDelete={(product) => setPanel({ type: "delete", product })}
                 />
               </div>

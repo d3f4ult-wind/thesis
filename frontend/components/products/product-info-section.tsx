@@ -12,8 +12,8 @@ import {
   type ProductFormErrors,
   type ProductFormValues,
 } from "@/components/products/product-form";
+import { StockButton } from "@/components/stock/stock-button";
 import { Button } from "@/components/ui/button";
-import { FormError } from "@/components/ui/field";
 import { useToast } from "@/components/ui/toast";
 import { errorMessage } from "@/lib/api";
 import { updateProduct } from "@/lib/products";
@@ -33,7 +33,6 @@ export function ProductInfoSection({ shopId, root, categories, onChanged }: Prod
   const [form, setForm] = useState(saved);
   const [unitChoice, setUnitChoice] = useState<{ from: string; to: string } | null>(null);
   const [errors, setErrors] = useState<ProductFormErrors>({});
-  const [error, setError] = useState("");
   const [isUploading, setIsUploading] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -50,7 +49,6 @@ export function ProductInfoSection({ shopId, root, categories, onChanged }: Prod
     event.preventDefault();
     const nextErrors = validateProductForm(values);
     setErrors(nextErrors);
-    setError("");
     if (hasErrors(nextErrors) || isUploading) return;
     setIsSubmitting(true);
     try {
@@ -63,17 +61,24 @@ export function ProductInfoSection({ shopId, root, categories, onChanged }: Prod
       showToast("Đã lưu thông tin sản phẩm.");
       onChanged();
     } catch (cause) {
-      setError(errorMessage(cause));
+      showToast(errorMessage(cause), "error");
     } finally {
       setIsSubmitting(false);
     }
   }
 
   return (
-    <DetailCard title="Thông tin chung">
+    <DetailCard
+      title="Thông tin chung"
+      action={
+        <div className="flex items-center gap-1 text-sm text-zinc-600">
+          Tồn kho:
+          <StockButton shopId={shopId} product={product} onChanged={onChanged} />
+        </div>
+      }
+    >
       <form noValidate onSubmit={handleSubmit}>
         <fieldset disabled={isSubmitting} className="space-y-5 p-4">
-          <FormError message={error} />
           <ProductFields
             shopId={shopId}
             values={values}
@@ -98,7 +103,6 @@ export function ProductInfoSection({ shopId, root, categories, onChanged }: Prod
                 setForm(saved);
                 setUnitChoice(null);
                 setErrors({});
-                setError("");
               }}
             >
               Bỏ thay đổi

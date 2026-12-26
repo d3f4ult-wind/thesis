@@ -14,6 +14,7 @@ import com.thesis.backend.dto.product.request.ProductAttributeValueRequest;
 import com.thesis.backend.dto.product.request.ProductCategoryRequest;
 import com.thesis.backend.dto.product.request.ProductCreateRequest;
 import com.thesis.backend.dto.product.request.ProductDeleteRequest;
+import com.thesis.backend.dto.product.request.ProductStockStatusRequest;
 import com.thesis.backend.dto.product.request.ProductUnitCreateRequest;
 import com.thesis.backend.dto.product.request.ProductUnitUpdateRequest;
 import com.thesis.backend.dto.product.request.ProductUpdateRequest;
@@ -71,6 +72,14 @@ public class ProductController extends BaseController {
             @RequestParam("shop_id") UUID shopId,
             @Valid @RequestBody ProductUpdateRequest request) {
         return ResponseEntity.ok(_productService.update(getUserHeader(), shopId, id, request));
+    }
+
+    @PatchMapping("/{id}/stock-status")
+    public ResponseEntity<ProductResponse> updateStockStatus(
+            @PathVariable UUID id,
+            @RequestParam("shop_id") UUID shopId,
+            @Valid @RequestBody ProductStockStatusRequest request) {
+        return ResponseEntity.ok(_productService.updateStockStatus(getUserHeader(), shopId, id, request));
     }
 
     @DeleteMapping("/{id}")

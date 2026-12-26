@@ -57,6 +57,20 @@ public class Product implements HasCode {
     private String imageUrl;
 
     @Builder.Default
+    @Column(name = "has_stock", nullable = false)
+    private Boolean hasStock = true;
+
+    @Builder.Default
+    @Column(name = "validate_stock", nullable = false)
+    private Boolean validateStock = false;
+
+    @Column(name = "min_stock")
+    private Long minStock;
+
+    @Column(name = "max_stock")
+    private Long maxStock;
+
+    @Builder.Default
     @Column(name = "created_at", nullable = false, updatable = false)
     private OffsetDateTime createdAt = OffsetDateTime.now();
 

@@ -3,6 +3,7 @@
 import { ArrowDown, ArrowUp, ChevronsUpDown, Pencil, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { TABLE_CLASS } from "@/components/ui/table";
 import { cn, formatDateTime } from "@/lib/utils";
 import type { SortItem } from "@/types/paging";
 import type { ShopField, Shop } from "@/types/warehouse";
@@ -27,7 +28,7 @@ interface ShopsTableProps {
 
 export function ShopsTable({ shops, isLoading, sort, onSort, onEdit, onDelete }: ShopsTableProps) {
   return (
-    <table aria-busy={isLoading} className="w-full border-separate border-spacing-0 text-left text-sm">
+    <table aria-busy={isLoading} className={TABLE_CLASS}>
       <thead>
         <tr>
           {COLUMNS.map(({ field, label, className }) => {

@@ -46,6 +46,21 @@ public class ProductResponse {
     @JsonProperty("image_url")
     private String imageUrl;
 
+    @JsonProperty("has_stock")
+    private Boolean hasStock;
+
+    @JsonProperty("validate_stock")
+    private Boolean validateStock;
+
+    @JsonProperty("min_stock")
+    private Long minStock;
+
+    @JsonProperty("max_stock")
+    private Long maxStock;
+
+    @JsonProperty("stock")
+    private Long stock;
+
     @JsonProperty("attribute_value_ids")
     private List<UUID> attributeValueIds;
 

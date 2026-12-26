@@ -1,4 +1,4 @@
-export type HistoryType = "PRODUCT" | "SHOP";
+export type HistoryType = "PRODUCT" | "SHOP" | "STOCK";
 
 export interface ActionHistory {
   id: string;

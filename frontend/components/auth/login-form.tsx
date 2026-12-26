@@ -6,7 +6,8 @@ import { useRouter } from "next/navigation";
 import { Warehouse } from "lucide-react";
 import { useSession } from "@/components/auth/use-session";
 import { Button } from "@/components/ui/button";
-import { FormError, TextField } from "@/components/ui/field";
+import { TextField } from "@/components/ui/field";
+import { useToast } from "@/components/ui/toast";
 import { errorMessage } from "@/lib/api";
 import { login, restoreSession } from "@/lib/auth";
 
@@ -14,11 +15,11 @@ const BACKGROUND_URL =
   "https://media-cdn-v2.laodong.vn/storage/newsportal/2022/4/6/1031467/Bach-Khoa.jpg";
 
 export function LoginForm() {
+  const showToast = useToast();
   const router = useRouter();
   const { status } = useSession();
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
-  const [error, setError] = useState("");
   const [fieldErrors, setFieldErrors] = useState<{ phone?: string; password?: string }>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -34,14 +35,13 @@ export function LoginForm() {
       password: password.trim() ? undefined : "Vui lòng nhập mật khẩu.",
     };
     setFieldErrors(errors);
-    setError("");
     if (errors.phone || errors.password) return;
 
     setIsSubmitting(true);
     try {
       await login({ phone: phone.trim(), password });
     } catch (cause) {
-      setError(errorMessage(cause));
+      showToast(errorMessage(cause), "error");
       setIsSubmitting(false);
     }
   }
@@ -66,7 +66,6 @@ export function LoginForm() {
           onSubmit={handleSubmit}
           className="space-y-5"
         >
-          <FormError message={error} />
           <TextField
             label="Số điện thoại"
             name="phone"

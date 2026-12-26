@@ -5,6 +5,7 @@ import { AdminBadge, StatusBadge } from "@/components/accounts/account-badges";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { TABLE_CLASS } from "@/components/ui/table";
 import { cn, formatDateTime } from "@/lib/utils";
 import type { Account, AccountField } from "@/types/account";
 import type { SortItem } from "@/types/paging";
@@ -42,7 +43,7 @@ export function AccountsTable({
   onDelete,
 }: AccountsTableProps) {
   return (
-    <table aria-busy={isLoading} className="w-full border-separate border-spacing-0 text-left text-sm">
+    <table aria-busy={isLoading} className={TABLE_CLASS}>
       <thead>
         <tr>
           {COLUMNS.map(({ field, label, isSortable, className }) => {

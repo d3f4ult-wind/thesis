@@ -6,6 +6,8 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import com.thesis.backend.shared.constant.ErrorMessage;
 
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.PositiveOrZero;
@@ -38,6 +40,23 @@ public class ProductVariantCreateRequest {
 
     @JsonProperty("image_url")
     private String imageUrl;
+
+    @JsonProperty("has_stock")
+    private Boolean hasStock;
+
+    @JsonProperty("validate_stock")
+    private Boolean validateStock;
+
+    @JsonProperty("min_stock")
+    private Long minStock;
+
+    @JsonProperty("max_stock")
+    private Long maxStock;
+
+    @Min(value = -1_000_000_000L, message = ErrorMessage.STOCK_INVALID_INITIAL)
+    @Max(value = 1_000_000_000L, message = ErrorMessage.STOCK_INVALID_INITIAL)
+    @JsonProperty("stock")
+    private Long stock;
 
     @JsonProperty("unit_name")
     private String unitName;

@@ -2,8 +2,9 @@
 
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { FormError, TextField } from "@/components/ui/field";
+import { TextField } from "@/components/ui/field";
 import { Overlay, OverlayBody, OverlayFooter } from "@/components/ui/overlay";
+import { useToast } from "@/components/ui/toast";
 import { errorMessage } from "@/lib/api";
 import { validateName } from "@/lib/validation";
 import type { ProductUnit } from "@/types/warehouse";
@@ -16,10 +17,10 @@ interface UnitDialogProps {
 }
 
 export function UnitDialog({ unit, baseUnit, onSubmit, onClose }: UnitDialogProps) {
+  const showToast = useToast();
   const [name, setName] = useState(unit?.name ?? "");
   const [rate, setRate] = useState(unit?.conversion_rate ? String(unit.conversion_rate) : "");
   const [errors, setErrors] = useState<{ name?: string; rate?: string }>({});
-  const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const title = `${unit ? "Sửa" : "Thêm"} ${baseUnit ? "đơn vị quy đổi" : "đơn vị gốc"}`;
 
@@ -30,13 +31,12 @@ export function UnitDialog({ unit, baseUnit, onSubmit, onClose }: UnitDialogProp
       rate: baseUnit && !(Number(rate) > 0) ? "Tỷ lệ quy đổi phải là số nguyên lớn hơn 0." : undefined,
     };
     setErrors(nextErrors);
-    setError("");
     if (nextErrors.name || nextErrors.rate) return;
     setIsSubmitting(true);
     try {
       await onSubmit(name.trim(), baseUnit ? Number(rate) : null);
     } catch (cause) {
-      setError(errorMessage(cause));
+      showToast(errorMessage(cause), "error");
       setIsSubmitting(false);
     }
   }
@@ -45,7 +45,6 @@ export function UnitDialog({ unit, baseUnit, onSubmit, onClose }: UnitDialogProp
     <Overlay title={title} isBusy={isSubmitting} onClose={onClose}>
       <form noValidate onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
         <OverlayBody>
-          <FormError message={error} />
           <TextField
             label="Tên đơn vị"
             placeholder={baseUnit ? "Thùng" : "Lon"}

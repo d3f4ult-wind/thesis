@@ -76,6 +76,18 @@ public final class ErrorMessage {
     public static final String PRODUCT_ATTRIBUTE_SELECTION_INVALID = "Thuộc tính hoặc giá trị được chọn không tồn tại.";
     public static final String PRODUCT_UNIT_DUPLICATED = "Tên đơn vị bị trùng.";
 
+    // stock
+    public static final String STOCK_NOT_FOUND = "Không tìm thấy phiếu kho.";
+    public static final String STOCK_EMPTY_PRODUCT = "Sản phẩm không được để trống.";
+    public static final String STOCK_INVALID_AMOUNT = "Số lượng phải là số nguyên từ 1 đến 1.000.000.000.";
+    public static final String STOCK_INVALID_INITIAL = "Tồn ban đầu phải từ -1.000.000.000 đến 1.000.000.000.";
+    public static final String STOCK_INVALID_NOTE_SIZE = "Ghi chú không được vượt quá 255 ký tự.";
+    public static final String STOCK_EMPTY_STATUS = "Trạng thái tồn kho không được để trống.";
+    public static final String STOCK_DISABLED = "Sản phẩm chưa bật tồn kho.";
+    public static final String STOCK_INVALID_LIMIT = "Tồn tối thiểu không được lớn hơn tồn tối đa.";
+    public static final String STOCK_BELOW_MIN = "Tồn kho sau thao tác thấp hơn mức tồn tối thiểu.";
+    public static final String STOCK_ABOVE_MAX = "Tồn kho sau thao tác vượt quá mức tồn tối đa.";
+
     // code
     public static final String CODE_INVALID_COUNT = "Số lượng mã phải lớn hơn hoặc bằng 1.";
     public static final String CODE_NOT_ENOUGH = "Không còn đủ mã để cấp.";

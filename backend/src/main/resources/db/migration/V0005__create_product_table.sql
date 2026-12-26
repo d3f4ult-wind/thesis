@@ -10,6 +10,10 @@ CREATE TABLE product (
     sale_price           BIGINT        NOT NULL,
     cost_price           BIGINT        NOT NULL,
     image_url            TEXT,
+    has_stock            BOOLEAN       NOT NULL DEFAULT TRUE,
+    validate_stock       BOOLEAN       NOT NULL DEFAULT FALSE,
+    min_stock            BIGINT,
+    max_stock            BIGINT,
     created_at           TIMESTAMPTZ   NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at           TIMESTAMPTZ   NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
@@ -19,7 +23,8 @@ CREATE TABLE product (
     CONSTRAINT fk_product_product_category FOREIGN KEY (product_category_id, shop_id) REFERENCES product_category(id, shop_id),
     CONSTRAINT fk_product_parent FOREIGN KEY (parent_id, shop_id) REFERENCES product(id, shop_id),
     CONSTRAINT chk_product_parent_not_self CHECK (parent_id <> id),
-    CONSTRAINT chk_product_price CHECK (sale_price >= 0 AND cost_price >= 0)
+    CONSTRAINT chk_product_price CHECK (sale_price >= 0 AND cost_price >= 0),
+    CONSTRAINT chk_product_stock_limit CHECK (min_stock <= max_stock)
 );
 
 CREATE INDEX idx_product_product_category_id ON product(product_category_id);

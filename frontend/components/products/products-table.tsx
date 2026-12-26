@@ -15,10 +15,12 @@ import {
 import { ProductImage } from "@/components/products/product-image";
 import type { ProductSelection } from "@/components/products/use-product-selection";
 import type { ProductRow } from "@/components/products/use-products";
+import { StockButton } from "@/components/stock/stock-button";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Skeleton } from "@/components/ui/skeleton";
+import { TABLE_CLASS } from "@/components/ui/table";
 import { cn, formatNumber } from "@/lib/utils";
 import type { SortItem } from "@/types/paging";
 import type { Product, ProductCategory, ProductField } from "@/types/warehouse";
@@ -27,6 +29,7 @@ const COLUMNS: { field: ProductField; label: string; isSortable: boolean; isNume
   { field: "name", label: "Sản phẩm", isSortable: true },
   { field: "code", label: "Mã", isSortable: true, className: "hidden md:table-cell" },
   { field: "product_category_id", label: "Danh mục", isSortable: false, className: "hidden xl:table-cell" },
+  { field: "has_stock", label: "Tồn kho", isSortable: false, isNumeric: true },
   { field: "sale_price", label: "Giá bán", isSortable: true, isNumeric: true, className: "hidden sm:table-cell" },
   { field: "cost_price", label: "Giá vốn", isSortable: true, isNumeric: true, className: "hidden lg:table-cell" },
 ];
@@ -43,6 +46,7 @@ interface ProductsTableProps {
   selection: ProductSelection;
   sort: SortItem<ProductField>;
   onSort: (field: ProductField) => void;
+  onStockChanged: () => void;
   onDelete: (product: Product) => void;
 }
 
@@ -55,6 +59,7 @@ export function ProductsTable({
   selection,
   sort,
   onSort,
+  onStockChanged,
   onDelete,
 }: ProductsTableProps) {
   const [toggledIds, setToggledIds] = useState<string[]>([]);
@@ -76,7 +81,7 @@ export function ProductsTable({
     const ToggleIcon = isOpen ? ChevronDown : ChevronRight;
     return (
       <tr key={product.id} className={cn("hover:bg-yellow-50", isSelected ? "bg-yellow-50" : isNested && "bg-zinc-50/70")}>
-        <td className={cn(CELL_CLASS, "w-10 pr-0")}>
+        <td className={cn(CELL_CLASS, "w-10")}>
           <Checkbox
             label={variantCount > 0 ? `Chọn ${product.name} và ${variantCount} biến thể` : `Chọn ${product.name}`}
             checked={isSelected}
@@ -125,6 +130,9 @@ export function ProductsTable({
           {product.code}
         </td>
         <td className={cn(CELL_CLASS, "hidden text-zinc-600 xl:table-cell")}>{category?.name ?? "—"}</td>
+        <td className={cn(CELL_CLASS, "whitespace-nowrap text-right tabular-nums")}>
+          <StockButton shopId={shopId} product={product} onChanged={onStockChanged} />
+        </td>
         <td className={cn(CELL_CLASS, "hidden whitespace-nowrap text-right font-medium tabular-nums sm:table-cell")}>
           {formatNumber(product.sale_price)} ₫
         </td>
@@ -159,10 +167,10 @@ export function ProductsTable({
   }
 
   return (
-    <table aria-busy={isLoading} className="w-full border-separate border-spacing-0 text-left text-sm">
+    <table aria-busy={isLoading} className={TABLE_CLASS}>
       <thead>
         <tr>
-          <th scope="col" className={cn(HEAD_CLASS, "w-10 pr-0")}>
+          <th scope="col" className={cn(HEAD_CLASS, "w-10")}>
             <Checkbox
               label="Chọn tất cả sản phẩm trên trang"
               checked={selection.isAllSelected}
@@ -204,7 +212,7 @@ export function ProductsTable({
         {rows === null
           ? Array.from({ length: 8 }, (_, index) => (
               <tr key={index}>
-                <td className={cn(CELL_CLASS, "w-10 pr-0")}>
+                <td className={cn(CELL_CLASS, "w-10")}>
                   <Skeleton className="size-4" />
                 </td>
                 {COLUMNS.map(({ field, className }) => (

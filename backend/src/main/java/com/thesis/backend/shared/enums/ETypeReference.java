@@ -8,7 +8,8 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public enum ETypeReference {
     PRODUCT(0),
-    SHOP(1);
+    SHOP(1),
+    STOCK(2);
 
     @EnumeratedValue
     private final int value;

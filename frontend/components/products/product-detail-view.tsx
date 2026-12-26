@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CircleAlert, Trash2 } from "lucide-react";
 import { AttributeSection, type AttributeActions } from "@/components/products/attribute-section";
-import { toProductRequest, type ProductFormValues } from "@/components/products/product-form";
+import { toInitialStock, toProductRequest, type ProductFormValues } from "@/components/products/product-form";
 import { ProductInfoSection } from "@/components/products/product-info-section";
 import { UnitSection, type UnitActions } from "@/components/products/unit-section";
 import { VariantSection } from "@/components/products/variant-section";
@@ -148,7 +148,7 @@ export function ProductDetailView({ productId }: { productId: string }) {
       await updateProduct(shop.id, panel.variant.id, body);
       finish(`Đã lưu biến thể ${body.name}.`);
     } else {
-      await createVariant(shop.id, { ...body, parent_id: product.id });
+      await createVariant(shop.id, { ...body, parent_id: product.id, stock: toInitialStock(values) });
       finish(`Đã thêm biến thể ${body.name}.`);
     }
   }
@@ -193,6 +193,7 @@ export function ProductDetailView({ productId }: { productId: string }) {
           <ProductInfoSection shopId={shop.id} root={root} categories={categories} onChanged={reload} />
           <VariantSection
             root={root}
+            onStockChanged={reload}
             onCreate={() => setPanel({ type: "create" })}
             onEdit={(variant) => setPanel({ type: "edit", variant })}
             onDelete={(variant) => setPanel({ type: "delete", product: variant })}
@@ -209,6 +210,7 @@ export function ProductDetailView({ productId }: { productId: string }) {
           shopId={shop.id}
           root={root}
           variant={panel.type === "edit" ? panel.variant : undefined}
+          hasInitialStock={panel.type === "create"}
           onSubmit={handleVariantSubmit}
           onClose={() => setPanel(null)}
         />

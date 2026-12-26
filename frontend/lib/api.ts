@@ -104,6 +104,10 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
   }
 }
 
+export function isConflict(error: unknown): boolean {
+  return error instanceof ApiError && error.status === 409;
+}
+
 export function errorMessage(error: unknown): string {
   return error instanceof ApiError ? error.message : "Có lỗi xảy ra, vui lòng thử lại.";
 }

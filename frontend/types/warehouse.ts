@@ -44,6 +44,11 @@ export interface Product {
   sale_price: number;
   cost_price: number;
   image_url: string | null;
+  has_stock: boolean;
+  validate_stock: boolean;
+  min_stock: number | null;
+  max_stock: number | null;
+  stock: number;
   attribute_value_ids: string[];
   created_at: string;
   updated_at: string;
@@ -83,11 +88,16 @@ export interface ProductUpdateRequest {
   sale_price: number;
   cost_price: number;
   image_url: string | null;
+  has_stock: boolean;
+  validate_stock: boolean;
+  min_stock: number | null;
+  max_stock: number | null;
   attribute_value_ids: string[];
 }
 
 export interface VariantCreateRequest extends ProductUpdateRequest {
   parent_id: string;
+  stock: number;
 }
 
 export interface ProductAttributeSelection {
@@ -103,6 +113,11 @@ export interface ProductCreateRequest {
   sale_price: number;
   cost_price: number;
   image_url: string | null;
+  has_stock: boolean;
+  validate_stock: boolean;
+  min_stock: number | null;
+  max_stock: number | null;
+  stock: number;
   attributes: { name: string; values: string[] }[];
   attribute_values: ProductAttributeSelection[];
   unit: { name: string; sub_units: { name: string; conversion_rate: number }[] } | null;
@@ -113,12 +128,19 @@ export interface ProductCreateRequest {
     sale_price: number;
     cost_price: number;
     image_url: string | null;
+    has_stock: boolean;
+    validate_stock: boolean;
+    min_stock: number | null;
+    max_stock: number | null;
+    stock: number;
     unit_name: string | null;
     attribute_values: ProductAttributeSelection[];
   }[];
 }
 
 export type ProductField =
+  | "id"
+  | "has_stock"
   | "code"
   | "name"
   | "sale_price"
@@ -128,3 +150,44 @@ export type ProductField =
   | "unit_id"
   | "created_at"
   | "updated_at";
+
+export interface StockItem {
+  product_id: string;
+  parent_id: string | null;
+  product_code: string;
+  product_name: string;
+  image_url: string | null;
+  unit_id: string | null;
+  unit_name: string | null;
+  has_stock: boolean;
+  validate_stock: boolean;
+  min_stock: number | null;
+  max_stock: number | null;
+  stock: number;
+}
+
+export interface StockSlip {
+  id: string;
+  product_id: string;
+  product_code: string;
+  product_name: string;
+  account_phone: string;
+  amount: number;
+  note: string | null;
+  created_at: string;
+}
+
+export interface StockCreateRequest {
+  product_id: string;
+  amount: number;
+  note: string | null;
+}
+
+export type StockSlipField =
+  | "product_id"
+  | "product_code"
+  | "product_name"
+  | "account_phone"
+  | "amount"
+  | "note"
+  | "created_at";

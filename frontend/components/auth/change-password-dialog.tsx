@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { FormError, TextField } from "@/components/ui/field";
+import { TextField } from "@/components/ui/field";
 import { Overlay, OverlayBody, OverlayFooter } from "@/components/ui/overlay";
 import { useToast } from "@/components/ui/toast";
 import { errorMessage } from "@/lib/api";
@@ -21,7 +21,6 @@ export function ChangePasswordDialog({ onClose }: { onClose: () => void }) {
   const [next, setNext] = useState("");
   const [confirm, setConfirm] = useState("");
   const [errors, setErrors] = useState<Errors>({});
-  const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   async function handleSubmit(event: React.FormEvent) {
@@ -34,7 +33,6 @@ export function ChangePasswordDialog({ onClose }: { onClose: () => void }) {
       confirm: confirm === next ? undefined : "Mật khẩu nhập lại không khớp.",
     };
     setErrors(nextErrors);
-    setError("");
     if (nextErrors.current || nextErrors.next || nextErrors.confirm) return;
 
     setIsSubmitting(true);
@@ -43,7 +41,7 @@ export function ChangePasswordDialog({ onClose }: { onClose: () => void }) {
       showToast("Đã đổi mật khẩu.");
       onClose();
     } catch (cause) {
-      setError(errorMessage(cause));
+      showToast(errorMessage(cause), "error");
       setIsSubmitting(false);
     }
   }
@@ -52,7 +50,6 @@ export function ChangePasswordDialog({ onClose }: { onClose: () => void }) {
     <Overlay title="Đổi mật khẩu" isBusy={isSubmitting} onClose={onClose}>
       <form noValidate onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
         <OverlayBody>
-          <FormError message={error} />
           <TextField
             label="Mật khẩu hiện tại"
             type="password"

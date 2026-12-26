@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { FormError } from "@/components/ui/field";
 import { Overlay, OverlayBody, OverlayFooter } from "@/components/ui/overlay";
+import { useToast } from "@/components/ui/toast";
 import { errorMessage } from "@/lib/api";
 
 interface ConfirmDialogProps {
@@ -23,16 +23,15 @@ export function ConfirmDialog({
   onConfirm,
   onClose,
 }: ConfirmDialogProps) {
-  const [error, setError] = useState("");
+  const showToast = useToast();
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   async function handleConfirm() {
-    setError("");
     setIsSubmitting(true);
     try {
       await onConfirm();
     } catch (cause) {
-      setError(errorMessage(cause));
+      showToast(errorMessage(cause), "error");
       setIsSubmitting(false);
     }
   }
@@ -40,7 +39,6 @@ export function ConfirmDialog({
   return (
     <Overlay title={title} isBusy={isSubmitting} onClose={onClose}>
       <OverlayBody>
-        <FormError message={error} />
         <p className="text-sm text-zinc-600">{description}</p>
       </OverlayBody>
       <OverlayFooter>

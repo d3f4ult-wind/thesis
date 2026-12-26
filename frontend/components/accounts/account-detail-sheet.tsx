@@ -5,10 +5,11 @@ import { CircleAlert } from "lucide-react";
 import { StatusBadge } from "@/components/accounts/account-badges";
 import { AdminField } from "@/components/accounts/admin-field";
 import { Button } from "@/components/ui/button";
-import { FormError, TextField } from "@/components/ui/field";
+import { TextField } from "@/components/ui/field";
 import { Overlay, OverlayBody, OverlayFooter } from "@/components/ui/overlay";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StateMessage } from "@/components/ui/state-message";
+import { useToast } from "@/components/ui/toast";
 import { getAccount, updateAccount } from "@/lib/accounts";
 import { errorMessage } from "@/lib/api";
 import { formatDateTime } from "@/lib/utils";
@@ -23,6 +24,7 @@ interface AccountDetailSheetProps {
 }
 
 export function AccountDetailSheet({ accountId, isSelf, onClose, onUpdated }: AccountDetailSheetProps) {
+  const showToast = useToast();
   const [account, setAccount] = useState<Account | null>(null);
   const [loadError, setLoadError] = useState("");
   const [attempt, setAttempt] = useState(0);
@@ -30,7 +32,6 @@ export function AccountDetailSheet({ accountId, isSelf, onClose, onUpdated }: Ac
   const [password, setPassword] = useState("");
   const [isAdmin, setIsAdmin] = useState(false);
   const [errors, setErrors] = useState<{ phone?: string; password?: string }>({});
-  const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
@@ -59,7 +60,6 @@ export function AccountDetailSheet({ accountId, isSelf, onClose, onUpdated }: Ac
       password: password ? validatePassword(password) : undefined,
     };
     setErrors(nextErrors);
-    setError("");
     if (nextErrors.phone || nextErrors.password) return;
     setIsSubmitting(true);
     try {
@@ -67,7 +67,7 @@ export function AccountDetailSheet({ accountId, isSelf, onClose, onUpdated }: Ac
         await updateAccount(account.id, { phone: phone.trim(), password: password || null, is_admin: isAdmin }),
       );
     } catch (cause) {
-      setError(errorMessage(cause));
+      showToast(errorMessage(cause), "error");
       setIsSubmitting(false);
     }
   }
@@ -100,7 +100,6 @@ export function AccountDetailSheet({ accountId, isSelf, onClose, onUpdated }: Ac
       ) : (
         <form noValidate onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
           <OverlayBody>
-            <FormError message={error} />
             <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2.5 text-sm">
               <dt className="text-zinc-600">Trạng thái</dt>
               <dd>

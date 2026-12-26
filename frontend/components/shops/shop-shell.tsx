@@ -2,13 +2,13 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeftRight, CircleAlert, LoaderCircle, Package, Settings, Store } from "lucide-react";
+import { ArrowLeftRight, CircleAlert, LoaderCircle, Package, Settings, ShoppingCart, Store, Warehouse } from "lucide-react";
 import { AppShell, HeaderLink } from "@/components/layout/app-shell";
 import { INITIAL_PRODUCT_QUERY } from "@/components/products/use-products";
 import { ShopContext } from "@/components/shops/shop-context";
 import { Button } from "@/components/ui/button";
 import { StateMessage } from "@/components/ui/state-message";
-import { hasRole, ROLE_MANAGE } from "@/lib/roles";
+import { hasRole, ROLE_MANAGE, ROLE_SALE } from "@/lib/roles";
 import { getShops } from "@/lib/shops";
 import { useQuery } from "@/lib/use-query";
 
@@ -50,7 +50,13 @@ export function ShopShell({ shopId, children }: { shopId: string; children: Reac
       <AppShell
         title={shop.name}
         icon={Store}
-        items={[{ href: `/shops/${shopId}/products`, label: "Sản phẩm", icon: Package }]}
+        items={[
+          ...(hasRole(shop.role_code, ROLE_SALE)
+            ? [{ href: `/sales?shop_id=${shopId}`, label: "Bán hàng", icon: ShoppingCart }]
+            : []),
+          { href: `/shops/${shopId}/products`, label: "Sản phẩm", icon: Package },
+          { href: `/shops/${shopId}/stock`, label: "Kho", icon: Warehouse },
+        ]}
         footerItems={[{ href: `/shops/${shopId}/settings`, label: "Cài đặt", icon: Settings }]}
         headerActions={<HeaderLink href="/shops" label="Đổi cửa hàng" icon={ArrowLeftRight} />}
       >

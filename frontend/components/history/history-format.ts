@@ -3,6 +3,7 @@ import type { HistoryType } from "@/types/history";
 export const HISTORY_TYPES: { value: HistoryType; label: string }[] = [
   { value: "PRODUCT", label: "Sản phẩm" },
   { value: "SHOP", label: "Cửa hàng" },
+  { value: "STOCK", label: "Kho" },
 ];
 
 const OLD_HEADING = "Thông tin cũ:\n";

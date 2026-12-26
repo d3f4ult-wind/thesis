@@ -53,6 +53,10 @@ export function updateProduct(shopId: string, id: string, body: ProductUpdateReq
   return request<Product>(url(shopId, `/${id}`), { method: "PUT", body });
 }
 
+export function updateStockStatus(shopId: string, id: string, hasStock: boolean) {
+  return request<Product>(url(shopId, `/${id}/stock-status`), { method: "PATCH", body: { has_stock: hasStock } });
+}
+
 export function deleteProduct(shopId: string, id: string) {
   return request<boolean>(url(shopId, `/${id}`), { method: "DELETE" });
 }
