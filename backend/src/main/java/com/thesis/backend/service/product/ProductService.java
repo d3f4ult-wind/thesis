@@ -63,6 +63,7 @@ import com.thesis.backend.service.storage.ImageService;
 import com.thesis.backend.shared.constant.ActionMessage;
 import com.thesis.backend.shared.constant.ErrorMessage;
 import com.thesis.backend.shared.controller.UserHeader;
+import com.thesis.backend.shared.enums.ERole;
 import com.thesis.backend.shared.enums.EStorageFolder;
 import com.thesis.backend.shared.enums.ETypeReference;
 import com.thesis.backend.shared.filter.PagedResponse;
@@ -92,7 +93,7 @@ public class ProductService {
 
     @Transactional(readOnly = true)
     public PagedResponse<ProductResponse> search(UserHeader user, UUID shopId, TableFilterRequest request) {
-        ShopServiceExtension.getManagedShop(_shopRepository, user, shopId);
+        ShopServiceExtension.getShopByRoles(_shopRepository, user, shopId, ERole.MANAGE, ERole.SALE);
 
         Specification<Product> filter = SpecificationBuilder.build(request, ProductFilterConfig.CONFIG);
         Specification<Product> specification = filter

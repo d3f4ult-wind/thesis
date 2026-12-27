@@ -1,5 +1,6 @@
 package com.thesis.backend.service.shop;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -139,10 +140,15 @@ public class ShopService {
         }
 
         public static Shop getManagedShop(ShopRepository shopRepository, UserHeader user, UUID shopId) {
+            return getShopByRoles(shopRepository, user, shopId, ERole.MANAGE);
+        }
+
+        public static Shop getShopByRoles(ShopRepository shopRepository, UserHeader user, UUID shopId,
+                ERole... roles) {
             Shop shop = getShop(shopRepository, shopId);
 
             String roleCode = shopRepository.findRoleCode(shopId, UUID.fromString(user.getId())).orElse(null);
-            if (!RoleService.hasRole(roleCode, ERole.MANAGE)) {
+            if (Arrays.stream(roles).noneMatch(role -> RoleService.hasRole(roleCode, role))) {
                 throw new ResponseStatusException(HttpStatus.FORBIDDEN, ErrorMessage.SHOP_FORBIDDEN);
             }
 

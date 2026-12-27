@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
-import { ShoppingCart } from "lucide-react";
 import { RoleGuard } from "@/components/auth/role-guard";
 import { SimpleShell } from "@/components/layout/simple-shell";
 import { ManageLink } from "@/components/sales/manage-link";
-import { StateMessage } from "@/components/ui/state-message";
+import { SalesView } from "@/components/sales/sales-view";
 
 export const metadata: Metadata = { title: "Bán hàng" };
 
@@ -12,15 +11,12 @@ interface SalesPageProps {
 }
 
 export default async function SalesPage({ searchParams }: SalesPageProps) {
-  const { shop_id: shopId } = await searchParams;
+  const { shop_id: value } = await searchParams;
+  const shopId = typeof value === "string" ? value : null;
   return (
     <RoleGuard>
-      <SimpleShell hasHomeLink headerActions={typeof shopId === "string" && <ManageLink shopId={shopId} />}>
-        <StateMessage
-          icon={ShoppingCart}
-          title="Chưa có màn bán hàng"
-          description="Chức năng này đang được phát triển."
-        />
+      <SimpleShell hasHomeLink isWide headerActions={shopId && <ManageLink shopId={shopId} />}>
+        <SalesView shopId={shopId} />
       </SimpleShell>
     </RoleGuard>
   );

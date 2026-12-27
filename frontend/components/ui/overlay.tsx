@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 const PLACEMENTS = {
   dialog: "m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md rounded-xl border",
   right: "ml-auto h-dvh max-h-none w-full max-w-md border-l",
+  wide: "ml-auto h-dvh max-h-none w-full max-w-3xl border-l",
   left: "mr-auto h-dvh max-h-none w-72 max-w-[85vw] border-r",
 } as const;
 

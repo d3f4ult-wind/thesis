@@ -1,6 +1,6 @@
 "use client";
 
-import { CircleAlert, Search, SearchX, Warehouse } from "lucide-react";
+import { CircleAlert, Search, SearchX, Warehouse, type LucideIcon } from "lucide-react";
 import type { StockQuery } from "@/components/stock/use-stock-query";
 import { Button } from "@/components/ui/button";
 import { CONTROL_CLASS } from "@/components/ui/field";
@@ -22,6 +22,12 @@ export interface StockColumn {
 
 interface StockPanelProps<T> {
   label: string;
+  searchLabel?: string;
+  errorTitle?: string;
+  emptyIcon?: LucideIcon;
+  filters?: React.ReactNode;
+  isFiltered?: boolean;
+  onClearFilters?: () => void;
   query: StockQuery;
   result: { data: PagedResponse<T> | null; error: string; isLoading: boolean; reload: () => void };
   columns: StockColumn[];
@@ -34,6 +40,12 @@ interface StockPanelProps<T> {
 
 export function StockPanel<T>({
   label,
+  searchLabel = "Tìm tên hoặc mã",
+  errorTitle = "Không tải được dữ liệu kho",
+  emptyIcon = Warehouse,
+  filters,
+  isFiltered = false,
+  onClearFilters,
   query,
   result: { data, error, isLoading, reload },
   columns,
@@ -59,8 +71,8 @@ export function StockPanel<T>({
           />
           <input
             type="search"
-            aria-label="Tìm theo tên hoặc mã sản phẩm"
-            placeholder="Tìm tên hoặc mã"
+            aria-label={searchLabel}
+            placeholder={searchLabel}
             value={query.text}
             onChange={(event) => query.setText(event.target.value)}
             className={cn(CONTROL_CLASS, "w-full pl-9")}
@@ -68,10 +80,11 @@ export function StockPanel<T>({
         </div>
         {action}
       </div>
+      {filters}
       {error ? (
         <StateMessage
           icon={CircleAlert}
-          title="Không tải được dữ liệu kho"
+          title={errorTitle}
           description={error}
           action={<Button onClick={reload}>Thử lại</Button>}
         />
@@ -82,15 +95,24 @@ export function StockPanel<T>({
           description="Danh sách đã thay đổi từ lần tải trước."
           action={<Button onClick={() => query.setPageIndex(1)}>Về trang đầu</Button>}
         />
-      ) : isEmpty && query.paging.keyword ? (
+      ) : isEmpty && (query.paging.keyword || isFiltered) ? (
         <StateMessage
           icon={SearchX}
           title="Không có kết quả phù hợp"
-          description="Thử đổi từ khóa tìm kiếm."
-          action={<Button onClick={() => query.setText("")}>Xóa từ khóa</Button>}
+          description={isFiltered ? "Thử đổi từ khóa hoặc bộ lọc." : "Thử đổi từ khóa tìm kiếm."}
+          action={
+            <Button
+              onClick={() => {
+                query.setText("");
+                onClearFilters?.();
+              }}
+            >
+              {isFiltered ? "Xóa bộ lọc" : "Xóa từ khóa"}
+            </Button>
+          }
         />
       ) : isEmpty ? (
-        <StateMessage icon={Warehouse} title={emptyTitle} description={emptyDescription} action={action} />
+        <StateMessage icon={emptyIcon} title={emptyTitle} description={emptyDescription} action={action} />
       ) : (
         <>
           <div className="min-h-0 flex-1 overflow-auto">

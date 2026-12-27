@@ -2,6 +2,7 @@ package com.thesis.backend.repository.stock;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 import org.springframework.data.domain.Page;
@@ -28,6 +29,11 @@ public interface StockRepository extends JpaRepository<Stock, UUID>, JpaSpecific
     Page<Stock> findAll(Specification<Stock> specification, Pageable pageable);
 
     List<Stock> findByIdInAndShopIdOrderByCreatedAt(Collection<UUID> ids, UUID shopId);
+
+    List<Stock> findBySaleOrderIdInOrderByCreatedAt(Collection<UUID> saleOrderIds);
+
+    @Query("SELECT s.product.id FROM Stock s WHERE s.saleOrder.id IN :saleOrderIds")
+    Set<UUID> findProductIdsBySaleOrderIds(@Param("saleOrderIds") Collection<UUID> saleOrderIds);
 
     @Query("SELECT s.product.id AS productId, SUM(s.amount) AS stock FROM Stock s WHERE s.product.id IN :productIds GROUP BY s.product.id")
     List<ProductStock> sumByProductIds(@Param("productIds") Collection<UUID> productIds);

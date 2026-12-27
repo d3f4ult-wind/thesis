@@ -19,6 +19,7 @@ import com.thesis.backend.repository.shop.ShopRepository;
 import com.thesis.backend.service.shop.ShopService.ShopServiceExtension;
 import com.thesis.backend.shared.constant.ErrorMessage;
 import com.thesis.backend.shared.controller.UserHeader;
+import com.thesis.backend.shared.enums.ERole;
 
 import lombok.RequiredArgsConstructor;
 
@@ -31,7 +32,7 @@ public class ProductCategoryService {
 
     @Transactional(readOnly = true)
     public List<ProductCategoryResponse> getAll(UserHeader user, UUID shopId) {
-        ShopServiceExtension.getManagedShop(_shopRepository, user, shopId);
+        ShopServiceExtension.getShopByRoles(_shopRepository, user, shopId, ERole.MANAGE, ERole.SALE);
 
         return _productMapper.toCategoryResponses(_productCategoryRepository.findByShopIdOrderByName(shopId));
     }

@@ -42,7 +42,7 @@ export function StockSlipsView({ kind }: { kind: StockKind }) {
     ),
   );
 
-  const slipIds = result.data?.items.map((slip) => slip.id) ?? [];
+  const slipIds = result.data?.items.filter((slip) => !slip.sale_order_id).map((slip) => slip.id) ?? [];
   const selectedIds = slipIds.filter((id) => selection.scope === scope && selection.ids.includes(id));
   const isAllSelected = slipIds.length > 0 && selectedIds.length === slipIds.length;
 
@@ -84,7 +84,7 @@ export function StockSlipsView({ kind }: { kind: StockKind }) {
           <Checkbox
             label={`Chọn tất cả ${name} trên trang`}
             checked={isAllSelected}
-            disabled={result.isLoading || !result.data}
+            disabled={result.isLoading || slipIds.length === 0}
             onChange={() => setSelection({ scope, ids: isAllSelected ? [] : slipIds })}
           />
         }
@@ -110,7 +110,7 @@ export function StockSlipsView({ kind }: { kind: StockKind }) {
               <Checkbox
                 label={`Chọn ${name} của ${slip.product_name}`}
                 checked={selectedIds.includes(slip.id)}
-                disabled={result.isLoading}
+                disabled={result.isLoading || slip.sale_order_id !== null}
                 onChange={() => handleSelect(slip.id)}
               />
             </td>
@@ -125,16 +125,20 @@ export function StockSlipsView({ kind }: { kind: StockKind }) {
             <td className={cn(CELL_CLASS, "min-w-40 break-words text-zinc-600")}>{slip.note ?? "—"}</td>
             <td className={cn(CELL_CLASS, "whitespace-nowrap tabular-nums text-zinc-600")}>{slip.account_phone}</td>
             <td className={cn(CELL_CLASS, "text-right")}>
-              <Button
-                variant="ghost"
-                size="icon"
-                title="Xóa phiếu"
-                aria-label={`Xóa ${name} của ${slip.product_name}`}
-                className="hover:bg-rose-50 hover:text-rose-700"
-                onClick={() => setDeleting(slip)}
-              >
-                <Trash2 className="size-4" strokeWidth={1.75} aria-hidden />
-              </Button>
+              {slip.sale_order_id ? (
+                <span className="whitespace-nowrap text-xs text-zinc-600">Theo đơn hàng</span>
+              ) : (
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  title="Xóa phiếu"
+                  aria-label={`Xóa ${name} của ${slip.product_name}`}
+                  className="hover:bg-rose-50 hover:text-rose-700"
+                  onClick={() => setDeleting(slip)}
+                >
+                  <Trash2 className="size-4" strokeWidth={1.75} aria-hidden />
+                </Button>
+              )}
             </td>
           </tr>
         )}

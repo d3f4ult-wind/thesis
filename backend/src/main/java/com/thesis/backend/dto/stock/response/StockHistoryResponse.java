@@ -15,6 +15,9 @@ public class StockHistoryResponse {
     @JsonProperty("id")
     private UUID id;
 
+    @JsonProperty("sale_order_id")
+    private UUID saleOrderId;
+
     @JsonProperty("product_id")
     private UUID productId;
 

@@ -22,6 +22,8 @@ import com.thesis.backend.dto.stock.request.StockDeleteRequest;
 import com.thesis.backend.dto.stock.response.StockHistoryResponse;
 import com.thesis.backend.dto.stock.response.StockResponse;
 import com.thesis.backend.entity.product.Product;
+import com.thesis.backend.entity.sale.SaleOrder;
+import com.thesis.backend.entity.sale.SaleOrderProduct;
 import com.thesis.backend.entity.shop.Shop;
 import com.thesis.backend.entity.stock.Stock;
 import com.thesis.backend.mapper.stock.StockMapper;
@@ -126,6 +128,9 @@ public class StockService {
         public static void deleteAll(StockRepository stockRepository, ProductRepository productRepository,
                 ActionHistoryService actionHistoryService, UserHeader user, Shop shop, Set<UUID> ids) {
             List<Stock> stocks = stockRepository.findByIdInAndShopIdOrderByCreatedAt(ids, shop.getId());
+            if (stocks.stream().anyMatch(stock -> stock.getSaleOrder() != null)) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, ErrorMessage.STOCK_BELONGS_TO_SALE_ORDER);
+            }
             Set<UUID> productIds = stocks.stream().map(stock -> stock.getProduct().getId())
                     .collect(Collectors.toSet());
             Map<UUID, Product> products = productRepository.findAllForUpdate(productIds, shop.getId()).stream()
@@ -135,6 +140,11 @@ public class StockService {
                 throw new ResponseStatusException(HttpStatus.NOT_FOUND, ErrorMessage.STOCK_NOT_FOUND);
             }
 
+            createDeleteHistories(actionHistoryService, user, shop, stocks, products, currentStocks);
+        }
+
+        public static void createDeleteHistories(ActionHistoryService actionHistoryService, UserHeader user,
+                Shop shop, List<Stock> stocks, Map<UUID, Product> products, Map<UUID, Long> currentStocks) {
             for (Stock stock : stocks) {
                 Product product = products.get(stock.getProduct().getId());
                 long currentStock = currentStocks.get(product.getId());
@@ -142,6 +152,44 @@ public class StockService {
                 currentStocks.put(product.getId(), newStock);
                 actionHistoryService.create(user, shop, ETypeReference.STOCK, ActionMessage.STOCK_DELETE,
                         toHistoryInfo(product, stock, currentStock, newStock));
+            }
+        }
+
+        public static void replaceSaleOrderStocks(StockRepository stockRepository,
+                AccountRepository accountRepository, ActionHistoryService actionHistoryService, UserHeader user,
+                Shop shop, List<SaleOrder> orders, List<SaleOrderProduct> orderProducts,
+                Map<UUID, Product> products, boolean isValidated) {
+            Map<UUID, Long> oldStocks = getCurrentStocks(stockRepository, products.keySet());
+            Map<UUID, Long> currentStocks = new HashMap<>(oldStocks);
+
+            List<Stock> stocks = stockRepository
+                    .findBySaleOrderIdInOrderByCreatedAt(orders.stream().map(SaleOrder::getId).toList());
+            if (!stocks.isEmpty()) {
+                stockRepository.deleteAllDirectly(stocks.stream().map(Stock::getId).toList());
+                createDeleteHistories(actionHistoryService, user, shop, stocks, products, currentStocks);
+            }
+
+            for (SaleOrderProduct orderProduct : orderProducts) {
+                Product product = orderProduct.getProduct() == null
+                        ? null
+                        : products.get(orderProduct.getProduct().getId());
+                if (product == null || !product.getHasStock()) {
+                    continue;
+                }
+                long currentStock = currentStocks.getOrDefault(product.getId(), 0L);
+                long newStock = currentStock - orderProduct.getProductQuantity();
+                currentStocks.put(product.getId(), newStock);
+                SaleOrder order = orderProduct.getSaleOrder();
+                saveDirectly(stockRepository, accountRepository, actionHistoryService, user, product, order,
+                        currentStock, newStock, ActionMessage.SALE_ORDER_STOCK_NOTE + order.getCode(),
+                        ActionMessage.STOCK_EXPORT);
+            }
+
+            if (isValidated) {
+                currentStocks.forEach((productId, newStock) -> {
+                    long oldStock = oldStocks.getOrDefault(productId, 0L);
+                    applyChange(products.get(productId), oldStock, newStock - oldStock);
+                });
             }
         }
 
@@ -176,11 +224,19 @@ public class StockService {
                 long amount, String note, String action) {
             long newStock = applyChange(product, currentStock, amount);
 
+            return saveDirectly(stockRepository, accountRepository, actionHistoryService, user, product, null,
+                    currentStock, newStock, note, action);
+        }
+
+        public static Stock saveDirectly(StockRepository stockRepository, AccountRepository accountRepository,
+                ActionHistoryService actionHistoryService, UserHeader user, Product product, SaleOrder order,
+                long currentStock, long newStock, String note, String action) {
             Stock stock = stockRepository.save(Stock.builder()
                     .shop(product.getShop())
                     .product(product)
                     .account(accountRepository.getReferenceById(UUID.fromString(user.getId())))
-                    .amount(amount)
+                    .saleOrder(order)
+                    .amount(newStock - currentStock)
                     .note(note == null || note.isBlank() ? null : note.trim())
                     .build());
             actionHistoryService.create(user, product.getShop(), ETypeReference.STOCK, action,

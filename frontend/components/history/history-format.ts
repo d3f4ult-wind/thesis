@@ -4,6 +4,7 @@ export const HISTORY_TYPES: { value: HistoryType; label: string }[] = [
   { value: "PRODUCT", label: "Sản phẩm" },
   { value: "SHOP", label: "Cửa hàng" },
   { value: "STOCK", label: "Kho" },
+  { value: "SALE_ORDER", label: "Đơn hàng" },
 ];
 
 const OLD_HEADING = "Thông tin cũ:\n";

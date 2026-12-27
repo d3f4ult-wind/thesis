@@ -25,7 +25,7 @@ import jakarta.persistence.criteria.Root;
 public final class SpecificationBuilder {
     public static final ZoneId VN_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
     public static final String ID_PATH = "id";
-    private static final char LIKE_ESCAPE = '\\';
+    public static final char LIKE_ESCAPE = '\\';
 
     private SpecificationBuilder() {
     }
@@ -83,6 +83,10 @@ public final class SpecificationBuilder {
             sort = sort.and(Sort.by(Sort.Direction.ASC, ID_PATH));
         }
         return PageRequest.of(request.getPageIndex() - 1, request.getPageSize(), sort);
+    }
+
+    public static String toContainPattern(String keyword) {
+        return "%" + escapeLike(keyword.trim().toLowerCase(Locale.ROOT)) + "%";
     }
 
     private static List<ResolvedFilter> resolveFilters(List<FilterItem> items, FilterConfig config) {

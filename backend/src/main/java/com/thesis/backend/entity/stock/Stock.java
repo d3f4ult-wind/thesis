@@ -5,6 +5,7 @@ import java.util.UUID;
 
 import com.thesis.backend.entity.account.Account;
 import com.thesis.backend.entity.product.Product;
+import com.thesis.backend.entity.sale.SaleOrder;
 import com.thesis.backend.entity.shop.Shop;
 
 import jakarta.persistence.*;
@@ -34,6 +35,10 @@ public class Stock {
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "account_id", nullable = false, updatable = false, foreignKey = @ForeignKey(name = "fk_stock_account"))
     private Account account;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "sale_order_id", updatable = false, foreignKey = @ForeignKey(name = "fk_stock_sale_order"))
+    private SaleOrder saleOrder;
 
     @Column(name = "amount", nullable = false, updatable = false)
     private Long amount;

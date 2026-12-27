@@ -168,6 +168,7 @@ export interface StockItem {
 
 export interface StockSlip {
   id: string;
+  sale_order_id: string | null;
   product_id: string;
   product_code: string;
   product_name: string;

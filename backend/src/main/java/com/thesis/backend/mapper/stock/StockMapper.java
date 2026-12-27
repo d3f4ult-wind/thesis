@@ -24,6 +24,7 @@ public interface StockMapper {
     @Mapping(target = "productId", source = "product.id")
     @Mapping(target = "productCode", source = "product.code")
     @Mapping(target = "productName", source = "product.name")
+    @Mapping(target = "saleOrderId", source = "saleOrder.id")
     @Mapping(target = "accountPhone", source = "account.phone")
     StockHistoryResponse toHistoryResponse(Stock stock);
 

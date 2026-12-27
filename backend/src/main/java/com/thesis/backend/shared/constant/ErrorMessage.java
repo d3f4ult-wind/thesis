@@ -78,6 +78,7 @@ public final class ErrorMessage {
 
     // stock
     public static final String STOCK_NOT_FOUND = "Không tìm thấy phiếu kho.";
+    public static final String STOCK_BELONGS_TO_SALE_ORDER = "Không thể xóa phiếu kho thuộc đơn hàng, vui lòng sửa, hủy hoặc xóa đơn hàng.";
     public static final String STOCK_DELETE_EMPTY = "Vui lòng chọn ít nhất một phiếu kho để xóa.";
     public static final String STOCK_EMPTY_PRODUCT = "Sản phẩm không được để trống.";
     public static final String STOCK_INVALID_AMOUNT = "Số lượng phải là số nguyên từ 1 đến 1.000.000.000.";
@@ -88,6 +89,22 @@ public final class ErrorMessage {
     public static final String STOCK_INVALID_LIMIT = "Tồn tối thiểu không được lớn hơn tồn tối đa.";
     public static final String STOCK_BELOW_MIN = "Tồn kho sau thao tác thấp hơn mức tồn tối thiểu.";
     public static final String STOCK_ABOVE_MAX = "Tồn kho sau thao tác vượt quá mức tồn tối đa.";
+
+    // sale order
+    public static final String SALE_ORDER_NOT_FOUND = "Không tìm thấy đơn hàng.";
+    public static final String SALE_ORDER_EMPTY_IDS = "Vui lòng chọn ít nhất một đơn hàng.";
+    public static final String SALE_ORDER_EMPTY_PRODUCTS = "Đơn hàng phải có ít nhất một sản phẩm.";
+    public static final String SALE_ORDER_EMPTY_PRODUCT = "Sản phẩm trong đơn không được để trống.";
+    public static final String SALE_ORDER_PRODUCT_NOT_FOUND = "Không tìm thấy dòng sản phẩm trong đơn.";
+    public static final String SALE_ORDER_PRODUCT_DUPLICATED = "Mỗi sản phẩm chỉ được xuất hiện một lần trong đơn.";
+    public static final String SALE_ORDER_INVALID_QUANTITY = "Số lượng phải là số nguyên từ 1 đến 1.000.000.000.";
+    public static final String SALE_ORDER_INVALID_PRODUCT_DISCOUNT = "Giảm giá sản phẩm phải từ 0 đến thành tiền của sản phẩm.";
+    public static final String SALE_ORDER_INVALID_DISCOUNT = "Giảm giá đơn không được lớn hơn tổng tiền hàng.";
+    public static final String SALE_ORDER_INVALID_NOTE_SIZE = "Ghi chú không được vượt quá 255 ký tự.";
+    public static final String SALE_ORDER_INVALID_STATUS = "Chỉ được tạo đơn chờ xác nhận hoặc đã thanh toán.";
+    public static final String SALE_ORDER_NOT_PENDING = "Chỉ xác nhận được đơn đang chờ xác nhận.";
+    public static final String SALE_ORDER_CANCELLED = "Đơn hàng đã hủy, chỉ có thể xóa.";
+    public static final String SALE_ORDER_TOO_LARGE = "Giá trị đơn hàng vượt quá giới hạn cho phép.";
 
     // code
     public static final String CODE_INVALID_COUNT = "Số lượng mã phải lớn hơn hoặc bằng 1.";
