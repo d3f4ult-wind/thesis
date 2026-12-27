@@ -72,7 +72,8 @@ public class OrderController extends BaseController {
 
     /**
      * PATCH /api/orders/{id}/payment – thu nợ. PATCH = sửa MỘT PHẦN (chỉ phần thanh toán).
-     * Lưu ý: paidAmount là TỔNG đã trả. Chỉ CHỦ cửa hàng được GIẢM số đã trả (sửa khi ghi nhầm).
+     * Lưu ý: paidAmount là TỔNG đã trả; expectedPaidAmount là số đã trả màn hình đang hiện (để phát hiện máy khác vừa thu).
+     * Chỉ CHỦ cửa hàng được GIẢM số đã trả (sửa khi ghi nhầm) và phải ghi lý do vào note.
      */
     @PatchMapping("/{id}/payment")
     public OrderResponse updatePayment(@PathVariable Long id, @Valid @RequestBody UpdatePaymentRequest req,
@@ -85,6 +86,4 @@ public class OrderController extends BaseController {
     public OrderResponse cancel(@PathVariable Long id) {
         return _orderService.cancel(id);
     }
-
-    // TODO (giai đoạn 2 – F18): tra đơn theo sản phẩm, ví dụ GET /api/orders?productId=...
 }

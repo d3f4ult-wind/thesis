@@ -1,25 +1,41 @@
-%% CLASS DIAGRAM – THIẾT KẾ CHI TIẾT CÁC LỚP CHỦ ĐẠO (Chương 4, mục 4.2.2 – Hình "class_chi_tiet.png")
-%% Thuộc tính / phương thức khớp code ngày 05/12/2026 (đã lược các getter/setter do Lombok sinh).
+%%{init: {"theme":"neutral","themeVariables":{"fontSize":"16px","primaryColor":"#ffffff","mainBkg":"#ffffff","primaryBorderColor":"#333333","classText":"#000000","primaryTextColor":"#000000","lineColor":"#333333"},"class":{"nodeSpacing":18,"rankSpacing":30,"padding":6}}}%%
+%% CLASS DIAGRAM – THIẾT KẾ CHI TIẾT CÁC LỚP CHỦ ĐẠO (Chương 4, mục 4.2.2 – Hình "class_chi_tiet.png"). Cập nhật 25/12/2026.
+%% Tên thuộc tính / phương thức khớp code; dấu "..." của record là chứng từ (loại, mã) và ghi chú. Lược bỏ getter, setter, kiểu trả về và kiểu của tham số để chữ đủ to khi in.
 classDiagram
+    direction TB
+    class OrderService {
+        +create(đơn, người bán)
+        +updatePayment(id, số tiền, canDecrease)
+        +cancel(id)
+        +search(từ, đến, bộ lọc)
+        +dailyRevenue(từ, đến)
+        +bestSellers(từ, đến, số lượng, xếp theo)
+        -findAlreadySaved(đơn)
+        -findForUpdate(id)
+    }
+    class CatalogService {
+        +lockProductsForUpdate(các id)
+        +createProduct(yêu cầu)
+        +updateProduct(id, yêu cầu)
+    }
+    class StockLedger {
+        +record(sản phẩm, loại, thay đổi, ...)
+    }
     class SalesOrder {
         -Long id
         -String code
         -LocalDateTime orderDate
-        -Seller seller
         -BigDecimal subtotal
         -BigDecimal discountAmount
         -BigDecimal totalAmount
-        -PaymentMethod paymentMethod
-        -PaymentStatus paymentStatus
         -BigDecimal paidAmount
+        -PaymentStatus paymentStatus
         -OrderStatus status
-        -LocalDateTime cancelledAt
-        -List~SalesOrderItem~ items
-        +addItem(SalesOrderItem item) void
-        +applyPayment(BigDecimal paid) void
+        -String clientRequestId
+        +addItem(dòng hàng)
+        +applyPayment(số đã trả)
     }
     class SalesOrderItem {
-        -Product product
         -String productName
         -String unit
         -BigDecimal quantity
@@ -28,44 +44,21 @@ classDiagram
         -BigDecimal costPrice
         -BigDecimal lineTotal
     }
-    class OrderService {
-        +create(CreateOrderRequest req, Long sellerId) OrderResponse
-        +search(from, to, sellerId, paymentStatus, unpaidOnly, productId) List~OrderSummary~
-        +updatePayment(Long id, UpdatePaymentRequest req, boolean canDecrease) OrderResponse
-        +cancel(Long id) OrderResponse
-        +dailyRevenue(LocalDate from, LocalDate to) List~DailyRevenue~
-        +bestSellers(from, to, int limit, SalesRankBy rankBy) List~ProductSales~
-        -findForUpdate(Long id) SalesOrder
-    }
-    class StockLedger {
-        +record(Product p, MovementType type, BigDecimal change, String refType, Long refId, String note) StockMovement
-    }
     class Product {
         -Long id
         -String code
         -String name
-        -Category category
-        -Supplier supplier
-        -String unit
         -BigDecimal salePrice
         -BigDecimal costPrice
         -BigDecimal stockQty
         -BigDecimal lowStockThreshold
         -boolean active
-        +stockStatus() StockStatus
+        +stockStatus()
     }
-    class CatalogService {
-        +lockProductsForUpdate(Collection~Long~ ids) Map~Long,Product~
-        +createProduct(ProductRequest req) ProductResponse
-        +updateProduct(Long id, ProductRequest req) ProductResponse
-        +deactivateCategory(Long id) void
-        +deactivateSupplier(Long id) long
-        +lowStockProducts() List~ProductResponse~
-    }
-    SalesOrder *-- SalesOrderItem
-    SalesOrderItem --> Product
     OrderService ..> SalesOrder
     OrderService ..> CatalogService
     OrderService ..> StockLedger
-    StockLedger ..> Product
+    SalesOrder "1" *-- "1..*" SalesOrderItem
+    SalesOrderItem --> "1" Product
     CatalogService ..> Product
+    StockLedger ..> Product

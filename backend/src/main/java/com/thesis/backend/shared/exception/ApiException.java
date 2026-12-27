@@ -110,12 +110,4 @@ public class ApiException extends ResponseStatusException {
     public static ApiException badRequest(String code, String message) {
         return new ApiException(HttpStatus.BAD_REQUEST, code, message);
     }
-
-    /**
-     * Lỗi 501 – chức năng đã có API nhưng chưa làm (thường là giai đoạn 2).
-     * Frontend gặp mã NOT_IMPLEMENTED thì hiện "Đang phát triển".
-     */
-    public static ApiException notImplemented(String feature) {
-        return new ApiException(HttpStatus.NOT_IMPLEMENTED, "NOT_IMPLEMENTED", "Chức năng chưa làm: " + feature);
-    }
 }

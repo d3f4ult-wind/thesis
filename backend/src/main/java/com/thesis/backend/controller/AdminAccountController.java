@@ -20,6 +20,7 @@ import com.thesis.backend.dto.account.request.ResetPinRequest;
 import com.thesis.backend.dto.account.request.UpdateAccountRequest;
 import com.thesis.backend.dto.account.response.AccountResponse;
 import com.thesis.backend.service.account.AccountService;
+import com.thesis.backend.service.auth.AuthService;
 import com.thesis.backend.shared.controller.BaseController;
 import com.thesis.backend.shared.controller.UserHeader;
 
@@ -42,6 +43,7 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class AdminAccountController extends BaseController {
     private final AccountService _accountService;
+    private final AuthService _authService;
 
     @GetMapping
     public List<AccountResponse> list() {
@@ -66,12 +68,15 @@ public class AdminAccountController extends BaseController {
     @PostMapping("/{id}/reset-password")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void resetPassword(@PathVariable UUID id, @Valid @RequestBody ResetPasswordRequest req) {
-        _accountService.resetPassword(id, req.newPassword());
+        AccountResponse account = _accountService.resetPassword(id, req.newPassword());
+        // Người đó có thể đang bị khoá đăng nhập vì gõ sai mật khẩu cũ nhiều lần -> bỏ khoá luôn (25/12/2026).
+        _authService.unlockLogin(account.phone());
     }
 
     @PostMapping("/{id}/reset-pin")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void resetPin(@PathVariable UUID id, @Valid @RequestBody ResetPinRequest req) {
         _accountService.resetPin(id, req.newPin());
+        _authService.unlockPin(id);   // bỏ khoá đổi người bằng PIN nếu đang bị khoá
     }
 }

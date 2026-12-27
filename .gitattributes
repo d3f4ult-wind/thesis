@@ -15,3 +15,7 @@ deploy/cloud/** text eol=lf
 
 # Ảnh (biểu tượng app, hình trong báo cáo): nhị phân, Git không bao giờ đổi nội dung
 *.png binary
+
+# (25/12/2026) Thư viện giao diện đặt sẵn trong dự án: Git giữ nguyên từng byte, không đổi kiểu xuống dòng,
+# để mã SHA-256 trong frontend/assets/vendor/README.md luôn khớp.
+frontend/assets/vendor/** -text

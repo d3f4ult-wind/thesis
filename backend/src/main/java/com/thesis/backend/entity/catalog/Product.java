@@ -6,6 +6,7 @@ import java.time.LocalDateTime;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.DynamicUpdate;
 
 /**
  * ENTITY "Sản phẩm" – bảng product. Lưu thông tin hàng hoá + TỒN KHO HIỆN TẠI.
@@ -18,6 +19,9 @@ import lombok.Setter;
  *
  * Biến thể (khác màu / kích thước) = một sản phẩm riêng (D16).
  */
+// @DynamicUpdate (25/12/2026): câu UPDATE chỉ gồm các cột THẬT SỰ thay đổi. Mặc định Hibernate ghi lại mọi cột, nên sửa mỗi cái
+// tên cũng ghi đè cả cột tồn kho. CatalogService đã khoá dòng trước khi sửa; đây là lớp chặn thứ hai phòng khi quên khoá.
+@DynamicUpdate
 @Entity
 @Table(name = "product")
 @Getter

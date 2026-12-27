@@ -1,16 +1,16 @@
 @startuml
-' BIỂU ĐỒ GÓI (Chương 4, mục 4.1.2 – Hình "package_tong_quan.png"). Cập nhật 22/12/2026 theo bản refactor E:\thesis.
+' BIỂU ĐỒ GÓI (Chương 4, mục 4.1.2 – Hình "package_tong_quan.png"). Cập nhật 25/12/2026.
 ' Cùng nội dung với package-01-tong-quan.mmd (bản Mermaid). Mũi tên nét đứt = phụ thuộc (gói nguồn gọi tới gói đích).
-' Phụ thuộc giữa các gói con của service lấy từ lệnh import trong code ngày 22/12/2026.
+' Phụ thuộc giữa các gói con của service lấy từ lệnh import trong code ngày 25/12/2026.
 skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 17
 skinparam shadowing false
-skinparam packageStyle folder
 skinparam ArrowColor black
+skinparam ArrowFontSize 15
+skinparam packageStyle folder
+skinparam nodesep 28
+skinparam ranksep 34
 skinparam package {
-  BorderColor black
-  BackgroundColor white
-}
-skinparam rectangle {
   BorderColor black
   BackgroundColor white
 }
@@ -19,9 +19,7 @@ skinparam database {
   BackgroundColor white
 }
 
-package "frontend (chạy trên trình duyệt)" as FE {
-  rectangle "login · index (bán hàng) · products · inventory\norders · reports · admin · invoice\njs: api.js, ui.js, layout.js, … · css · assets" as FEfiles
-}
+package frontend
 
 package "com.thesis.backend" as BE {
   package config
@@ -31,10 +29,11 @@ package "com.thesis.backend" as BE {
     package auth
     package account
     package seller
-    package catalog
-    package inventory
-    package order
     package report
+    package order
+    package inventory
+    package catalog
+    package activity
     package errorlog
     package cache
   }
@@ -44,29 +43,31 @@ package "com.thesis.backend" as BE {
   package shared
 }
 
-database "MySQL 8\nFlyway V0001–V0005" as DB
+database "MySQL 8" as DB
 
-FEfiles ..> controller : REST / JSON
-config ..> middleware : tạo JwtAuthFilter
-middleware ..> errorlog : ghi lỗi bất ngờ
-middleware ..> repository : đọc lại tài khoản
+frontend ..> controller : REST
+config ..> middleware
+middleware ..> errorlog
+middleware ..> auth
 controller ..> service
 controller ..> dto
 service ..> repository
-service ..> dto
-repository ..> entity
-repository ..> DB : Spring Data JPA
-controller ..> shared
 service ..> shared
+repository ..> entity
+repository ..> DB
 
-auth ..> cache : refresh token, bộ đếm sai PIN
-auth ..> account : đọc AccountRepository
-account ..> seller : tạo người bán cùng tên
-order ..> catalog : khoá sản phẩm
-order ..> inventory : ghi sổ kho
-order ..> seller : đọc SellerRepository
-inventory ..> catalog : khoá sản phẩm
-catalog ..> inventory : tồn đầu kỳ (StockLedger)
-report ..> order : doanh thu, bán chạy, giá vốn
-report ..> catalog : hàng còn tồn (bán chậm)
+auth ..> cache
+auth ..> activity
+account ..> auth
+account ..> seller
+account ..> activity
+report ..> order
+report ..> catalog
+order ..> inventory
+order ..> catalog
+order ..> activity
+inventory ..> catalog
+catalog ..> inventory
+inventory ..> activity
+catalog ..> activity
 @enduml

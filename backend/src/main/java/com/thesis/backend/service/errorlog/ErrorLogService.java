@@ -30,7 +30,7 @@ import org.springframework.transaction.annotation.Transactional;
  *   -> Quản trị viên mở Nhật ký lỗi, tìm mã đó, xem vết lỗi, sửa, rồi bấm "Đã xử lý".
  *
  * Tại sao không gửi email/Telegram ngay: chưa có máy chủ mail; ghi vào CSDL là đủ cho quy mô cửa hàng.
- * Khi triển khai cloud có thể thêm gửi tin nhắn từ hàm record() (ghi ở PLAN.md).
+ * Sau này muốn báo ngay cho quản trị viên thì thêm đoạn gửi tin nhắn vào hàm record().
  */
 @Slf4j
 @Service

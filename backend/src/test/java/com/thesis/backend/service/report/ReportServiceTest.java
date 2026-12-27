@@ -42,7 +42,7 @@ class ReportServiceTest {
     private final OrderService orderService = mock(OrderService.class);
     private final CatalogService catalogService = mock(CatalogService.class);
     // Cấu hình giả: chỉ cần app.report.slow-moving-days = 30.
-    private final AppProperties props = new AppProperties(null, null, new AppProperties.Report(30), null);
+    private final AppProperties props = new AppProperties(null, null, null, new AppProperties.Report(30), null);
     private final ReportService service = new ReportService(orderService, catalogService, props);
 
     private static final LocalDate NOV_1 = LocalDate.of(2026, 11, 1);

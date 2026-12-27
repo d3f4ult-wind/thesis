@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!--
-  FILE: static/index.html
-  MÀN HÌNH: Bán hàng POS (trang chủ – ưu tiên số 1, mục 4.7, 5.1, 6A & mục 7 #2).
+  FILE: frontend/index.html
+  MÀN HÌNH: Bán hàng POS (trang chủ – ưu tiên số 1, mục 4.7, 5.1, 6A & mục 7).
   CẬP NHẬT D15:
     - Bỏ ô chọn người bán; không gửi sellerId khi POST /api/orders (người bán = người đang đăng nhập).
     - Hiện rõ "Người bán: <tên>" lấy từ GET /api/auth/me; muốn đổi người bấm nút "Đổi người" trên thanh menu.
@@ -20,11 +20,11 @@
   <link rel="icon" type="image/png" sizes="192x192" href="/assets/icons/icon-192.png">
   <link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon.png">
   <title>Bán hàng – Cửa hàng VLXD</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <!-- Thư viện giao diện + phông chữ đặt sẵn trong dự án (25/12/2026), không tải từ trang ngoài: lý do và phiên bản ở
+       assets/vendor/README.md -->
+  <link href="/assets/vendor/be-vietnam-pro-5.3.1/be-vietnam-pro.css" rel="stylesheet">
+  <link href="/assets/vendor/bootstrap-5.3.3/bootstrap.min.css" rel="stylesheet">
+  <link href="/assets/vendor/bootstrap-icons-1.11.3/bootstrap-icons.min.css" rel="stylesheet">
   <link href="/css/app.css" rel="stylesheet">
 </head>
 <body class="has-mobile-sticky-bar">
@@ -121,7 +121,12 @@
                        maxlength="500" placeholder="Giao chiều mai…">
               </div>
             </div>
+          </div>
 
+          <!-- (25/12/2026) Khối "Tổng tiền + nút Xác nhận". Trên máy bàn khối này DÍNH ở đáy màn hình (css .cart-summary):
+               giỏ có 3 món trở lên thì trước đây nút Xác nhận bị đẩy xuống dưới, phải cuộn trang mới bấm được.
+               Khối phải nằm trực tiếp trong .card-body thì mới dính được suốt chiều dài của giỏ. -->
+          <div class="cart-summary">
             <!-- Hộp tổng tiền nổi bật -->
             <div class="rounded-3 p-3 mb-3" style="background: var(--brand-primary-soft); border: 1px solid #c7ddf2;">
               <div class="d-flex justify-content-between small mb-1">
@@ -216,7 +221,7 @@
             </div>
           </div>
           <input type="text" inputmode="numeric" data-money class="form-control form-control-lg text-end fw-bold"
-                 id="pay-paid-amount" name="paidAmount" placeholder="Để trống = trả đủ">
+                 id="pay-paid-amount" name="paidAmount" placeholder="Nhập số tiền khách trả">
           <div class="form-text text-end fw-semibold money-words" id="pay-paid-preview"></div>
           <div class="invalid-feedback" id="pay-paid-error"></div>
         </div>
@@ -276,7 +281,7 @@
   </div>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="/assets/vendor/bootstrap-5.3.3/bootstrap.bundle.min.js"></script>
 <script src="/js/api.js"></script>
 <script src="/js/ui.js"></script>
 <script src="/js/layout.js"></script>

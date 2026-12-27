@@ -1,9 +1,11 @@
-> **Bản sao** từ `E:\DoAnTotNghiepWeb\docs\` (commit 88eeccc) – Nhật ký quyết định D01–D23 của dự án gốc, dùng làm chuẩn khi refactor.
-> Tên lớp / đường dẫn nhắc trong file là của **code cũ**; tra tên mới ở `REFACTOR.md` mục 4. Thay đổi do nền tảng mới (PostgreSQL, JWT…) ghi ở `REFACTOR.md` mục 5.
+# Nhật ký quyết định
 
-# Nhật ký quyết định (ADR rút gọn)
+Mỗi mục ghi: lúc đó gặp chuyện gì → chọn cách nào → vì sao, đã bỏ cách nào. Dùng để trả lời câu "sao em không làm kiểu kia?".
 
-Mỗi quyết định: bối cảnh → quyết định → lý do. Dùng làm tài liệu trả lời phản biện.
+> - D01–D23 chép từ dự án gốc `E:\DoAnTotNghiepWeb\docs\` (commit 88eeccc). Tên lớp, đường dẫn (`docs/…`, `static/…`, `app_user`) trong các mục đó là của **code cũ**;
+>   tra tên mới ở `REFACTOR.md` mục 4.
+> - D24–D26 (21/12/2026): góp ý của chủ quán sau buổi demo. D27–D37 (07–26/12/2026): chuyển nền tảng và đợt rà soát trước khi bảo vệ.
+> - 23 quyết định kỹ thuật lúc chuyển sang bộ khung mới (R01–R23) nằm riêng ở `REFACTOR.md` mục 5.
 
 ## D01 — Một tài khoản đăng nhập chung + PIN chủ cho báo cáo  ⚠️ ĐÃ ĐƯỢC THAY THẾ BỞI D15 (29/11/2026)
 > **Đã gỡ khỏi code ngày 01/12/2026** (bỏ `OwnerPinService`, `OwnerPinInterceptor`, `WebConfig`, khoá `OWNER_PIN_HASH`). Giữ mục này để giải thích lịch sử thiết kế. Thiết kế hiện hành: D15.
@@ -15,6 +17,7 @@ Mỗi quyết định: bối cảnh → quyết định → lý do. Dùng làm t
 - **Bối cảnh:** cả 3 người đi giao hàng, cần xem tồn/tạo đơn trên điện thoại (GVHD cũng gợi ý); lo PC hỏng mất dữ liệu. Mạng tại quán ổn định.
 - **Quyết định:** 1 VPS (~100–200k/tháng), Docker Compose, HTTPS. Web responsive thay vì app mobile riêng.
 - **Rủi ro:** mất mạng → không bán trên hệ thống; phương án dự phòng: ghi sổ tạm, nhập lại sau.
+- *(19/12/2026)* Đã làm sẵn thêm cách thứ hai: cài ngay trên máy ở quán, điện thoại vào qua Cloudflare Tunnel. So chi phí và ưu nhược ở `deploy/README.md`. Chờ chủ quán chọn.
 
 ## D03 — Backup: cloud là chính, sao lưu về PC quán (phương án A)
 - **Lựa chọn khác đã loại:** B (local chính, cloud chỉ đọc – điện thoại không tạo đơn được); C (đồng bộ 2 chiều offline – xung đột tồn kho, quá phạm vi).
@@ -26,6 +29,8 @@ Mỗi quyết định: bối cảnh → quyết định → lý do. Dùng làm t
 ## D05 — Mẫu Excel kê khai: tạm dùng S1a-HKD
 - **Bối cảnh:** KH làm theo mẫu hộ kinh doanh < 1 tỷ/năm nhưng chưa đưa mẫu.
 - **Quyết định:** dùng mẫu S1a-HKD (Thông tư 152/2025/TT-BTC), thiết kế để dễ đổi bố cục khi có mẫu thực tế.
+- **Kiểm lại 26/12/2026:** S1a-HKD là mẫu cho hộ không phải nộp thuế GTGT và TNCN. Ngưỡng này hiện là **1 tỷ đồng/năm** (Nghị định 141/2026/NĐ-CP ngày 29/4/2026, trước đó là 500 triệu), khớp với lời khách.
+  Quán vượt 1 tỷ thì đổi sang mẫu S2a-HKD (chỉ sửa `ExcelExportService`) và phải dùng hoá đơn điện tử. Vẫn cần hỏi quán: mẫu đang dùng, doanh thu thật.
 - **Đã làm (03/12/2026):** xem D20.
 
 ## D06 — Lợi nhuận gộp là tính năng mở rộng
@@ -51,7 +56,7 @@ Mỗi quyết định: bối cảnh → quyết định → lý do. Dùng làm t
 
 ## D12 — Spring Boot 3.5 + Flyway, Hibernate không tự sửa bảng
 - Tài liệu/hướng dẫn phổ biến nhất; schema viết tay bằng SQL (dễ đưa vào báo cáo, kiểm soát ràng buộc CHECK/FK), `ddl-auto: none`.
-- Có thể nâng lên Spring Boot 4 sau nếu cần.
+- Có thể nâng lên Spring Boot 4 sau nếu cần. → *(07/12/2026)* đã nâng, xem D27. Phần Flyway và "Hibernate không tự sửa bảng" giữ nguyên.
 
 ## D13 — Kiến trúc Modular Monolith (monolith chia module)
 - **Bối cảnh:** đồng nghiệp gợi ý tổ chức kiểu microservice (repo `E:\thesis`: 4 project `auth`, `product`, `order`, `report` riêng).
@@ -82,9 +87,9 @@ Mỗi quyết định: bối cảnh → quyết định → lý do. Dùng làm t
 | Chia theo nghiệp vụ (auth, product, order, report) | ✅ Đã có, ở mức **package** | Xem D13 |
 | Thư mục `design/` riêng cho biểu đồ | ✅ Đã có: `docs/design/` | |
 | 4 project / 4 service riêng | ❌ Không áp dụng | Xem D13 |
-| Java 25, Spring Boot 4 | ❌ Không áp dụng | Máy dev có Java 22; Spring Boot 3.5 tài liệu phổ biến hơn (D12) |
+| Java 25, Spring Boot 4 | ❌ Lúc đó không áp dụng → ✅ từ 07/12/2026 (D27) | Máy dev có Java 22; Spring Boot 3.5 tài liệu phổ biến hơn (D12) |
 | PostgreSQL | ❌ Không áp dụng | Phiếu giao nhiệm vụ ghi MySQL |
-| OAuth2 / JWT resource server | ❌ Không áp dụng | Đã chốt D15: nhiều tài khoản nhưng vẫn dùng đăng nhập phiên (session) của Spring Security – đủ cho 1 ứng dụng web, không cần JWT |
+| OAuth2 / JWT resource server | ❌ Lúc đó không áp dụng → ✅ dùng JWT từ 07/12/2026 (D27) | Đã chốt D15: nhiều tài khoản nhưng vẫn dùng đăng nhập phiên (session) của Spring Security – đủ cho 1 ứng dụng web, không cần JWT |
 | Đăng ký tài khoản, OTP qua SMS gateway | ❌ Không áp dụng | Tài khoản do ADMIN tạo (D15); SMS gateway tốn phí, phải đăng ký nhà mạng |
 | Biến thể sản phẩm | ⏸ Tạm gác (D16) | Khách chưa yêu cầu |
 | Cảnh báo “hàng đầy” | ❌ Bỏ (D17) | Không phải nhu cầu của quán |
@@ -125,6 +130,8 @@ Mỗi quyết định: bối cảnh → quyết định → lý do. Dùng làm t
   - ADMIN đổi vai trò / khoá một người đang dùng → có hiệu lực ở **lần đăng nhập / đổi người kế tiếp** của người đó (phiên đang mở giữ thông tin cũ). Chấp nhận được với quy mô quán; ghi vào phần "hạn chế" của báo cáo.
   - Chỉ đổi vai trò OWNER ↔ STAFF; không tự khoá mình; không khoá ADMIN cuối cùng (tránh mất quyền quản trị).
   - Tương thích tạm cho giao diện cũ (`sellerId` trong đơn, `/api/me.ownerUnlocked`, `/api/owner/unlock|lock`, `Api.withOwnerPin`) – **đã xoá ngày 03/12/2026** sau khi frontend cập nhật xong.
+- *(26/12/2026)* Ba vai trò và cách đổi người bằng PIN **giữ nguyên**. Cách cài đặt thì đã khác: bảng `app_user` thành `account`, đăng nhập bằng SĐT + JWT (D27),
+  đếm PIN sai theo người bị thử (D30), khoá tài khoản có hiệu lực ngay (D22, D31). Mô tả đúng hiện nay: `NGHIEP_VU.md` mục 6.1–6.3.
 
 ## D16 — Tạm gác “biến thể sản phẩm” — chốt 29/11/2026
 - **Bối cảnh:** Use Case tham khảo (từ đồng nghiệp, công ty product) có “quản lý biến thể” – ví dụ áo cùng mẫu khác màu.
@@ -243,11 +250,89 @@ Mỗi quyết định: bối cảnh → quyết định → lý do. Dùng làm t
   - Bảng sản phẩm: cột Giá nhập hiện `••••••`; nút "Hiện" ở tiêu đề cột mở cả cột, **tự che lại sau 30 giây** và khi chuyển sang thẻ / ứng dụng khác.
     Form sửa sản phẩm: ô giá nhập và dòng chữ của nó bị làm nhoè; bấm vào ô (để sửa) hoặc bấm "Hiện" thì rõ. Thêm sản phẩm mới thì không che.
     Đây là **che trên màn hình** chống nhìn trộm, **không** đổi phân quyền (NV vẫn không thấy cột này như trước – D15).
+  - *(26/12/2026)* Thêm cách xem **từng món**: bấm vào ô `••••••` của một dòng thì chỉ dòng đó hiện giá nhập, bấm sang dòng khác thì dòng trước tự che.
+    Lý do: lúc cần xem giá nhập thường là lúc khách đang đứng cạnh hỏi bớt giá; mở cả cột thì khách thấy luôn giá nhập của mọi món khác.
+    Vẫn giữ nút mở cả cột (đổi tên "Hiện hết") cho lúc vắng khách, cần so nhiều món. Cả hai cách tự che sau 30 giây.
   - Ô tiền: thẻ `<input>` có thuộc tính `data-money` được `ui.js` định dạng ngay khi gõ, giữ đúng vị trí con trỏ; Backspace ngay sau dấu chấm xoá luôn
     chữ số trước nó. Áp dụng: giá bán, giá nhập (form sản phẩm, phiếu nhập), đơn giá trong giỏ, giảm giá, khách trả, thu nợ.
   - Đọc số thành chữ theo cách đọc tiền thông dụng: "linh" (105 = một trăm linh năm), "mốt / tư / lăm", nhóm sau đọc đủ "không trăm"
     (1.050.000 = một triệu không trăm năm mươi nghìn), bỏ nhóm toàn số 0, tỷ trở lên đọc phần tỷ trước; kết thúc bằng "đồng".
   - Backend **không đổi**: vẫn kiểm tra số như cũ (`checkMoney` ở giao diện chấp nhận "80.000"; JSON gửi đi vẫn là số).
+
+## D27 — Chuyển sang Spring Boot 4, Java 25, đăng nhập bằng JWT; giữ MySQL — chốt 07/12/2026
+- **Bối cảnh:** bản đầu chạy tốt trên Spring Boot 3.5. Có bộ khung `E:\thesis` mới hơn: Spring Boot 4.0, Java 25, đăng nhập bằng JWT, thư mục chia theo tầng.
+- **Quyết định:** chuyển code sang bộ khung này. **Nghiệp vụ giữ nguyên 100%**, chỉ đổi những gì bộ khung bắt buộc: SĐT thay tên đăng nhập, JWT thay phiên, dạng JSON báo lỗi.
+  Riêng database **giữ MySQL** chứ không theo PostgreSQL của bộ khung, vì phiếu giao nhiệm vụ ghi MySQL và máy đang dùng MySQL.
+- **Vì sao JWT hợp hơn phiên?** Điện thoại và máy tính cùng dùng một bộ API; máy chủ không phải nhớ từng người đang đăng nhập. Nhược điểm của JWT là khó thu hồi, đã xử lý ở D31.
+- **Đổi lại:** phải viết lại phần đăng nhập, phân quyền và các test của phần đó. Chi tiết từng thay đổi: R01–R23 trong `REFACTOR.md`.
+
+## D28 — Mỗi giỏ hàng, mỗi phiếu nhập có một mã riêng để không lưu trùng — chốt 25/12/2026
+- **Bối cảnh:** cắt mạng đúng lúc bấm Lưu: máy chủ đã lưu xong nhưng điện thoại không biết. Người bán bấm lại là ra **hai đơn**, kho trừ hai lần. Phiếu nhập cũng vậy.
+- **Quyết định:** trình duyệt sinh một mã ngẫu nhiên cho mỗi giỏ, bấm lưu bao nhiêu lần cũng gửi mã đó. Máy chủ thấy mã đã có thì trả lại đơn cũ. Cột mã đặt UNIQUE để hai yêu cầu
+  tới cùng một lúc cũng chỉ lọt một.
+- **Đã cân nhắc:**
+  - Khoá nút Lưu trong lúc gửi: vẫn giữ, nhưng không đủ, vì mất mạng thì nút lại mở ra.
+  - Chặn hai đơn giống nhau trong vòng một phút: sai, vì hai khách khác nhau có thể mua y hệt nhau.
+- **Trường hợp khó:** lần đầu đã lưu, người bán sửa giỏ rồi mới bấm lại. Máy không đoán, nó hỏi người bán đây là đơn khác hay muốn xem lại đơn cũ.
+
+## D29 — Gửi kèm số cũ đang thấy trên màn hình — chốt 25/12/2026
+- **Bối cảnh:** Bố và Mẹ cùng mở một đơn "đã trả 200.000". Bố thu 300.000. Màn hình của Mẹ vẫn là số cũ, Mẹ thu 400.000 thì ghi đè, sổ thiếu 300.000. Khoá dòng (D09, D22) không chặn được
+  vì hai người bấm cách nhau vài phút.
+- **Quyết định:** thu nợ, kiểm kê, sửa giá sản phẩm đều gửi kèm con số người dùng đang nhìn thấy. Khác số trong database thì từ chối, tải lại số mới cho người dùng xem.
+- **Đã cân nhắc:** thêm cột `version` cho mỗi bảng (`@Version` của JPA). Làm vậy thì **bất kỳ** thay đổi nào cũng bị từ chối: đang mở form sửa giá mà có người bán một cái ấm là phải làm lại từ đầu.
+  So đúng con số liên quan thì chỉ từ chối khi thật sự có vấn đề, và câu báo nói được cụ thể "giá nhập vừa đổi".
+
+## D30 — Giới hạn số lần gõ sai mật khẩu và PIN — chốt 25/12/2026
+- **Bối cảnh:** đăng nhập sai bao nhiêu lần cũng được. PIN thì có đếm nhưng đếm theo cookie, xoá cookie là được thử lại từ đầu.
+- **Quyết định:** sai 5 lần thì khoá 5 phút, tiếp nữa là 15 phút, 1 giờ, 24 giờ. PIN đếm theo **người bị dò**. Mật khẩu đếm theo **SĐT + máy đang gõ**, cộng thêm hai mức chung cho một máy và cho một SĐT.
+- **Vì sao mật khẩu không đếm chỉ theo SĐT?** Vì kẻ xấu cố tình gõ sai vài lần là chủ quán cũng bị khoá ngoài. Đếm theo cặp thì chủ quán vẫn vào được từ máy của mình.
+- **Vì sao không dùng hình ảnh xác nhận (captcha)?** Phải gọi dịch vụ bên ngoài, và bố mẹ lớn tuổi khó dùng.
+- **Đổi lại:** bộ đếm nằm trong bộ nhớ, khởi động lại app là đếm lại từ đầu. Chấp nhận được vì người dò không tự khởi động lại máy chủ được.
+
+## D31 — Mật khẩu từ 8 ký tự; đổi mật khẩu thì mọi máy khác bị thoát — chốt 25/12/2026
+- **Bối cảnh:** mật khẩu 6 ký tự, `123456` cũng nhận. Đổi mật khẩu xong thì máy đã đăng nhập từ trước vẫn dùng tiếp được 7 ngày.
+- **Quyết định:**
+  - Ít nhất 8 ký tự, từ chối loại dễ đoán. Không bắt phải có chữ hoa, ký tự đặc biệt, vì bắt vậy thì người ta đặt `Matkhau@1` rồi dán giấy lên màn hình. Câu báo lỗi gợi ý ghép vài từ dễ nhớ.
+  - Mỗi tài khoản có số `session_version`, ghi cả vào JWT. Đổi mật khẩu, đổi PIN, bị khoá thì số này tăng, mọi vé cũ hỏng ngay.
+  - Dùng liên tục cũng phải đăng nhập lại sau tối đa 30 ngày.
+- **Đã cân nhắc:** lưu danh sách mọi vé đang dùng để xoá từng cái. Phải thêm bảng và nhớ dọn; một con số cho mỗi tài khoản là đủ.
+- **Đổi lại:** thêm một câu đọc database theo khoá chính ở mỗi lần gọi (đã có sẵn từ D22).
+
+## D32 — Nhật ký thao tác — chốt 25/12/2026
+- **Bối cảnh:** sửa giảm số khách đã trả, huỷ đơn, đổi giá, kiểm kê đều không để lại tên người làm. Thiếu tiền thì không biết hỏi ai.
+- **Quyết định:** bảng `activity_log` ghi ai, lúc nào, đổi từ bao nhiêu thành bao nhiêu. Chỉ thêm, không có chức năng sửa hay xoá. Chủ xem hết, ADMIN chỉ xem phần tài khoản.
+  Ghi trong cùng transaction với việc chính, nên không có chuyện nhật ký nói "đã thu tiền" mà đơn thì chưa.
+- **Bán hàng không ghi vào đây**, vì đơn đã có sẵn người bán và giờ bán. Ghi thêm thì nhật ký dài, tìm chỗ sửa tiền rất khó.
+- **Đã cân nhắc:** dùng thư viện tự ghi mọi thay đổi của mọi bảng (Hibernate Envers). Đầy đủ hơn nhưng sinh ra một bảng phụ cho mỗi bảng, và chủ quán đọc không hiểu.
+
+## D33 — Thư viện giao diện đặt sẵn trong dự án, thêm CSP — chốt 25/12/2026
+- **Bối cảnh:** Bootstrap, biểu tượng, biểu đồ, phông chữ tải từ trang khác trên mạng. Trang đó bị người ta sửa file là mã độc chạy ngay trong app. Quán mất mạng thì giao diện vỡ.
+- **Quyết định:** chép đúng phiên bản đang dùng vào `frontend/assets/vendor/`, ghi kèm mã SHA-256 để đối chiếu. Thêm header CSP: trình duyệt chỉ chạy file `.js` của app. Bỏ hết `onclick="…"` viết trong trang.
+- **Đã cân nhắc:** vẫn tải từ ngoài nhưng thêm mã kiểm tra (SRI). Chặn được file bị sửa, nhưng mất mạng thì vẫn vỡ giao diện.
+- **Đổi lại:** muốn nâng phiên bản thư viện thì phải tự tải về (hướng dẫn ở `frontend/assets/vendor/README.md`).
+
+## D34 — Database tự giữ luật về tiền — chốt 25/12/2026
+- **Bối cảnh:** luật "đã trả không vượt tổng đơn" chỉ có trong code Java. Code sửa sai, hoặc có người sửa thẳng trong MySQL, thì số sai vào thẳng sổ.
+- **Quyết định:** thêm ràng buộc CHECK (V0008): tổng = tiền hàng − giảm giá; đã trả ≤ tổng; tình trạng thanh toán khớp với số tiền; thành tiền = giá × số lượng; sổ kho không có dòng 0.
+- **Vì sao không viết trigger tự sửa?** Trigger chạy ngầm, đọc code Java không thấy nó. CHECK thì chỉ có một việc: sai là từ chối.
+- **Đã thử:** 5 câu UPDATE cố tình sai đều bị MySQL từ chối, toàn bộ đơn demo và đơn cũ đều qua.
+
+## D35 — Tìm hàng không phân biệt dấu, cả "đ" và "d" — chốt 25/12/2026
+- **Bối cảnh:** gõ không dấu cho nhanh: "den led", "dieu hoa" ra 0 sản phẩm, vì bảng mã cũ coi "đ" và "d" là hai chữ khác hẳn.
+- **Quyết định:** đổi bảng so sánh chữ của hai cột tên và mã sản phẩm sang `utf8mb4_0900_ai_ci` (có sẵn trong MySQL 8).
+- **Đã cân nhắc:** thêm một cột tên không dấu. Phải nhớ sửa cả hai cột mỗi khi đổi tên. Máy tìm kiếm riêng (Elasticsearch) thì quá thừa cho vài trăm sản phẩm.
+- **Đổi lại:** "ma" và "mã" ra cùng kết quả. Với danh sách vài trăm món thì ra dư vài dòng vẫn hơn là không ra.
+
+## D36 — Ô "Khách trả" không được để trống — chốt 25/12/2026
+- **Bối cảnh:** để trống thì trước đây hiểu là trả đủ. Người bán xoá số cũ để gõ số mới, lỡ bấm Lưu lúc ô đang trống là khoản nợ biến khỏi sổ.
+- **Quyết định:** giao diện bắt gõ số, hoặc bấm **Trả đủ** / **Nợ hết (0 đ)**. API vẫn hiểu "không gửi" là trả đủ như hợp đồng cũ.
+- **Lý do:** đây là tiền. Không chắc thì hỏi lại, không đoán.
+
+## D37 — Hai chương trình tự thử trên app thật — chốt 26/12/2026
+- **Bối cảnh:** 117 test chạy riêng từng lớp, không có MySQL thật nên không thử được chuyện "hai người cùng bấm một lúc". Phần thử đó trước đây làm bằng tay, không chạy lại được.
+- **Quyết định:** viết `tools/ThuDongThoi.java` và `tools/ThuBaoMat.java`, chạy bằng một lệnh, chỉ chạy được ở chế độ demo.
+- **Đã cân nhắc:** dùng công cụ có sẵn như JMeter. Phải cài thêm, và nó đo tốc độ là chính, còn ở đây cần xem **số có đúng không**.
+- **Cách biết chương trình thử không báo bừa:** cố tình bỏ khoá trong code rồi chạy lại, chương trình báo hỏng ngay (`tools/README.md`).
 
 ## Ghi chú: giải thích tên đề tài "vật liệu xây dựng"
 > Cửa hàng kinh doanh nhóm vật liệu và thiết bị hoàn thiện công trình: gạch ốp lát, thiết bị vệ sinh, vật tư điện nước, cùng thiết bị gia dụng đi kèm khi khách làm nhà — thực tế thường gọi chung là cửa hàng vật liệu xây dựng – điện nước. Hệ thống quản lý theo nhóm hàng tùy chỉnh, không gắn cứng loại hàng, nên áp dụng cho toàn bộ mặt hàng của cửa hàng.

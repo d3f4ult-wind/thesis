@@ -144,7 +144,8 @@ public class CatalogController extends BaseController {
 
     @PutMapping("/products/{id}")
     public ProductResponse updateProduct(@PathVariable Long id, @Valid @RequestBody ProductRequest req) {
-        return _catalogService.updateProduct(id, req);
+        // attachVersion: gắn lại phiên bản ảnh, nếu không phản hồi sẽ báo nhầm là sản phẩm chưa có ảnh (25/12/2026).
+        return _productImageService.attachVersion(_catalogService.updateProduct(id, req));
     }
 
     /** DELETE /api/products/{id} – ngừng kinh doanh (ẩn). */
@@ -157,7 +158,7 @@ public class CatalogController extends BaseController {
     /** POST /api/products/{id}/restore – kinh doanh lại sản phẩm đã ngừng. */
     @PostMapping("/products/{id}/restore")
     public ProductResponse restoreProduct(@PathVariable Long id) {
-        return _catalogService.restoreProduct(id);
+        return _productImageService.attachVersion(_catalogService.restoreProduct(id));
     }
 
     // ===== /api/products/{id}/image – ảnh sản phẩm (21/12/2026 – góp ý của chủ cửa hàng, D24) =====

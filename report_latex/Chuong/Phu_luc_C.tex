@@ -1,23 +1,28 @@
 \documentclass[../DoAn.tex]{subfiles}
 \begin{document}
 \providecommand{\kq}{\dots}
+% \vachkhongngat: vạch kẻ ngang mà LaTeX không được ngắt trang ngay sau nó. Đặt dưới dòng tên nhóm trong bảng kịch bản,
+% để tên nhóm không nằm trơ một mình ở cuối trang còn các dòng của nhóm thì ở trang sau (\hline và \cline đều cho ngắt ở đó).
+\makeatletter
+\providecommand{\vachkhongngat}{\noalign{\penalty\@M}\multispan\LT@cols\unskip\leaders\hrule\@height\arrayrulewidth\hfill\cr\noalign{\penalty\@M}}
+\makeatother
 % =====================================================================
 % PHỤ LỤC C – CHI TIẾT KIỂM THỬ VÀ DANH SÁCH API
 % Bảng kịch bản sinh từ docs/review/kich-ban-xau.md của bản gốc (scripts/gen_phu_luc_c.py trong E:\DoAnTotNghiepWeb).
-% 22/12/2026: sửa tay theo bản refactor E:\thesis – kịch bản 5.1 (JWT), bảng kiểm thử đơn vị (44 ca / 10 lớp),
-% bảng API (54 API lấy từ các *Controller.java, quyền lấy từ config/SecurityConfig.java).
+% 25/12/2026: cập nhật kịch bản 4.2, 4.4, 5.1, 5.3, 5.6; bảng kiểm thử đơn vị (117 ca / 18 lớp);
+% bảng API (57 API lấy từ các *Controller.java, quyền lấy từ config/SecurityConfig.java).
 % =====================================================================
 
 \section{Danh sách kịch bản kiểm thử các trường hợp bất thường}
-Bảng \ref{table:kich_ban_xau} liệt kê 47 kịch bản kiểm thử hệ thống do sinh viên và người kiểm thử xây dựng trong đợt rà soát các trường hợp bất thường, chia thành năm nhóm. Cột kết quả mong đợi là hành vi của hệ thống sau khi đã sửa lỗi; cột mức cho biết mức độ nghiêm trọng nếu hệ thống xử lý sai: Cao là sai dữ liệu tiền hoặc kho, TB là người dùng bị kẹt hoặc nhận thông báo khó hiểu, Thấp là ảnh hưởng trải nghiệm.
+Bảng \ref{table:kich_ban_xau} là 47 kịch bản bất thường do em và người kiểm thử nghĩ ra, chia thành năm nhóm. Cột kết quả mong đợi là cách hệ thống xử lý sau khi đã sửa lỗi. Cột mức cho biết nếu xử lý sai thì nghiêm trọng tới đâu: Cao là sai số tiền, tồn kho hoặc lộ quyền; TB là người dùng bị kẹt hoặc nhận thông báo khó hiểu; Thấp là chỉ gây khó chịu.
 
-\begin{longtable}{|p{0.9cm}|p{5.4cm}|p{7.1cm}|p{0.9cm}|}
+\begin{longtable}{|P{0.9cm}|P{5.0cm}|P{6.4cm}|P{0.9cm}|}
 \caption{Kịch bản kiểm thử các trường hợp bất thường}\label{table:kich_ban_xau}\\ \hline
 \textbf{Mã} & \textbf{Kịch bản} & \textbf{Kết quả mong đợi} & \textbf{Mức} \\ \hline
 \endfirsthead
 \hline \textbf{Mã} & \textbf{Kịch bản} & \textbf{Kết quả mong đợi} & \textbf{Mức} \\ \hline
-\endhead
-\multicolumn{4}{|l|}{\textbf{Xoá (ẩn) dữ liệu đang được dùng}} \\ \hline
+\endhead \hline \endlastfoot
+\multicolumn{4}{|l|}{\textbf{Xóa (ẩn) dữ liệu đang được dùng}} \\* \vachkhongngat
 1.1 & Ẩn \textbf{nhà phân phối} đang gắn với sản phẩm & Cho ẩn (``ngừng hợp tác''). Sản phẩm \textbf{vẫn giữ tên NPP} (hiện ``(ngừng hợp tác)''), vẫn bán bình thường. Sửa sản phẩm: ô NPP vẫn hiện NPP cũ $\rightarrow$ lưu không mất. Thông báo ``N sản phẩm vẫn giữ tên NPP này'' & Cao \\ \hline
 1.2 & Chọn NPP đã ngừng hợp tác cho \textbf{sản phẩm mới} / sản phẩm khác (gọi API trực tiếp) & Lỗi \texttt{SUPPLIER\_INACTIVE} ``Nhà phân phối … đã ngừng hợp tác, không chọn được'' & TB \\ \hline
 1.3 & Lập \textbf{phiếu nhập} với NPP đã ngừng hợp tác & Lỗi \texttt{SUPPLIER\_INACTIVE} & TB \\ \hline
@@ -26,9 +31,9 @@ Bảng \ref{table:kich_ban_xau} liệt kê 47 kịch bản kiểm thử hệ th�
 1.6 & Nhập hàng cho sản phẩm đã ngừng kinh doanh & \texttt{PRODUCT\_INACTIVE} ``…không nhập hàng được. Kinh doanh lại sản phẩm trước nếu cần.'' & Thấp \\ \hline
 1.7 & \textbf{Lỡ ẩn nhầm} sản phẩm / nhóm / NPP & Trang Sản phẩm (CHỦ): công tắc ``Hiện cả mục đã ẩn'' $\rightarrow$ nút \textbf{Khôi phục / Kinh doanh lại} & TB \\ \hline
 1.8 & Kinh doanh lại sản phẩm mà nhóm của nó đang bị ẩn & \texttt{CATEGORY\_INACTIVE} ``…Khôi phục nhóm hàng trước.'' & Thấp \\ \hline
-1.9 & Đơn cũ / sổ kho cũ của sản phẩm, NPP đã ẩn & Giữ nguyên (không xoá thật bao giờ); đơn chụp sẵn tên + giá lúc bán & -- \\ \hline
-1.10 & Khoá tài khoản nhân viên đã nghỉ & Như cũ + phiên đang mở bị đăng xuất ngay (xem kịch bản 5.1) & -- \\ \hline
-\multicolumn{4}{|l|}{\textbf{Nhập sai kiểu dữ liệu}} \\ \hline
+1.9 & Đơn cũ / sổ kho cũ của sản phẩm, NPP đã ẩn & Giữ nguyên (không xóa thật bao giờ); đơn chụp sẵn tên + giá lúc bán & -- \\ \hline
+1.10 & Khóa tài khoản nhân viên đã nghỉ & Như cũ + phiên đang mở bị đăng xuất ngay (xem kịch bản 5.1) & -- \\ \hline
+\multicolumn{4}{|l|}{\textbf{Nhập sai kiểu dữ liệu}} \\* \vachkhongngat
 2.1 & Gõ \textbf{chữ} vào ô tiền (``abc'', ``1tr5'', ``15k'') & Ô tiền \textbf{không gõ được chữ}; dán vào cũng bị lọc. Nếu vẫn lọt: ô đỏ + ``Giá bán: chỉ được nhập chữ số (ví dụ 1500000 hoặc 1.500.000), không có số lẻ.'' & Cao \\ \hline
 2.2 & Ô ``Tiền khách trả'' gõ chữ & Báo lỗi dưới ô, không gửi đơn & Cao \\ \hline
 2.3 & Ô đơn giá trong giỏ gõ ``1.5'' & Lỗi ``Đơn giá: … không có số lẻ'' & Cao \\ \hline
@@ -36,17 +41,17 @@ Bảng \ref{table:kich_ban_xau} liệt kê 47 kịch bản kiểm thử hệ th�
 2.5 & Số \textbf{quá lớn} (giá 99.999.999.999, số lượng 10.000.000) & Lỗi rõ: ``không được lớn hơn 10 tỷ đồng'' / ``không được lớn hơn 1.000.000'' & TB \\ \hline
 2.6 & Tổng đơn / phiếu nhập quá lớn (gõ thừa vài số 0) & \texttt{ORDER\_TOO\_LARGE} / \texttt{RECEIPT\_TOO\_LARGE} kèm số tiền để kiểm tra lại & TB \\ \hline
 2.7 & Số âm, số 0 ở số lượng & ``Dòng 1 -- Số lượng: phải lớn hơn 0'' & Thấp \\ \hline
-2.8 & Gọi API với JSON sai kiểu (\texttt{``quantity'':``ba''}) & \texttt{INVALID\_FORMAT} ``Dòng 1 -- Số lượng: phải là số (giá trị nhận được: ''ba``)'' & TB \\ \hline
-2.9 & Giá trị lạ cho danh sách cố định (\texttt{``paymentMethod'':``BITCOIN''}) & ``Hình thức thanh toán: giá trị không hợp lệ (chỉ nhận: CASH, TRANSFER)'' & Thấp \\ \hline
-2.10 & Tham số URL sai (\texttt{/api/orders?from=2026-13-01}, \texttt{/api/products/abc}) & \texttt{INVALID\_PARAM} ``Từ ngày: giá trị ''2026-13-01`` không hợp lệ (định dạng ngày: YYYY-MM-DD)'' & Thấp \\ \hline
-2.11 & Danh sách hàng chứa phần tử rỗng (\texttt{``items'':[null]}) & \texttt{VALIDATION\_ERROR} ``Dòng 1: không được để trống'' & TB \\ \hline
+2.8 & Gọi API với JSON sai kiểu (\texttt{"quantity":"ba"}) & \texttt{INVALID\_FORMAT} ``Dòng 1 -- Số lượng: phải là số (giá trị nhận được: `ba')'' & TB \\ \hline
+2.9 & Giá trị lạ cho danh sách cố định (\texttt{"paymentMethod":\allowbreak "BITCOIN"}) & ``Hình thức thanh toán: giá trị không hợp lệ (chỉ nhận: CASH, TRANSFER)'' & Thấp \\ \hline
+2.10 & Tham số URL sai (\texttt{/api/orders?\allowbreak from=2026-13-01}, \texttt{/api/\allowbreak products/abc}) & \texttt{INVALID\_PARAM} ``Từ ngày: giá trị `2026-13-01' không hợp lệ (định dạng ngày: YYYY-MM-DD)'' & Thấp \\ \hline
+2.11 & Danh sách hàng chứa phần tử rỗng (\texttt{"items":[null]}) & \texttt{VALIDATION\_ERROR} ``Dòng 1: không được để trống'' & TB \\ \hline
 2.12 & Số điện thoại có chữ (``09xx abc'') & Ô SĐT chỉ gõ được chữ số, + - . ( ) khoảng trắng; backend kiểm tra \texttt{@Pattern} & Thấp \\ \hline
-2.13 & Trùng tên nhóm hàng (khác hoa thường: ``Gạch'' / ``gạch '') & \texttt{CATEGORY\_NAME\_TAKEN} ``Đã có nhóm hàng tên ''Gạch``'' (+ ``(đang bị ẩn -- có thể khôi phục)'' nếu nhóm đó đã ẩn) & Thấp \\ \hline
-2.14 & Trùng mã sản phẩm & \texttt{PRODUCT\_CODE\_TAKEN} ``Mã ''SP001`` đã dùng cho sản phẩm `…''' & Thấp \\ \hline
+2.13 & Trùng tên nhóm hàng (khác hoa thường: ``Gạch'' và ``gạch'') & \texttt{CATEGORY\_NAME\_TAKEN} ``Đã có nhóm hàng tên `Gạch'\,'' (+ ``(đang bị ẩn -- có thể khôi phục)'' nếu nhóm đó đã ẩn) & Thấp \\ \hline
+2.14 & Trùng mã sản phẩm & \texttt{PRODUCT\_CODE\_TAKEN} ``Mã `SP001' đã dùng cho sản phẩm `…'\,'' & Thấp \\ \hline
 2.15 & Hai NPP đang hợp tác trùng tên & \texttt{SUPPLIER\_NAME\_TAKEN} & Thấp \\ \hline
 2.16 & Giá bán < giá nhập & Hỏi lại ``Giá bán thấp hơn giá nhập -- bán sẽ bị lỗ. Vẫn lưu?'' (vẫn cho lưu -- bán xả hàng) & Thấp \\ \hline
 2.17 & Tra lịch sử đơn khoảng ngày ngược / quá dài & \texttt{INVALID\_RANGE} / \texttt{RANGE\_TOO\_LARGE} (tối đa 366 ngày) & Thấp \\ \hline
-\multicolumn{4}{|l|}{\textbf{Lỗi chưa bắt được -- ứng dụng có ``sập'' không?}} \\ \hline
+\multicolumn{4}{|l|}{\textbf{Lỗi chưa bắt được -- ứng dụng có ``sập'' không?}} \\* \vachkhongngat
 3.1 & Lỗi lập trình bất ngờ (NullPointerException…) trong một API & Chỉ yêu cầu đó thất bại; transaction \textbf{rollback} (không lưu dở). Người dùng thấy: ``Đã xảy ra lỗi hệ thống (mã \textbf{E-7K3M9Q}). Lỗi đã được ghi lại cho quản trị viên…''. Lỗi lưu vào bảng \texttt{error\_log} kèm người dùng, chức năng, vết lỗi & Cao \\ \hline
 3.2 & Quản trị viên cần biết có lỗi & Trang \textbf{Quản trị $\rightarrow$ Nhật ký lỗi hệ thống}: danh sách lỗi (số lỗi chưa xử lý), xem vết lỗi, sao chép, bấm ``Đã xử lý'' & TB \\ \hline
 3.3 & Mất kết nối CSDL lúc ghi nhật ký lỗi & Vẫn trả mã lỗi cho người dùng; ghi ra file log của ứng dụng & Thấp \\ \hline
@@ -56,57 +61,66 @@ Bảng \ref{table:kich_ban_xau} liệt kê 47 kịch bản kiểm thử hệ th�
 3.7 & Lỗi JS không có try/catch (promise bị từ chối) & Hiện thông báo lỗi (\texttt{unhandledrejection} trong \texttt{ui.js}) & Thấp \\ \hline
 3.8 & Gọi sai method / sai đường dẫn API & 405 \texttt{METHOD\_NOT\_ALLOWED}, 404 \texttt{NOT\_FOUND} -- không ghi vào nhật ký lỗi & Thấp \\ \hline
 3.9 & Trình duyệt đóng tab giữa chừng & Bỏ qua, không ghi nhật ký & Thấp \\ \hline
-\multicolumn{4}{|l|}{\textbf{Thao tác đồng thời / bấm 2 lần}} \\ \hline
-4.1 & \textbf{Huỷ đơn} 2 lần liên tiếp / 2 máy cùng huỷ & Dòng đơn bị \textbf{khoá} khi huỷ: yêu cầu thứ hai chờ, rồi thấy ``đã huỷ'' $\rightarrow$ \texttt{ORDER\_CANCELLED} & Cao \\ \hline
-4.2 & Hai máy cùng \textbf{thu nợ} một đơn & Khoá dòng đơn: chạy lần lượt; máy sau báo lỗi / tải lại số mới & Cao \\ \hline
+\multicolumn{4}{|l|}{\textbf{Thao tác đồng thời / bấm 2 lần}} \\* \vachkhongngat
+4.1 & \textbf{Hủy đơn} 2 lần liên tiếp / 2 máy cùng hủy & Dòng đơn bị \textbf{khóa} khi hủy: yêu cầu thứ hai chờ, rồi thấy ``đã hủy'' $\rightarrow$ \texttt{ORDER\_CANCELLED} & Cao \\ \hline
+4.2 & Hai máy cùng \textbf{thu nợ} một đơn & Khóa dòng đơn nên chạy lần lượt. Máy sau gửi kèm số ``đã trả'' cũ, không khớp với số đang lưu $\rightarrow$ \texttt{CONCURRENT\_UPDATE}, tải lại đơn; tiền máy trước vừa thu không bị ghi đè & Cao \\ \hline
 4.3 & Hai máy cùng bán món cuối cùng & Máy sau thấy ``không đủ hàng'' & -- \\ \hline
-4.4 & Bấm ``Xác nhận đơn'' / ``Lưu phiếu nhập'' 2 lần & -- & -- \\ \hline
-4.5 & Khoá chờ quá lâu / deadlock & \texttt{CONCURRENT\_UPDATE} ``Dữ liệu vừa được người khác thay đổi. Tải lại trang rồi thử lại.'' & Thấp \\ \hline
-\multicolumn{4}{|l|}{\textbf{Tài khoản, quyền, tiền}} \\ \hline
-5.1 & ADMIN \textbf{khoá} tài khoản nhân viên đang dùng & Yêu cầu tiếp theo bị từ chối (\texttt{ACCOUNT\_DISABLED}) dù access token chưa hết hạn; phiên đăng nhập trên máy bị xoá, làm mới mã cũng bị từ chối; trang đăng nhập báo tài khoản vừa bị khoá & Cao \\ \hline
+4.4 & Bấm ``Xác nhận đơn'' / ``Lưu phiếu nhập'' 2 lần, kể cả bấm lại vì \textbf{mất mạng} & Nút bị khóa trong lúc chờ. Bấm lại sau khi mất mạng thì máy chủ nhận ra cùng một lần bấm (cùng mã), trả về bản đã lưu, không tạo bản thứ hai và không đổi kho lần nữa & Cao \\ \hline
+4.5 & Khóa chờ quá lâu / deadlock & \texttt{CONCURRENT\_UPDATE} ``Dữ liệu vừa được người khác thay đổi. Tải lại trang rồi thử lại.'' & Thấp \\ \hline
+\multicolumn{4}{|l|}{\textbf{Tài khoản, quyền, tiền}} \\* \vachkhongngat
+5.1 & ADMIN \textbf{khóa} tài khoản nhân viên đang dùng & Yêu cầu tiếp theo bị từ chối (\texttt{ACCOUNT\_DISABLED}) dù access token chưa hết hạn; phiên đăng nhập trên máy bị xóa, làm mới mã cũng bị từ chối; trang đăng nhập báo tài khoản vừa bị khóa & Cao \\ \hline
 5.2 & ADMIN \textbf{đổi vai trò} (STAFF $\rightarrow$ OWNER hoặc ngược lại) & Có hiệu lực ngay ở yêu cầu tiếp theo & TB \\ \hline
-5.3 & Nhân viên \textbf{giảm số tiền khách đã trả} (gọi API thu nợ với số nhỏ hơn) & \texttt{PAYMENT\_DECREASE\_FORBIDDEN} (403). Chỉ \textbf{CHỦ} được giảm (sửa khi ghi nhầm) & Cao \\ \hline
-5.4 & Huỷ đơn khách \textbf{đã trả tiền} & Hộp xác nhận nhắc ``Khách đã trả … -- nhớ HOÀN LẠI TIỀN cho khách'' & TB \\ \hline
+5.3 & Nhân viên \textbf{giảm số tiền khách đã trả} (gọi API thu nợ với số nhỏ hơn) & \texttt{PAYMENT\_\allowbreak DECREASE\_\allowbreak FORBIDDEN} (403). Chỉ \textbf{CHỦ} được giảm khi ghi nhầm và phải ghi lý do; nhật ký thao tác có số cũ, số mới & Cao \\ \hline
+5.4 & Hủy đơn khách \textbf{đã trả tiền} & Hộp xác nhận nhắc ``Khách đã trả … -- nhớ HOÀN LẠI TIỀN cho khách'' & TB \\ \hline
 5.5 & Máy chủ cloud để giờ \textbf{UTC} & Ứng dụng luôn chạy giờ Việt Nam (\texttt{Asia/Ho\_Chi\_Minh}) & Cao \\ \hline
-5.6 & Nhân viên gọi API của CHỦ / ADMIN & -- & -- \\ \hline
+5.6 & Nhân viên gọi thẳng API của CHỦ / ADMIN (không qua giao diện) & Bị từ chối ở máy chủ: 403 \texttt{FORBIDDEN}. Đã thử 45 API với 4 loại người dùng & Cao \\
 \end{longtable}
 
 \section{Kết quả kiểm thử đơn vị}
-Bảng \ref{table:unit_test} liệt kê bộ kiểm thử đơn vị của bản hiện tại, chạy bằng lệnh \texttt{.\textbackslash mvnw.cmd test} (cần MySQL đang chạy cho ca khởi động ứng dụng). Lần chạy ngày 11/12/2026 sau khi chuyển sang bộ khung mới có 39 ca và tất cả đều đạt. Các ô đánh dấu \kq{} là lớp có ca mới, hoặc có mã liên quan được sửa sau lần chạy đó (thêm ảnh sản phẩm và thông tin cửa hàng ngày 21/12/2026), nên cần chạy lại.
-% TODO(SV): chạy .\mvnw.cmd test, điền số ca đạt vào các ô "…" (lệnh \kq) và dòng Tổng.
+Bảng \ref{table:unit_test} là bộ kiểm thử đơn vị, chạy bằng lệnh \texttt{.\textbackslash mvnw.cmd test} (cần MySQL đang chạy cho ca khởi động ứng dụng). Lần chạy ngày 25/12/2026 có 117 ca và tất cả đều đạt.
+% TODO(SV): chạy lại .\mvnw.cmd test trên máy của mình trước khi nộp; nếu số ca hoặc ngày khác thì sửa câu trên và bảng dưới.
 
-\begin{table}[H]
-\centering
-\small
-\begin{tabular}{|p{5.2cm}|p{6.6cm}|p{1.2cm}|p{1.2cm}|}
-\hline
+% longtable: bảng dài thì tự ngắt sang trang sau (trước đây cả bảng nhảy sang trang mới, để trang này trống gần hết)
+{\small
+\begin{longtable}{|P{4.6cm}|P{6.3cm}|P{1.15cm}|P{1.15cm}|}
+\caption{Kết quả kiểm thử đơn vị}\label{table:unit_test}\\ \hline
 \textbf{Lớp kiểm thử} & \textbf{Nội dung} & \textbf{Số ca} & \textbf{Đạt} \\ \hline
-AccountServiceTest & Quy tắc tạo, sửa, khóa tài khoản & 5 & 5 \\ \hline
-AuthServiceTest & Đăng nhập trả cookie, sai mật khẩu, làm mới khi tài khoản bị khóa; đổi người bằng PIN, khóa sau 5 lần sai & 7 & 7 \\ \hline
-CatalogRulesTest & Ẩn nhóm hàng, nhà phân phối, trùng mã, khôi phục & 5 & 5 \\ \hline
-ProductImageServiceTest & Nhận dạng ảnh JPEG, PNG, WEBP; từ chối tệp rỗng, quá lớn, sai định dạng; gắn phiên bản ảnh vào sản phẩm & 5 & \kq \\ \hline
+\endfirsthead
+\hline \textbf{Lớp kiểm thử} & \textbf{Nội dung} & \textbf{Số ca} & \textbf{Đạt} \\ \hline
+\endhead \hline \endlastfoot
+OrderServiceTest & Bán hàng: tính tiền, bớt giá, đặt cọc, thiếu hàng, vẫn bán, bấm lưu hai lần; hủy đơn & 13 & 13 \\ \hline
+InventoryServiceTest & Nhập hàng, kiểm kê; bán, nhập, kiểm kê, hủy ngẫu nhiên 500 lần rồi so tồn kho với sổ kho & 8 & 8 \\ \hline
+StockLedgerTest & Sổ kho: đổi tồn và ghi sổ luôn đi cùng nhau & 2 & 2 \\ \hline
+PaymentRulesTest & Thu nợ, thu từ màn hình cũ, quyền giảm số đã trả, bắt ghi lý do, khoảng ngày tra cứu & 6 & 6 \\ \hline
+SalesOrderPaymentTest & Suy ra trạng thái thanh toán từ số đã trả & 3 & 3 \\ \hline
+AuthServiceTest & Đăng nhập, làm mới phiên, đổi người bằng PIN, các mẹo dò PIN và dò mật khẩu & 15 & 15 \\ \hline
+AttemptLimiterTest & Bộ đếm số lần sai: khóa lâu dần, nhiều yêu cầu cùng lúc & 3 & 3 \\ \hline
+SecretRulesTest & Mật khẩu và PIN dễ đoán & 22 & 22 \\ \hline
+AccountServiceTest & Tạo, sửa, khóa tài khoản; đổi mật khẩu thì máy khác bị đăng xuất & 9 & 9 \\ \hline
+CatalogRulesTest & Ẩn nhóm hàng, nhà phân phối, trùng mã, khôi phục, form sửa giá đã cũ & 6 & 6 \\ \hline
+ProductImageServiceTest & Nhận dạng ảnh JPEG, PNG, WEBP; từ chối tệp rỗng, quá lớn, sai định dạng & 5 & 5 \\ \hline
+ReportServiceTest & Doanh thu, bán chạy, bán chậm, lợi nhuận gộp & 10 & 10 \\ \hline
+ExcelExportServiceTest & Sổ doanh thu mẫu S1a-HKD & 3 & 3 \\ \hline
+ActivityLogServiceTest & Nhật ký ghi đúng người; quản trị viên không thấy chuyện mua bán & 4 & 4 \\ \hline
+GlobalException\allowbreak HandlerTest & Mất kết nối cơ sở dữ liệu thì phải báo lỗi, không bị bỏ qua & 3 & 3 \\ \hline
+StartupSafetyCheckTest & Cấu hình không an toàn thì từ chối khởi động & 3 & 3 \\ \hline
 FieldLabelsTest & Đổi tên trường sang tiếng Việt & 1 & 1 \\ \hline
-ExcelExportServiceTest & Sổ doanh thu mẫu S1a-HKD & 3 & \kq \\ \hline
-ReportServiceTest & Doanh thu, bán chạy, bán chậm, lợi nhuận gộp & 10 & \kq \\ \hline
-PaymentRulesTest & Thu nợ, quyền giảm số đã trả, khoảng ngày tra cứu & 4 & 4 \\ \hline
-SalesOrderPaymentTest & Suy ra trạng thái thanh toán & 3 & 3 \\ \hline
-BackendApplicationTests & Khởi động toàn bộ ứng dụng trên MySQL thật: chạy các tệp di trú, kiểm tra câu truy vấn & 1 & \kq \\ \hline
-\textbf{Tổng} & & \textbf{44} & \textbf{\kq} \\ \hline
-\end{tabular}
-\caption{Kết quả kiểm thử đơn vị}
-\label{table:unit_test}
-\end{table}
+BackendApplicationTests & Khởi động cả ứng dụng với MySQL thật: chạy các tệp Flyway, kiểm tra câu truy vấn & 1 & 1 \\ \hline
+\textbf{Tổng} & & \textbf{117} & \textbf{117} \\
+\end{longtable}}
 
 \section{Danh sách API}
-Bảng \ref{table:api} liệt kê 54 điểm truy cập API của hệ thống cùng vai trò được phép gọi, lấy từ các lớp Controller và lớp cấu hình bảo mật của bản hiện tại. Đặc tả dữ liệu vào ra chi tiết của từng API được trình bày trong tài liệu hướng dẫn giao diện của dự án. Trang HTML, CSS, JavaScript được tải tự do vì không chứa dữ liệu; mọi dữ liệu đều đi qua các API dưới đây.
+Bảng \ref{table:api} là 57 API của hệ thống và vai trò được phép gọi, lấy từ các lớp Controller và lớp cấu hình bảo mật. Dữ liệu vào ra chi tiết của từng API có trong tài liệu hướng dẫn giao diện của dự án. Các trang HTML, CSS, JavaScript tải được tự do vì không chứa dữ liệu, mọi dữ liệu đều phải lấy qua các API dưới đây.
 
 {\small
-\begin{longtable}{|>{\raggedright\arraybackslash}p{3.3cm}|>{\raggedright\arraybackslash}p{1.4cm}|>{\raggedright\arraybackslash}p{6.5cm}|>{\raggedright\arraybackslash}p{2.2cm}|}
+\begin{longtable}{|P{3.1cm}|P{1.6cm}|P{5.9cm}|P{2.6cm}|}
 \caption{Danh sách API}\label{table:api}\\ \hline
 \textbf{Controller} & \textbf{Phương thức} & \textbf{Đường dẫn} & \textbf{Quyền} \\ \hline
 \endfirsthead
 \hline \textbf{Controller} & \textbf{Phương thức} & \textbf{Đường dẫn} & \textbf{Quyền} \\ \hline
-\endhead
+\endhead \hline \endlastfoot
+Activity\allowbreak{}Controller & GET & \texttt{/\allowbreak{}api/\allowbreak{}activity} & CHỦ; ADMIN (chỉ việc về tài khoản) \\ \hline
+Activity\allowbreak{}Controller & GET & \texttt{/\allowbreak{}api/\allowbreak{}activity/\allowbreak{}orders/\allowbreak{}\{id\}} & CHỦ \\ \hline
 AdminAccount\allowbreak{}Controller & GET & \texttt{/\allowbreak{}api/\allowbreak{}admin/\allowbreak{}users} & ADMIN \\ \hline
 AdminAccount\allowbreak{}Controller & POST & \texttt{/\allowbreak{}api/\allowbreak{}admin/\allowbreak{}users} & ADMIN \\ \hline
 AdminAccount\allowbreak{}Controller & PUT & \texttt{/\allowbreak{}api/\allowbreak{}admin/\allowbreak{}users/\allowbreak{}\{id\}} & ADMIN \\ \hline
@@ -139,6 +153,7 @@ Catalog\allowbreak{}Controller & POST & \texttt{/\allowbreak{}api/\allowbreak{}p
 Catalog\allowbreak{}Controller & GET & \texttt{/\allowbreak{}api/\allowbreak{}products/\allowbreak{}\{id\}/\allowbreak{}image} & CHỦ, NV \\ \hline
 Catalog\allowbreak{}Controller & POST & \texttt{/\allowbreak{}api/\allowbreak{}products/\allowbreak{}\{id\}/\allowbreak{}image} & CHỦ \\ \hline
 Catalog\allowbreak{}Controller & DELETE & \texttt{/\allowbreak{}api/\allowbreak{}products/\allowbreak{}\{id\}/\allowbreak{}image} & CHỦ \\ \hline
+DemoAccount\allowbreak{}Controller & GET & \texttt{/\allowbreak{}api/\allowbreak{}auth/\allowbreak{}demo-accounts} & Không cần đăng nhập (chỉ trả dữ liệu ở chế độ demo) \\ \hline
 ErrorLog\allowbreak{}Controller & GET & \texttt{/\allowbreak{}api/\allowbreak{}admin/\allowbreak{}errors} & ADMIN \\ \hline
 ErrorLog\allowbreak{}Controller & GET & \texttt{/\allowbreak{}api/\allowbreak{}admin/\allowbreak{}errors/\allowbreak{}\{id\}} & ADMIN \\ \hline
 ErrorLog\allowbreak{}Controller & POST & \texttt{/\allowbreak{}api/\allowbreak{}admin/\allowbreak{}errors/\allowbreak{}\{id\}/\allowbreak{}resolve} & ADMIN \\ \hline
@@ -160,7 +175,7 @@ Report\allowbreak{}Controller & GET & \texttt{/\allowbreak{}api/\allowbreak{}rep
 Seller\allowbreak{}Controller & GET & \texttt{/\allowbreak{}api/\allowbreak{}sellers} & CHỦ, NV \\ \hline
 Seller\allowbreak{}Controller & POST & \texttt{/\allowbreak{}api/\allowbreak{}sellers} & CHỦ \\ \hline
 Seller\allowbreak{}Controller & PUT & \texttt{/\allowbreak{}api/\allowbreak{}sellers/\allowbreak{}\{id\}} & CHỦ \\ \hline
-Shop\allowbreak{}Controller & GET & \texttt{/\allowbreak{}api/\allowbreak{}shop} & CHỦ, NV \\ \hline
+Shop\allowbreak{}Controller & GET & \texttt{/\allowbreak{}api/\allowbreak{}shop} & CHỦ, NV \\
 \end{longtable}
 }
 

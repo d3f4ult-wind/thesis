@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import com.thesis.backend.shared.constant.ErrorMessage;
 
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import lombok.Data;
 
 /**
@@ -12,11 +13,14 @@ import lombok.Data;
  */
 @Data
 public class LoginRequest {
+    // (25/12/2026) Giới hạn độ dài: SĐT được dùng làm khoá trong bộ đếm số lần sai, không cho gửi chuỗi dài vô hạn.
     @NotBlank(message = ErrorMessage.AUTH_EMPTY_PHONE)
+    @Size(max = 20)
     @JsonProperty("phone")
     private String phone;
 
     @NotBlank(message = ErrorMessage.AUTH_EMPTY_PASSWORD)
+    @Size(max = 200)
     @JsonProperty("password")
     private String password;
 

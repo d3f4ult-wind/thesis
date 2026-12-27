@@ -1,55 +1,38 @@
-%% SEQUENCE – ĐĂNG NHẬP BẰNG SỐ ĐIỆN THOẠI VÀ TỰ LÀM MỚI PHIÊN (bản refactor E:\thesis, REFACTOR.md R08, R10).
-%% Access token JWT 15 phút (gửi trong header), refresh token UUID 7 ngày trượt trong cookie HttpOnly. Cập nhật 22/12/2026.
+%%{init: {"theme":"neutral","themeVariables":{"noteBkgColor":"#f2f2f2","noteTextColor":"#000000","noteBorderColor":"#999999","actorLineColor":"#888888","signalColor":"#000000","signalTextColor":"#000000","actorTextColor":"#000000","labelTextColor":"#000000","loopTextColor":"#000000"},"sequence":{"mirrorActors":false,"actorMargin":14,"width":138,"height":68,"boxMargin":6,"noteMargin":8,"messageMargin":28,"wrap":true,"messageFontSize":18,"noteFontSize":17,"actorFontSize":18}}}%%
+%% SEQUENCE – ĐĂNG NHẬP VÀ TỰ LÀM MỚI PHIÊN (Chương 5.3 – Hình "seq_dang_nhap.png"). Cập nhật 25/12/2026.
+%% Access token: JWT 15 phút, chỉ chứa mã tài khoản + số phiên bản. Refresh token: chuỗi ngẫu nhiên trong cookie HttpOnly,
+%% 7 ngày tự gia hạn, tối đa 30 ngày. Đếm số lần gõ sai: service/auth/AttemptLimiter.
 sequenceDiagram
-    autonumber
     actor U as Người dùng
-    participant FE as Giao diện web<br/>(login.html, api.js)
-    participant SEC as Spring Security<br/>+ JwtAuthFilter
-    participant C as AuthController
+    participant FE as Giao diện web
+    participant F as JwtAuthFilter
     participant S as AuthService
-    participant CA as CacheService<br/>(Caffeine)
-    participant DB as CSDL MySQL
+    participant CA as Bộ nhớ đệm
+    participant DB as MySQL
 
-    U->>FE: Nhập số điện thoại, mật khẩu,<br/>tick "Ghi nhớ đăng nhập" nếu muốn
-    FE->>C: POST /api/auth/login {phone, password, rememberMe}
-    activate C
-    C->>S: login(request, response)
-    activate S
-    S->>DB: SELECT account WHERE phone = ?
-    DB-->>S: Tài khoản (mật khẩu băm, vai trò, is_active)
-    alt Không có số điện thoại hoặc sai mật khẩu (so bằng BCrypt)
-        S-->>C: 401 BAD_CREDENTIALS
-        C-->>FE: 401 (cùng một câu báo cho cả hai trường hợp)
-        FE-->>U: "Số điện thoại hoặc mật khẩu không đúng"
-    else Tài khoản đã bị khoá
-        S-->>C: 401 ACCOUNT_DISABLED
-        C-->>FE: 401 ACCOUNT_DISABLED
-        FE-->>U: "Tài khoản đã bị khóa hoặc chưa kích hoạt."
-    else Hợp lệ
-        S->>CA: Lưu refresh_token:UUID ứng với {accountId, rememberMe}, hạn 7 ngày
-        S->>S: Ký access token JWT (HS512, hạn 15 phút) qua JWTService
-        S-->>C: {access_token} + cookie refresh_token<br/>(HttpOnly, SameSite=Lax, path /api/auth)
-        C-->>FE: 200
-        FE->>FE: Lưu access token vào sessionStorage
-        FE->>C: GET /api/auth/me (Authorization: Bearer ..., qua JwtAuthFilter)
-        C-->>FE: userId, phone, displayName, role, sellerId
-        FE-->>U: ADMIN vào trang Quản trị,<br/>OWNER / STAFF vào màn hình Bán hàng
+    U->>FE: Nhập số điện thoại, mật khẩu
+    FE->>S: POST /api/auth/login
+    S->>CA: Cộng 1 lượt thử, đã sai quá nhiều chưa?
+    S->>DB: Đọc tài khoản theo số điện thoại
+    S->>S: So mật khẩu bằng bcrypt
+    alt Đang bị khóa vì gõ sai nhiều lần
+        S-->>FE: 429, còn phải chờ bao lâu
+    else Sai số điện thoại hoặc mật khẩu
+        S-->>FE: 401, cùng một câu báo cho cả hai trường hợp
+    else Đúng
+        S->>CA: Lưu refresh token, hạn 7 ngày
+        S-->>FE: Access token 15 phút + cookie refresh token
+        FE-->>U: Vào trang theo vai trò
     end
-    deactivate S
-    deactivate C
-
-    Note over FE,DB: Khoảng 15 phút sau, access token hết hạn
-    FE->>SEC: Gọi một API bất kỳ (token đã hết hạn)
-    SEC-->>FE: 401 UNAUTHORIZED
-    FE->>C: POST /api/auth/refresh (trình duyệt tự gửi cookie refresh_token)
-    C->>S: refresh(request, response)
-    S->>CA: Tìm refresh_token:UUID
-    S->>DB: Đọc lại tài khoản (còn hoạt động không?)
-    alt Hết phiên hoặc tài khoản vừa bị khoá
-        S-->>FE: 401 REFRESH_INVALID / ACCOUNT_DISABLED
-        FE-->>U: Chuyển về trang đăng nhập
-    else Còn hiệu lực
-        S->>CA: Gia hạn phiên thêm 7 ngày (trượt)
-        S-->>FE: {access_token} mới
-        FE->>SEC: Gửi lại đúng yêu cầu vừa bị 401
+    Note over U,DB: Những lần gọi API sau đó
+    FE->>F: Yêu cầu kèm access token
+    F->>DB: Đọc lại tài khoản
+    alt Bị khóa hoặc số phiên bản không khớp (đã đổi mật khẩu)
+        F-->>FE: 401, quay về trang đăng nhập
+    else Access token hết hạn
+        F-->>FE: 401
+        FE->>S: POST /api/auth/refresh (kèm cookie)
+        S->>CA: Gia hạn 7 ngày, tối đa 30 ngày
+        S-->>FE: Access token mới
+        FE->>F: Gửi lại yêu cầu vừa rồi
     end

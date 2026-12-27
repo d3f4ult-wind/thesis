@@ -22,6 +22,10 @@ import java.util.List;
  * @param allowNegativeStock true = người bán xác nhận "vẫn bán" dù hệ thống báo không đủ tồn
  *                           (sổ sách lệch so với thực tế); "boolean" thường nên không gửi thì = false
  * @param items              các món, ít nhất 1
+ * @param clientRequestId    (25/12/2026) mã ngẫu nhiên của GIỎ HÀNG do trình duyệt sinh, ví dụ
+ *                           "3f2a9c1e-7b1d-4c55-9a0e-1c2d3e4f5a6b". Bấm lưu lại (vì mất mạng) thì mã vẫn như cũ -> máy chủ
+ *                           nhận ra đơn đã lưu, không tạo đơn thứ hai (xem OrderService.create, bước 0).
+ *                           null = không kiểm tra (gọi API bằng công cụ khác). Dạng chữ kiểm tra bằng Limits.UUID_REGEX.
  */
 public record CreateOrderRequest(
         @Size(max = 100) String customerName,
@@ -31,7 +35,8 @@ public record CreateOrderRequest(
         @PositiveOrZero @Digits(integer = 11, fraction = 0) @DecimalMax(Limits.MAX_MONEY) BigDecimal paidAmount,
         @Size(max = 500) String note,
         boolean allowNegativeStock,
-        @NotEmpty @Size(max = 200) @Valid List<@NotNull Item> items) {
+        @NotEmpty @Size(max = 200) @Valid List<@NotNull Item> items,
+        @Pattern(regexp = Limits.UUID_REGEX, message = Limits.UUID_MESSAGE) String clientRequestId) {
 
     /**
      * Một món trong giỏ.

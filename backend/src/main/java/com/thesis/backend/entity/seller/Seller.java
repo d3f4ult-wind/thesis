@@ -10,9 +10,9 @@ import lombok.Setter;
  *
  * Mỗi đơn hàng ghi lại ai bán (cột sales_order.seller_id).
  *
- * Từ D15: mỗi tài khoản CHỦ / NHÂN VIÊN (bảng app_user) gắn với đúng một người bán (app_user.seller_id).
+ * Từ D15: mỗi tài khoản CHỦ / NHÂN VIÊN (bảng account) gắn với đúng một người bán (account.seller_id).
  * Người bán được tạo / đổi tên / ngừng tự động khi ADMIN quản lý tài khoản (service/seller/SellerService).
- * Giữ bảng riêng (không gộp vào app_user) để đơn hàng cũ và dữ liệu demo không phải đổi.
+ * Giữ bảng riêng (không gộp vào account) để đơn hàng cũ và dữ liệu demo không phải đổi.
  */
 @Entity
 @Table(name = "seller")

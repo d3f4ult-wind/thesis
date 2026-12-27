@@ -72,6 +72,13 @@ public interface SalesOrderRepository extends JpaRepository<SalesOrder, Long> {
     Optional<SalesOrder> findWithItemsById(Long id);
 
     /**
+     * Tìm đơn theo mã lần bấm lưu (25/12/2026) – trả về đơn đã lưu ở lần bấm trước, nếu có.
+     * Spring tự hiểu tên hàm "findByClientRequestId" = where client_request_id = ? (không cần viết câu truy vấn).
+     */
+    @EntityGraph(attributePaths = {"seller", "items"})
+    Optional<SalesOrder> findByClientRequestId(String clientRequestId);
+
+    /**
      * Đọc một đơn VÀ KHOÁ dòng đơn (SELECT ... FOR UPDATE) tới khi transaction kết thúc.
      * Dùng cho huỷ đơn / thu nợ: hai yêu cầu cùng lúc trên một đơn sẽ chạy LẦN LƯỢT, không chồng nhau.
      * Danh sách món (items) được nạp sau, khi truy cập, trong cùng transaction.

@@ -1,13 +1,23 @@
-%% ACTIVITY – KIỂM KÊ (phiếu giao nhiệm vụ nội dung 3; Phụ lục B – Hình "activity_kiem_ke.png")
-%% Khớp InventoryService.adjust. Chỉ CHỦ cửa hàng.
+%%{init: {"theme":"neutral","themeVariables":{"fontSize":"17px","primaryColor":"#ffffff","primaryBorderColor":"#333333","primaryTextColor":"#000000","lineColor":"#333333","edgeLabelBackground":"#ffffff"},"flowchart":{"nodeSpacing":34,"rankSpacing":26,"padding":8,"wrappingWidth":420,"curve":"linear"}}}%%
+%% ACTIVITY – KIỂM KÊ (Phụ lục A của báo cáo, tệp Phu_luc_B.tex – Hình "activity_kiem_ke.png"). Cập nhật 25/12/2026.
+%% Khớp InventoryService.adjust. Chỉ chủ cửa hàng. Ô nền xám = việc máy tự làm.
+%% Ký hiệu UML: chấm đen = bắt đầu, vòng tròn đôi = kết thúc, hình thoi = rẽ nhánh (điều kiện ghi trong ngoặc vuông trên mũi tên).
 flowchart TD
-    S((Bắt đầu)) --> A[Chủ đếm hàng thực tế trên kệ / trong kho]
-    A --> B[Chọn sản phẩm, nhập số lượng thực tế, ghi chú]
-    B --> C[Hệ thống khoá dòng sản phẩm]
-    C --> D[Chênh lệch = thực tế − tồn hệ thống]
-    D --> E{Chênh lệch = 0?}
-    E -- Có --> F[Thông báo: không cần điều chỉnh] --> Z((Kết thúc))
-    E -- Không --> G[Ghi sổ kho ADJUSTMENT = chênh lệch<br/>tồn = số thực tế]
-    G --> H{Tồn ≤ ngưỡng?}
-    H -- Có --> I[Sản phẩm vào danh sách cảnh báo] --> Z2((Kết thúc))
-    H -- Không --> Z2
+    S(( )) --> A[Đếm hàng ngoài kho,<br/>chọn sản phẩm, nhập số đếm được]
+    A --> C[Khóa sản phẩm, so số tồn trên màn hình<br/>với số tồn đang lưu]
+    C --> M{ }
+    M -- "[đã đổi, có người vừa<br/>bán hoặc nhập]" --> M1[Báo số tồn mới,<br/>yêu cầu đếm lại] --> A
+    M -- "[vẫn đúng]" --> E{ }
+    E -- "[số đếm bằng tồn]" --> F[Báo không cần điều chỉnh] --> Z(((" ")))
+    E -- "[có chênh lệch]" --> G[Ghi phần chênh lệch vào sổ kho,<br/>tồn bằng số đếm được, ghi nhật ký]
+    G --> Z
+    classDef may fill:#e6e6e6,stroke:#333,color:#000
+    classDef nguoi fill:#ffffff,stroke:#333,color:#000
+    classDef re fill:#ffffff,stroke:#333
+    classDef dau fill:#000,stroke:#000
+    classDef cuoi fill:#ffffff,stroke:#000,stroke-width:2px
+    class A nguoi
+    class C,M1,F,G may
+    class M,E re
+    class S dau
+    class Z cuoi

@@ -27,8 +27,8 @@
 | Ứng dụng + CSDL nằm ở đâu | PC Windows của quán (dữ liệu **không rời quán**, trừ bản sao lưu mã hoá) | Máy ảo Ubuntu ở trung tâm dữ liệu (Singapore) |
 | Chi phí | 0đ phần mềm; **cần mua 1 tên miền** (phí hằng năm, tuỳ đuôi/nhà đăng ký) để dùng Tunnel; tiền điện PC bật 24/7 | 0đ với Oracle Always Free (nếu đăng ký được) + tên miền DuckDNS miễn phí; VPS trả phí ~100–200 nghìn đ/tháng nếu cần (D02) |
 | Đi giao hàng dùng điện thoại | **Có**, qua `https://banhang.<tên-miền>` (Tunnel + Access) | **Có**, qua `https://<tên-miền>` |
-| PC quán tắt / mất điện / mất Internet | Điện thoại **không dùng được**; PC vẫn bán được qua `http://localhost:8080` nếu chỉ mất Internet (xem giới hạn CDN) | Không ảnh hưởng; điện thoại dùng 4G |
-| Đăng nhập từ ngoài | 2 lớp: mã OTP email của Cloudflare Access **rồi** SĐT + mật khẩu của ứng dụng | 1 lớp: SĐT + mật khẩu (trang đăng nhập mở ra Internet – xem hạn chế "chưa giới hạn đăng nhập sai") |
+| PC quán tắt / mất điện / mất Internet | Điện thoại **không dùng được**; PC vẫn bán được qua `http://localhost:8080` nếu chỉ mất Internet | Không ảnh hưởng; điện thoại dùng 4G |
+| Đăng nhập từ ngoài | 2 lớp: mã OTP email của Cloudflare Access **rồi** SĐT + mật khẩu của ứng dụng | 1 lớp: SĐT + mật khẩu (trang đăng nhập mở ra Internet; ứng dụng khoá sau 5 lần sai, càng sai càng khoá lâu) |
 | Mã hoá đường truyền | HTTPS tới Cloudflare + đường hầm mã hoá tới PC (Cloudflare giải mã ở giữa – xem hướng dẫn) | HTTPS đầu-cuối tới máy chủ của mình (Caddy + Let's Encrypt) |
 | Mã hoá dữ liệu nằm trên ổ | Tự bật BitLocker / Device Encryption cho PC (hướng dẫn mục 9) | Oracle luôn mã hoá ổ đĩa AES-256 |
 | Độ khó | Dễ phần Windows; trung bình phần Cloudflare (làm theo trình hướng dẫn của Cloudflare) | Trung bình (dòng lệnh Linux, Docker, DNS) |
@@ -40,9 +40,8 @@
 - **Demo nhanh** (cho thầy/khách): `windows\chay-thu.bat` trên laptop, mở `http://localhost:8080`. Muốn cho xem bằng điện thoại 4G
   thì chạy thêm `cloudflared tunnel --url http://localhost:8080` (đường link `https://….trycloudflare.com` ngẫu nhiên, **không có lớp Access**):
   chỉ bật trong lúc demo, **chỉ với CSDL demo**, tắt ngay sau đó – tài khoản demo có mật khẩu công khai trong `REFACTOR.md`.
-- Giao diện hiện tải Bootstrap/Bootstrap Icons/Chart.js từ `cdn.jsdelivr.net` và font từ Google Fonts: mất Internet thì trang có thể vỡ bố cục.
-  Muốn chạy offline + an toàn hơn: chép các thư viện vào `frontend/assets/vendor/` (đường dẫn `/assets/**` đã được phép tải tự do)
-  rồi sửa thẻ `<link>`/`<script>` – việc sửa code, chưa làm (`design/BAO_MAT.md` mục 4).
+- (25/12/2026) Bootstrap, icon, Chart.js và font đã đặt sẵn trong `frontend/assets/vendor/`, trang không tải gì từ trang ngoài nữa:
+  mất Internet thì PC quán vẫn mở và bán bình thường.
 
 ### 2.1. Chi phí ước tính (tra cứu ngày 21/12/2026, đồng, chưa gồm VAT)
 
@@ -100,14 +99,14 @@ backend 24/7, và các gói đó đã ngừng/giới hạn như bảng trên.
 | `windows/tao-user-mysql.sql`, `windows/mysql-sao-luu.cnf.example`, `windows/sao-luu.ps1` | Cách 1 | Tài khoản MySQL ít quyền; sao lưu zip + bản ngoài máy mã hoá age |
 
 ## 5. Kiểm tra trước khi bàn giao cho khách (cả 2 cách)
-- [ ] `.\mvnw.cmd test` đạt trên máy dev (44 ca / 10 lớp sau khi thêm ảnh sản phẩm 21/12/2026); bản triển khai **không** bật profile `demo` (CSDL thật trống, không có tài khoản mật khẩu công khai)
+- [ ] `.\mvnw.cmd test` đạt hết trên máy dev (dòng cuối `BUILD SUCCESS`, `Failures: 0, Errors: 0`); bản triển khai **không** bật profile `demo` (CSDL thật trống, không có tài khoản mật khẩu công khai)
 - [ ] Đã điền `APP_SHOP_NAME`, `APP_SHOP_DESCRIPTION`, `APP_SHOP_ADDRESS`, `APP_SHOP_PHONE`; **in thử 1 hoá đơn trên máy in thật của quán** (chọn khổ giấy
       trên trang in, cỡ chữ; trong hộp thoại in chọn đúng khổ giấy, tỷ lệ Mặc định)
 - [ ] Thêm thử 1 ảnh sản phẩm, chạy sao lưu rồi khôi phục thử: ảnh vẫn hiện (bảng `product_image` có trong bản sao lưu)
 - [ ] `JWT_SECRET` là chuỗi ngẫu nhiên riêng ≥ 32 ký tự (khuyên 64 ký tự hex); `COOKIE_SECURE=true`; `APP_ENV=production`
 - [ ] Đổi mật khẩu ADMIN sau lần đăng nhập đầu; xoá `APP_ADMIN_PASSWORD` khỏi cấu hình; mỗi người dùng mật khẩu **≥ 12 ký tự** + PIN riêng
 - [ ] `https://…/swagger-ui.html` và `/v3/api-docs` trả **404**; log không còn in câu SQL
-- [ ] Ứng dụng dùng tài khoản MySQL riêng (không phải root); MySQL không nghe ra ngoài; Cách 1: `netstat` chỉ thấy `127.0.0.1:8080` và `127.0.0.1:3306`
+- [ ] Ứng dụng dùng tài khoản MySQL riêng (không phải root – với `APP_ENV=production` ứng dụng tự từ chối khởi động nếu là root); MySQL không nghe ra ngoài; Cách 1: `netstat` chỉ thấy `127.0.0.1:8080` và `127.0.0.1:3306`
 - [ ] Đã chạy sao lưu + **khôi phục thử thành công** ít nhất 1 lần; bản sao nằm ngoài máy chạy CSDL; khoá age cất 2 nơi
 - [ ] Cách 1: đã bật mã hoá ổ đĩa, Access chỉ gồm email của người nhà, đã thử quy trình "mất điện thoại" (khoá tài khoản + thu hồi phiên Access)
 - [ ] Bàn giao cho chủ quán: địa chỉ truy cập, cách cài app trên điện thoại, cách báo lỗi, nơi cất mật khẩu/khoá, lịch kiểm tra sao lưu hằng tuần

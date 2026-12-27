@@ -1,9 +1,9 @@
 /**
- * FILE: static/js/layout.js
+ * FILE: frontend/js/layout.js
  * THUỘC MODULE: Thanh điều hướng & Phiên làm việc dùng chung (D15).
  * AI GỌI NÓ: Mọi trang sau đăng nhập (có thẻ <nav id="app-nav" data-active="..."></nav>).
  *
- * CÔNG DỤNG (mục 4.1, 4.2 & mục 7 trong docs/frontendInstruction.md):
+ * CÔNG DỤNG (mục 4.1, 4.2 & mục 7 trong design/frontendInstruction.md):
  * 1. Tải thông tin người đang dùng (GET /api/auth/me) -> gắn class role-owner / role-staff / role-admin lên <body>.
  * 2. Điều hướng bảo vệ theo vai trò:
  *    - ADMIN vào trang nghiệp vụ -> tự chuyển sang /admin.html.
@@ -340,14 +340,14 @@
                            autocomplete="current-password" required>
                   </div>
                   <div class="mb-3">
-                    <label class="form-label fw-semibold" for="self-new-pass">Mật khẩu mới (ít nhất 6 ký tự)</label>
+                    <label class="form-label fw-semibold" for="self-new-pass">Mật khẩu mới (ít nhất 8 ký tự)</label>
                     <input type="password" class="form-control" id="self-new-pass" name="newPassword"
-                           minlength="6" autocomplete="new-password" required>
+                           minlength="8" maxlength="72" autocomplete="new-password" required>
                   </div>
                   <div class="mb-3">
                     <label class="form-label fw-semibold" for="self-confirm-pass">Nhập lại mật khẩu mới</label>
                     <input type="password" class="form-control" id="self-confirm-pass" name="confirmPassword"
-                           minlength="6" autocomplete="new-password" required>
+                           minlength="8" maxlength="72" autocomplete="new-password" required>
                   </div>
                   <button type="submit" class="btn btn-success w-100 fw-bold" id="btn-save-self-pass">
                     Lưu mật khẩu mới
@@ -394,8 +394,8 @@
         Ui.applyValidationErrors(passForm, { currentPassword: 'Vui lòng nhập mật khẩu hiện tại.' });
         return;
       }
-      if (newPassword.length < 6) {
-        Ui.applyValidationErrors(passForm, { newPassword: 'Mật khẩu mới cần ít nhất 6 ký tự.' });
+      if (newPassword.length < 8) {
+        Ui.applyValidationErrors(passForm, { newPassword: 'Mật khẩu mới cần ít nhất 8 ký tự.' });
         return;
       }
       if (newPassword !== confirmPassword) {
@@ -406,13 +406,17 @@
       const btn = document.getElementById('btn-save-self-pass');
       btn.disabled = true;
       try {
-        await Api.post('/api/auth/me/password', { currentPassword, newPassword });
+        // Đổi xong máy chủ đăng xuất tài khoản này ở mọi máy khác và trả token mới cho riêng máy này (25/12/2026).
+        const res = await Api.post('/api/auth/me/password', { currentPassword, newPassword });
+        Api.setToken(res.access_token);
         passForm.reset();
         bootstrap.Modal.getOrCreateInstance(el).hide();
-        Ui.toast('Đã đổi mật khẩu thành công.', 'success');
+        Ui.toast('Đã đổi mật khẩu. Các máy khác đang dùng tài khoản này đã bị đăng xuất.', 'success', 5000);
       } catch (err) {
         if (err.code === 'WRONG_PASSWORD') {
           Ui.applyValidationErrors(passForm, { currentPassword: Ui.errorMessage(err) });
+        } else if (err.code === 'PASSWORD_WEAK') {
+          Ui.applyValidationErrors(passForm, { newPassword: Ui.errorMessage(err) });
         } else if (err.code === 'VALIDATION_ERROR') {
           Ui.applyValidationErrors(passForm, err.details);
         }
@@ -443,13 +447,17 @@
         const btn = document.getElementById('btn-save-self-pin');
         btn.disabled = true;
         try {
-          await Api.post('/api/auth/me/pin', { currentPassword, newPin });
+          // Đổi PIN xong máy chủ đăng xuất tài khoản này ở mọi máy khác và trả token mới cho riêng máy này (25/12/2026).
+          const res = await Api.post('/api/auth/me/pin', { currentPassword, newPin });
+          Api.setToken(res.access_token);
           pinForm.reset();
           bootstrap.Modal.getOrCreateInstance(el).hide();
-          Ui.toast('Đã đổi mã PIN thành công.', 'success');
+          Ui.toast('Đã đổi mã PIN. Các máy khác đang dùng tài khoản này đã bị đăng xuất.', 'success', 5000);
         } catch (err) {
           if (err.code === 'WRONG_PASSWORD') {
             Ui.applyValidationErrors(pinForm, { currentPassword: Ui.errorMessage(err) });
+          } else if (err.code === 'PIN_WEAK') {
+            Ui.applyValidationErrors(pinForm, { newPin: Ui.errorMessage(err) });
           } else if (err.code === 'VALIDATION_ERROR') {
             Ui.applyValidationErrors(pinForm, err.details);
           }

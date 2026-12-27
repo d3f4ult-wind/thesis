@@ -1,35 +1,27 @@
-%% SEQUENCE – XỬ LÝ LỖI BẤT NGỜ VÀ NHẬT KÝ LỖI (D22). Cập nhật 22/12/2026 theo bản refactor E:\thesis:
-%% lỗi trả về dạng ProblemDetail (RFC 7807/9457) có thêm code, errorCode, traceId.
+%%{init: {"theme":"neutral","themeVariables":{"noteBkgColor":"#f2f2f2","noteTextColor":"#000000","noteBorderColor":"#999999","actorLineColor":"#888888","signalColor":"#000000","signalTextColor":"#000000","actorTextColor":"#000000","labelTextColor":"#000000","loopTextColor":"#000000"},"sequence":{"mirrorActors":false,"actorMargin":14,"width":128,"height":68,"boxMargin":6,"noteMargin":8,"messageMargin":28,"wrap":true,"messageFontSize":18,"noteFontSize":17,"actorFontSize":18}}}%%
+%% SEQUENCE – XỬ LÝ LỖI BẤT NGỜ VÀ NHẬT KÝ LỖI (Chương 5.4 – Hình "seq_xu_ly_loi.png"). Cập nhật 25/12/2026.
 sequenceDiagram
-    autonumber
     actor U as Người dùng
     participant FE as Giao diện web
-    participant C as Controller
-    participant S as Service (@Transactional)
-    participant H as GlobalExceptionHandler
+    participant S as Controller, Service
+    participant H as GlobalException Handler
     participant E as ErrorLogService
-    participant DB as CSDL MySQL
+    participant DB as MySQL
     actor A as Quản trị viên
-    U->>FE: Thao tác (ví dụ xem báo cáo doanh thu)
-    FE->>C: GET hoặc POST /api/...
-    C->>S: gọi nghiệp vụ
-    S->>DB: đọc / ghi dữ liệu (trong giao dịch)
-    S--xC: ngoại lệ bất ngờ (ví dụ NoClassDefFoundError)
-    Note over S,DB: Giao dịch nghiệp vụ bị huỷ – không lưu dở
-    C--xH: ngoại lệ chuyển lên
-    H->>E: record(ngoại lệ, yêu cầu)
-    E->>E: sinh mã E-XXXXXX (bỏ ký tự dễ nhầm như 0/O, 1/I)
-    E->>DB: INSERT error_log (giao dịch RIÊNG – REQUIRES_NEW)
-    alt Ghi CSDL thất bại
-        E->>E: chỉ ghi ra log của ứng dụng, vẫn trả mã
-    end
-    E-->>H: "E-7K3M9Q"
-    H-->>FE: 500 ProblemDetail {code: INTERNAL_ERROR, errorCode: "E-7K3M9Q",<br/>detail: "Đã xảy ra lỗi hệ thống (mã E-7K3M9Q)...", traceId}
-    FE-->>U: Hiện thông báo kèm mã lỗi
-    U-->>A: Báo mã E-7K3M9Q
-    A->>FE: Trang Quản trị → Nhật ký lỗi
-    FE->>C: GET /api/admin/errors?unresolvedOnly=true, GET /api/admin/errors/{id}
-    C->>DB: đọc error_log
-    DB-->>A: thời điểm, người dùng, chức năng, loại lỗi, vết lỗi
-    A->>FE: Xử lý xong → bấm "Đã xử lý" (hoặc "Mở lại" nếu lỗi tái diễn)
-    FE->>C: POST /api/admin/errors/{id}/resolve {resolved: true / false}
+
+    U->>FE: Thao tác bình thường
+    FE->>S: Gọi API
+    S->>DB: Đọc, ghi dữ liệu
+    S--xH: Lỗi bất ngờ
+    Note over S,DB: Giao dịch bị hủy, không lưu dở
+    H->>E: record(lỗi, yêu cầu)
+    E->>E: Sinh mã E-7K3M9Q
+    E->>DB: Ghi error_log (giao dịch riêng)
+    H-->>FE: 500, câu báo kèm mã lỗi
+    FE-->>U: "Lỗi hệ thống (mã E-7K3M9Q)"
+    U-->>A: Đọc mã lỗi cho quản trị viên
+    A->>FE: Mở trang Nhật ký lỗi, tìm mã
+    FE->>S: GET /api/admin/errors
+    S->>DB: Đọc error_log
+    S-->>FE: Thời điểm, người dùng, vết lỗi
+    A->>FE: Sửa xong, bấm "Đã xử lý"

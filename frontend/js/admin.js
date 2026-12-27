@@ -1,7 +1,7 @@
 /**
- * FILE: static/js/admin.js
- * THUỘC MODULE: Quản trị tài khoản (CHỈ ADMIN – mục 4.10 trong docs/frontendInstruction.md).
- * AI GỌI NÓ: static/admin.html.
+ * FILE: frontend/js/admin.js
+ * THUỘC MODULE: Quản trị tài khoản (CHỈ ADMIN – mục 4.10 trong design/frontendInstruction.md).
+ * AI GỌI NÓ: frontend/admin.html.
  *
  * CÔNG DỤNG:
  * - Tải danh sách tài khoản (GET /api/admin/users).
@@ -146,7 +146,8 @@
     if (!/^\d{9,11}$/.test(phone)) {
       errs.phone = 'Số điện thoại đăng nhập gồm 9–11 chữ số, không có dấu cách.';
     }
-    if (password.length < 6) errs.password = 'Mật khẩu tối thiểu 6 ký tự.';
+    // Chỉ kiểm tra độ dài ở đây; "quá dễ đoán" thì máy chủ kiểm tra (PASSWORD_WEAK, PIN_WEAK) để quy tắc nằm ở một chỗ.
+    if (password.length < 8) errs.password = 'Mật khẩu phải có ít nhất 8 ký tự.';
     if (role !== 'ADMIN' && !/^\d{4,6}$/.test(pin)) {
       errs.pin = 'Chủ cửa hàng và Nhân viên bắt buộc có mã PIN gồm 4–6 chữ số.';
     }
@@ -171,7 +172,8 @@
       if (err.code === 'VALIDATION_ERROR') Ui.applyValidationErrors(elCreateForm, err.details);
       else if (err.code === 'PHONE_TAKEN') Ui.applyValidationErrors(elCreateForm, { phone: Ui.errorMessage(err) });
       else if (err.code === 'SELLER_NAME_TAKEN') Ui.applyValidationErrors(elCreateForm, { displayName: Ui.errorMessage(err) });
-      else if (err.code === 'PIN_REQUIRED') Ui.applyValidationErrors(elCreateForm, { pin: Ui.errorMessage(err) });
+      else if (err.code === 'PIN_REQUIRED' || err.code === 'PIN_WEAK') Ui.applyValidationErrors(elCreateForm, { pin: Ui.errorMessage(err) });
+      else if (err.code === 'PASSWORD_WEAK') Ui.applyValidationErrors(elCreateForm, { password: Ui.errorMessage(err) });
       Ui.toast(Ui.errorMessage(err), 'danger');
     } finally {
       btn.disabled = false;
@@ -261,8 +263,8 @@
     const id = document.getElementById('rp-id').value;
     const newPassword = document.getElementById('rp-pass').value;
 
-    if (newPassword.length < 6) {
-      Ui.applyValidationErrors(elResetPassForm, { newPassword: 'Mật khẩu mới tối thiểu 6 ký tự.' });
+    if (newPassword.length < 8) {
+      Ui.applyValidationErrors(elResetPassForm, { newPassword: 'Mật khẩu mới phải có ít nhất 8 ký tự.' });
       return;
     }
 
@@ -274,6 +276,7 @@
       Ui.toast('Đã đặt lại mật khẩu thành công.', 'success');
     } catch (err) {
       if (err.code === 'VALIDATION_ERROR') Ui.applyValidationErrors(elResetPassForm, err.details);
+      else if (err.code === 'PASSWORD_WEAK') Ui.applyValidationErrors(elResetPassForm, { newPassword: Ui.errorMessage(err) });
       Ui.toast(Ui.errorMessage(err), 'danger');
     } finally {
       btn.disabled = false;
@@ -311,6 +314,7 @@
       await loadUsers();
     } catch (err) {
       if (err.code === 'VALIDATION_ERROR') Ui.applyValidationErrors(elResetPinForm, err.details);
+      else if (err.code === 'PIN_WEAK') Ui.applyValidationErrors(elResetPinForm, { newPin: Ui.errorMessage(err) });
       Ui.toast(Ui.errorMessage(err), 'danger');
     } finally {
       btn.disabled = false;

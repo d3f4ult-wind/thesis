@@ -1,20 +1,24 @@
 /**
- * FILE: static/js/inventory.js
+ * FILE: frontend/js/inventory.js
  * THUỘC MODULE: Kho (Hàng sắp hết / hết, Nhập hàng, Kiểm kê & Sổ kho).
- * AI GỌI NÓ: static/inventory.html.
+ * AI GỌI NÓ: frontend/inventory.html.
  *
- * CÔNG DỤNG (cập nhật phân quyền D15 – mục 4.8, 5.2 & mục 7 #3):
+ * CÔNG DỤNG (cập nhật phân quyền D15 – mục 4.8, 5.2 & mục 7):
  * - OWNER + STAFF: xem hàng sắp hết, lập phiếu nhập hàng, xem 50 phiếu nhập gần nhất.
  * - CHỈ OWNER: kiểm kê điều chỉnh tồn kho và xem sổ kho (tab Kiểm kê ẩn với STAFF).
  * - (05/12/2026 – D22) Số lượng / giá nhập / số đếm kiểm kê kiểm tra CHẶT (Ui.checkQty / checkMoney):
  *   gõ sai -> ô đỏ + câu lỗi, không gửi. Backend còn chặn sản phẩm đã ngừng kinh doanh và NPP đã ngừng hợp tác.
  * - (21/12/2026 – góp ý của chủ cửa hàng) Ô giá nhập trong phiếu nhập tự chấm hàng nghìn + dòng số tiền bằng chữ (D26).
+ * - (25/12/2026 – sửa sau rà soát) Mỗi phiếu nhập có một mã lần bấm lưu: mất mạng rồi bấm lại không cộng kho hai lần.
+ *   Kiểm kê gửi kèm số tồn đang thấy: tồn vừa đổi trong lúc đi đếm thì máy báo đếm lại, không ghi số sai.
  */
 (() => {
   let isOwner = false;
   let lowStockList = [];
   let recSearchResults = [];
   let receiptItems = [];
+  // Mã lần bấm lưu của phiếu đang lập – giữ nguyên khi bấm lại, chỉ đổi khi bắt đầu phiếu mới (giống giỏ hàng ở sale.js).
+  let receiptRequestId = Ui.newRequestId();
   let adjSearchResults = [];
   let selectedAdjProduct = null;
 
@@ -248,6 +252,7 @@
         quantity: Number(i.quantity),
         costPrice: Number(i.costPrice),
       })),
+      clientRequestId: receiptRequestId,
     };
 
     elBtnSubmitReceipt.disabled = true;
@@ -255,16 +260,42 @@
       const res = await Api.post('/api/inventory/receipts', body);
       Ui.toast(`Đã lưu phiếu nhập ${res.code} (${Api.money(res.totalAmount)})`, 'success', 4200);
       receiptItems = [];
+      receiptRequestId = Ui.newRequestId();   // phiếu sau là phiếu khác -> mã mới
       elRecNote.value = '';
       renderReceiptItems();
       const jobs = [loadRecentReceipts(), loadLowStock(), searchForReceipt()];
       if (isOwner) jobs.push(searchForAdjust());
       await Promise.all(jobs);
     } catch (err) {
-      Ui.toast(Ui.errorMessage(err), 'danger');
+      if (err.code === 'NETWORK_ERROR') {
+        // Không biết máy chủ đã lưu hay chưa; bấm lại an toàn vì vẫn gửi cùng một mã.
+        Ui.toast('Mất kết nối khi đang lưu phiếu. Kiểm tra mạng rồi bấm lưu lại – bấm lại không nhập trùng.', 'danger', 9000);
+      } else if (err.code === 'RECEIPT_ALREADY_SAVED') {
+        await handleReceiptAlreadySaved(err);
+      } else {
+        Ui.toast(Ui.errorMessage(err), 'danger');
+      }
     } finally {
       elBtnSubmitReceipt.disabled = false;
     }
+  }
+
+  /**
+   * (25/12/2026) Lần bấm trước phiếu ĐÃ lưu, nhưng sau đó phiếu trên màn hình lại bị sửa -> hỏi người nhập.
+   * Đồng ý thì đổi mã rồi lưu thành phiếu mới; không thì giữ nguyên để xem lại lịch sử nhập bên dưới.
+   */
+  async function handleReceiptAlreadySaved(err) {
+    await loadRecentReceipts();   // cho thấy ngay phiếu đã lưu trong danh sách
+    const saveAsNew = await Ui.confirmModal({
+      title: 'Phiếu trước đã được lưu',
+      message: `${Ui.errorMessage(err)}\n\nXem phiếu đó ở bảng lịch sử nhập hàng. Nếu đây là lô hàng khác thì mới lưu thêm.`,
+      confirmText: 'Đây là lô khác, lưu thêm',
+      cancelText: 'Để tôi xem lại',
+      confirmClass: 'btn-warning',
+    });
+    if (!saveAsNew) return;
+    receiptRequestId = Ui.newRequestId();
+    await submitReceipt();
   }
 
   async function loadRecentReceipts() {
@@ -392,6 +423,7 @@
         productId: selectedAdjProduct.id,
         actualQty,
         note: elAdjNote.value.trim() || null,
+        expectedStockQty: Number(selectedAdjProduct.stockQty),   // số "Tồn trên hệ thống" đang hiện
       });
       selectedAdjProduct.stockQty = Number(movement.stockAfter);
       elAdjSystemQty.textContent = `${Api.qty(movement.stockAfter)} ${selectedAdjProduct.unit}`;
@@ -401,7 +433,11 @@
       await Promise.all([loadMovements(selectedAdjProduct), loadLowStock(), searchForAdjust(), searchForReceipt()]);
     } catch (err) {
       if (err.code === 'NO_CHANGE') Ui.toast(Ui.errorMessage(err), 'info');
-      else if (err.code === 'VALIDATION_ERROR') {
+      else if (err.code === 'CONCURRENT_UPDATE') {
+        // Có người vừa bán / nhập trong lúc đếm: tải lại sản phẩm để màn hình hiện đúng số tồn mới.
+        Ui.toast(Ui.errorMessage(err), 'warning', 8000);
+        selectAdjustProduct(await Api.get(`/api/products/${selectedAdjProduct.id}`));
+      } else if (err.code === 'VALIDATION_ERROR') {
         Ui.applyValidationErrors(elAdjForm, err.details);
         Ui.toast(Ui.errorMessage(err), 'danger');
       } else Ui.toast(Ui.errorMessage(err), 'danger');
@@ -521,6 +557,7 @@
     });
     if (ok) {
       receiptItems = [];
+      receiptRequestId = Ui.newRequestId();
       renderReceiptItems();
     }
   });

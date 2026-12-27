@@ -15,6 +15,8 @@
 \usepackage{amsbsy} % Hỗ trợ các kí hiệu in đậm
 \usepackage{times} % Chọn font Time New Romans
 \usepackage{array} % Tạo bảng array
+% Cột kiểu P{độ rộng}: giống p nhưng chữ dồn về bên trái. Dùng cho cột hẹp, vì cột hẹp mà căn đều hai bên thì chữ bị giãn cách ra xấu.
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
 \usepackage{enumitem} % Cho phép thay đổi kí hiệu của list
 \usepackage{subfiles} % Chèn các file nhỏ, giúp chia các chapter ra nhiều file hơn
 \usepackage{titlesec} % Giúp chỉnh sửa các tiêu đề, đề mục như chương, phần,..
@@ -35,12 +37,22 @@
 
 \usepackage{listings}
 \usepackage{float}
+% (26/12/2026) Cho hình tự chạy tới chỗ vừa, chữ phía sau dồn lên lấp chỗ trống. Trước đây hình bị ghim cứng một chỗ ([H]),
+% không vừa thì nhảy sang trang sau và để lại trang trước trống hơn nửa.
+% placeins: hình không được chạy quá mục (section) của nó; above, below: được nằm cùng trang với phần đầu mục kế hoặc cuối mục trước.
+\usepackage[section,above,below]{placeins}
+\renewcommand{\topfraction}{0.9}       % hình ở đầu trang được chiếm tối đa 90% trang
+\renewcommand{\bottomfraction}{0.85}   % hình ở cuối trang được chiếm tối đa 85% trang
+\renewcommand{\textfraction}{0.06}     % trang có hình thì chữ chỉ cần chiếm ít nhất 6%
+\renewcommand{\floatpagefraction}{0.75} % trang chỉ toàn hình thì hình phải chiếm ít nhất 75%
+\setcounter{topnumber}{3}\setcounter{bottomnumber}{2}\setcounter{totalnumber}{4} % số hình nhiều nhất ở đầu, cuối, cả trang
 \usepackage{subcaption}
 \usepackage{xurl}
 
 \usepackage[nonumberlist, nopostdot, nogroupskip, acronym]{glossaries}
-\usepackage{glossary-superragged}
-\setglossarystyle{superraggedheaderborder}
+\usepackage{glossary-longragged} % (25/12/2026) đổi từ superragged sang longragged: bảng thuật ngữ dài hơn một trang thì tự ngắt trang đúng chỗ
+\setglossarystyle{longraggedheaderborder}
+\setlength{\glsdescwidth}{0.78\linewidth} % (25/12/2026) cột "Ý nghĩa" rộng ra để bảng thuật ngữ gọn trong một trang
 \usepackage{setspace}
 \usepackage{parskip}
 
@@ -53,7 +65,15 @@
 % ===================================================
 
 \renewcommand{\bibname}{Danh_sach_tai_lieu_tham_khao} 
-\usepackage[backend=bibtex,style=ieee]{biblatex}  %backend=biber is 'better'
+\usepackage[backend=bibtex,style=ieee,urldate=iso]{biblatex}  %backend=biber is 'better'
+% (25/12/2026) Cho phép ngắt dòng ở bất kỳ chỗ nào trong địa chỉ web của tài liệu tham khảo, nếu không các địa chỉ dài sẽ tràn ra lề phải.
+\setcounter{biburlnumpenalty}{9000}
+\setcounter{biburllcpenalty}{7000}
+\setcounter{biburlucpenalty}{8000}
+% Trang web không ghi năm xuất bản thì kiểu ieee in ra một cặp ngoặc rỗng "()". Dòng dưới bỏ cặp ngoặc đó đi (ngày truy cập vẫn in đủ).
+\AtEveryBibitem{\ifentrytype{online}{\iffieldundef{year}{\DeclareFieldFormat{parens}{}\renewcommand*{\newunitpunct}{\addspace}}{}}{}}
+% Cho phép giãn khoảng trắng thêm một chút khi dòng có tên lớp / tên hàm dài không ngắt được, để chữ không tràn ra lề.
+\emergencystretch=3em
 
 \renewcommand\appendixname{PHỤ LỤC}
 \renewcommand\appendixpagename{PHỤ LỤC}
@@ -148,12 +168,15 @@
 
 % ---------------------------------------------------------------------------
 % \hinhve[độ rộng]{tên file trong Hinhve/}{chú thích}{nhãn}
+% !htbp = đặt ở đây (h), đầu trang (t), cuối trang (b) hoặc trang riêng (p), chỗ nào vừa thì đặt.
+% Hình nào cần nằm ĐÚNG chỗ gọi nó (không được chạy) thì dùng \hinhvecodinh, cách ghi y hệt \hinhve.
+\newcommand{\vitrihinh}{!htbp}
 % Chèn hình nếu file đã có; nếu CHƯA có thì in một khung "CHÈN HÌNH: ..." để báo cáo
 % vẫn biên dịch được trong lúc chưa xuất xong ảnh. Danh sách hình cần xuất và
 % mã nguồn Mermaid / draw.io tương ứng: xem file HUONG_DAN_HINH.md cùng thư mục.
 % ---------------------------------------------------------------------------
 \newcommand{\hinhve}[4][0.9]{%
-  \begin{figure}[H]
+  \edef\mohinh{\noexpand\begin{figure}[\vitrihinh]}\mohinh % thay \vitrihinh bằng chữ thật rồi mới mở môi trường figure
     \centering
     \IfFileExists{Hinhve/#2}%
       {\includegraphics[width=#1\linewidth,height=0.72\textheight,keepaspectratio]{Hinhve/#2}}%
@@ -163,6 +186,14 @@
     \caption{#3}
     \label{#4}
   \end{figure}}
+% H = ghim cứng tại chỗ. Cặp ngoặc nhọn kép làm cho \vitrihinh chỉ đổi trong riêng hình này.
+\newcommand{\hinhvecodinh}[4][0.9]{{\renewcommand{\vitrihinh}{H}\hinhve[#1]{#2}{#3}{#4}}}
+
+% \canchotrong{chiều cao}: nếu trang hiện tại còn ít chỗ hơn chiều cao này thì sang trang mới luôn. Đặt trước tiêu đề của các bảng đặc tả
+% use case để tiêu đề không nằm trơ một mình ở cuối trang còn bảng thì ở trang sau.
+% (Phải đo chỗ trống rồi \newpage ngay tại đây. Dùng cách "penalty" của gói needspace thì lệnh ngắt trang rơi vào trong bảng longtable
+% kế tiếp, làm thừa ra hai vạch kẻ ngang ở cuối trang này và đầu trang sau.)
+\newcommand{\canchotrong}[1]{\par\penalty0\ifdim\pagegoal<\maxdimen\ifdim\dimexpr\pagegoal-\pagetotal\relax<#1\relax\newpage\fi\fi}
 
 % \hinhvexoay[tỉ lệ]{file}{chú thích}{nhãn}: như \hinhve nhưng XOAY 90° và đặt riêng một trang – dùng cho hình rất rộng
 % (biểu đồ gói, biểu đồ lớp theo gói) để chữ trong hình to hơn khi in.
@@ -202,6 +233,10 @@
 % \newgeometry{top=2cm, bottom=2cm, left=2cm, right=2cm}
 \subfile{Bia} % Phần bìa
 \subfile{Bia_lot} % Phần bìa
+
+% (26/12/2026) Bảng nằm trong môi trường table: thêm 3pt phía trên mỗi dòng, không thì dấu của chữ hoa (Ả, Đ...) chạm vào vạch kẻ.
+% Phải đặt SAU hai trang bìa: bìa cũng dùng table để xếp chữ, thêm khoảng cách vào đó là bìa lót tràn sang trang thứ hai.
+\AtBeginEnvironment{table}{\setlength{\extrarowheight}{3pt}}
 % \restoregeometry
 
 % ===================================================
@@ -343,12 +378,13 @@
 % ===================================================
 \newpage
 \renewcommand\bibname{TÀI LIỆU THAM KHẢO}
-\printbibliography
-\phantomsection\addcontentsline{toc}{chapter}{TÀI LIỆU THAM KHẢO}
+% heading=bibintoc: tự đưa vào mục lục đúng số trang (trước đây mục lục ghi trang cuối của danh mục)
+\printbibliography[heading=bibintoc,title={TÀI LIỆU THAM KHẢO}]
 
+\clearpage\phantomsection
+\addappheadtotoc % đặt TRƯỚC \appendixpage để mục lục ghi đúng trang của tờ "PHỤ LỤC"
 \appendixpage
 \appendices
-\addappheadtotoc
 
 % \chapter*{PHỤ LỤC} %Kết luận và hướng phát triển}
 

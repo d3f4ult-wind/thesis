@@ -9,8 +9,8 @@ public final class CacheKey {
     // jwt
     public static final String JWT_REFRESH_TOKEN = "refresh_token";
 
-    // đổi người bằng PIN (REFACTOR.md R11) – khoá cache = tiền tố + ":" + refresh token (= "phiên trình duyệt",
-    // xem Javadoc của service/auth/AuthService), ví dụ "pin_switch_failed:3f2a..."
-    public static final String PIN_SWITCH_FAILED = "pin_switch_failed";   // số lần sai liên tiếp
-    public static final String PIN_SWITCH_BLOCKED = "pin_switch_blocked"; // đang bị khoá đổi người (có TTL)
+    // đếm số lần thử sai mật khẩu / PIN (25/12/2026) – dùng trong service/auth/AttemptLimiter
+    public static final String ATTEMPT_COUNT = "attempt_count";     // đã sai mấy lần liên tiếp
+    public static final String ATTEMPT_LEVEL = "attempt_level";     // đã bị khoá mấy lần trong 24 giờ (khoá lâu dần)
+    public static final String ATTEMPT_BLOCKED = "attempt_blocked"; // đang bị khoá (tự hết hạn)
 }

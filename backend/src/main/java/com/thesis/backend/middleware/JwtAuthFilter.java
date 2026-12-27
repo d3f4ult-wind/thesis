@@ -40,6 +40,7 @@ import lombok.RequiredArgsConstructor;
  *   2. Token sai chữ ký / hết hạn -> như bước 1 (frontend gặp 401 sẽ tự gọi /api/auth/refresh rồi thử lại).
  *   3. Token hợp lệ -> ĐỌC LẠI tài khoản trong CSDL theo id (1 truy vấn theo khoá chính – chấp nhận được).
  *        - Không còn / bị khoá / vai trò lạ -> trả NGAY 401 ACCOUNT_DISABLED (frontend chuyển login.html?disabled).
+ *        - (25/12/2026) Số phiên bản trong token khác số trong CSDL (tài khoản vừa đổi mật khẩu) -> coi như CHƯA đăng nhập.
  *        - Còn hoạt động -> đặt UserHeader (dữ liệu MỚI NHẤT: vai trò, tên, người bán) vào SecurityContext.
  *   Nhờ đọc lại CSDL, ADMIN khoá ai / đổi vai trò ai thì có hiệu lực ngay, không phải chờ token hết hạn.
  *
@@ -79,9 +80,11 @@ public class JwtAuthFilter extends OncePerRequestFilter {
 
         // Bước 2: giải mã + kiểm tra chữ ký, hạn dùng. Lỗi bất kỳ (hết hạn, sửa token…) -> coi như chưa đăng nhập.
         UUID accountId;
+        Integer version;
         try {
             Claims claims = _jwtService.extractAllClaims(header.substring(7));   // bỏ 7 ký tự "Bearer "
-            accountId = UUID.fromString(claims.get("id", String.class));
+            accountId = UUID.fromString(claims.get(JWTService.CLAIM_ID, String.class));
+            version = claims.get(JWTService.CLAIM_VERSION, Integer.class);
         } catch (Exception e) {
             chain.doFilter(request, response);
             return;
@@ -94,6 +97,13 @@ public class JwtAuthFilter extends OncePerRequestFilter {
             // Không gọi chain.doFilter -> yêu cầu dừng ở đây; GlobalExceptionHandler ghi JSON 401 ACCOUNT_DISABLED.
             _resolver.resolveException(request, response, null,
                     new DisabledException(ErrorMessage.AUTH_ACCOUNT_DISABLED_NOW));
+            return;
+        }
+
+        // Bước 3b (25/12/2026): token cấp TRƯỚC lần đổi mật khẩu gần nhất -> không dùng được nữa.
+        // Đi tiếp như chưa đăng nhập: API sẽ trả 401, giao diện thử làm mới phiên, phiên cũ cũng bị từ chối -> về trang đăng nhập.
+        if (!account.getSessionVersion().equals(version)) {
+            chain.doFilter(request, response);
             return;
         }
 

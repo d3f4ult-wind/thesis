@@ -17,12 +17,15 @@ import java.util.List;
  * @param supplierId      nhà phân phối, không bắt buộc
  * @param updateCostPrice null hoặc true = giá nhập của sản phẩm đổi theo giá nhập lần này
  * @param items           ít nhất 1 dòng (@NotEmpty); @Valid = kiểm tra cả từng dòng bên trong
+ * @param clientRequestId (25/12/2026) mã ngẫu nhiên của phiếu do trình duyệt sinh, để bấm lưu lại không cộng kho hai lần
+ *                        (giải thích đầy đủ: CreateOrderRequest). null = không kiểm tra.
  */
 public record CreateReceiptRequest(
         Long supplierId,
         @Size(max = 500) String note,
         Boolean updateCostPrice,
-        @NotEmpty @Size(max = 200) @Valid List<@NotNull Item> items) {
+        @NotEmpty @Size(max = 200) @Valid List<@NotNull Item> items,
+        @Pattern(regexp = Limits.UUID_REGEX, message = Limits.UUID_MESSAGE) String clientRequestId) {
 
     /**
      * Một dòng của phiếu nhập.

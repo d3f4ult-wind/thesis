@@ -20,7 +20,7 @@
 # và chặn hẳn backend/.env (file chứa mật khẩu MySQL, JWT_SECRET thật trên máy dev) -> bí mật không bao giờ vào image.
 #
 # Unit test KHÔNG chạy ở đây (-DskipTests): hãy chạy ".\mvnw.cmd test" trên máy dev TRƯỚC khi triển khai
-# (39 ca kiểm thử, cần MySQL của máy dev).
+# (cần MySQL của máy dev).
 # =====================================================================================
 
 # ---------- GIAI ĐOẠN 1: BUILD ----------

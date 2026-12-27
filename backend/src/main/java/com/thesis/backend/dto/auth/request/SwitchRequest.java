@@ -4,6 +4,7 @@ import java.util.UUID;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 
 /**
  * Đổi người đang dùng máy bằng PIN (D15): POST /api/auth/switch
@@ -17,5 +18,5 @@ import jakarta.validation.constraints.NotNull;
  */
 // record (Java 16+): class chỉ chứa dữ liệu, Java tự sinh constructor + hàm đọc userId(), pin().
 // @NotNull / @NotBlank: ràng buộc kiểm tra khi controller có @Valid – sai thì trả 400 VALIDATION_ERROR.
-public record SwitchRequest(@NotNull UUID userId, @NotBlank String pin) {
+public record SwitchRequest(@NotNull UUID userId, @NotBlank @Size(max = 20) String pin) {
 }

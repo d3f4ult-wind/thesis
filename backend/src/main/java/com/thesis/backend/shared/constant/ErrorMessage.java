@@ -15,7 +15,11 @@ public final class ErrorMessage {
     public static final String AUTH_ACCOUNT_DISABLED_NOW = "Tài khoản của bạn vừa bị khoá. Vui lòng liên hệ quản trị viên.";
     // auth – đổi người bằng PIN (D15)
     public static final String PIN_INVALID = "PIN không đúng";
-    public static final String PIN_BLOCKED = "Nhập sai PIN quá nhiều lần, vui lòng thử lại sau ít phút";
+    // %s được thay bằng thời gian còn phải chờ, ví dụ "5 phút" (service/auth/AttemptLimiter)
+    public static final String PIN_BLOCKED = "Người này đang bị khoá đổi bằng PIN vì nhập sai quá nhiều lần. "
+            + "Thử lại sau %s, hoặc đăng xuất rồi đăng nhập bằng mật khẩu.";
+    public static final String AUTH_LOGIN_BLOCKED = "Đăng nhập sai quá nhiều lần. Thử lại sau %s.";
+    public static final String PASSWORD_CHECK_BLOCKED = "Nhập sai mật khẩu hiện tại quá nhiều lần. Thử lại sau %s.";
     // account – quản lý tài khoản
     public static final String ACCOUNT_PHONE_TAKEN = "Số điện thoại \"%s\" đã có người dùng";
     public static final String ACCOUNT_PIN_REQUIRED = "Chủ cửa hàng / nhân viên phải có PIN để đổi người trên máy chung";

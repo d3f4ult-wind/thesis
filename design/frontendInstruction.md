@@ -1,345 +1,354 @@
-> **BẢN SAO TỪ DỰ ÁN GỐC** (`E:\DoAnTotNghiepWeb\docs\frontendInstruction.md`) – mô tả API **của bản gốc**.
-> Sau khi refactor sang bộ khung, các chỗ sau đã đổi (chi tiết: `REFACTOR.md` mục 6):
-> - Đăng nhập / phiên: JWT (`POST /api/auth/login`, `/api/auth/refresh`, `/api/auth/logout`), không còn CSRF, `/api/me` → `/api/auth/me`, `/api/session/*` → `/api/auth/switchable-users`, `/api/auth/switch`.
-> - Khuôn lỗi: ProblemDetail – câu thông báo nằm ở trường **`detail`** (bản gốc: `message`); `code`, `details` giữ nguyên; thêm `traceId`.
-> - Tài khoản: `id` là UUID, `username` → `phone`.
-> Các API nghiệp vụ còn lại (sản phẩm, kho, đơn hàng, báo cáo…) **giữ nguyên** đường dẫn và JSON.
+# Giao diện và API: tài liệu cho người làm tiếp
 
-# Hướng dẫn làm Frontend (dành cho người làm giao diện)
-
-> Tài liệu này mô tả **mọi thứ frontend cần biết** để gọi backend: cách đăng nhập, định dạng lỗi, từng API (gửi gì / nhận gì), luồng của từng màn hình.
-> Backend do sinh viên + AI làm; frontend **chỉ cần gọi API**, không cần đọc code Java.
-> Khi API thay đổi, file này được cập nhật trước. Ngày cập nhật: **03/12/2026** – **đã xoá các API tương thích cũ** (PIN chủ D01, `sellerId` khi tạo đơn, `ownerUnlocked`); thêm **xuất sổ doanh thu Excel mẫu S1a-HKD** (F16, mục 4.9) và **tra đơn theo sản phẩm** (F18, `productId` ở mục 4.7). Phân quyền D15 đã áp dụng từ 01/12 (mục 7).
+> Đọc file này khi muốn sửa giao diện, viết giao diện mới (app điện thoại chẳng hạn), hoặc cần biết một API nhận gì, trả gì.
+> Chưa hiểu app làm gì thì đọc `GIAI_THICH_NGHIEP_VU.md` trước.
+>
+> **Viết lại 26/12/2026 cho khớp code trong `E:\thesis`.** Các đoạn JSON là câu trả lời thật của app chạy ở chế độ demo.
+> Bản cũ của file này tả dự án gốc `E:\DoAnTotNghiepWeb` (đăng nhập bằng form, CSRF token), xem lại bằng `git log -p` nếu cần.
+> Số mục giữ như cũ vì chú thích trong code có dẫn tới ("xem mục 4.7…").
 
 ---
 
-## 0. Đọc nhanh (TL;DR)
+## 0. Đọc nhanh
 
-1. **Công nghệ frontend: tự chọn** (HTML/JS thuần, React, Vue, Svelte… + Bootstrap, Tailwind, MUI… đều được – quyết định D19). Chỉ cần tuân thủ **3 ràng buộc ở mục 1A**: chạy chung địa chỉ với backend, gửi CSRF token, build ra file tĩnh để đóng gói chung.
-2. Bản khởi đầu có sẵn (HTML + Bootstrap 5 + JS thuần) trong `app/src/main/resources/static/` – có thể dùng tiếp hoặc thay hẳn.
-3. Lỗi luôn trả về JSON dạng `{ "code": "...", "message": "...", "details": ... }` → hiển thị `message` cho người dùng, xử lý riêng theo `code` khi cần.
-4. **Responsive là BẮT BUỘC** (mục 6A): cả nhà đều bán hàng trên **điện thoại** khi đi giao hàng.
-5. Người dùng là **người lớn tuổi**: chữ to, nút to, ít bước, tiếng Việt.
-6. **Phân quyền D15 đã chạy ở backend** (3 vai trò ADMIN / CHỦ / NHÂN VIÊN, đổi người bằng PIN). Giao diện hiện tại vẫn chạy được nhờ lớp tương thích, nhưng cần cập nhật theo **mục 7**.
+1. Giao diện là HTML + Bootstrap 5 + JavaScript thuần trong thư mục `frontend/`, **không có bước build**. Sửa file xong tải lại trang là thấy.
+2. Trang và API nằm chung một địa chỉ (`http://localhost:8080`), do cùng một chương trình Spring Boot phục vụ.
+3. Mọi lần gọi API đi qua `js/api.js`. Nó tự gắn vé đăng nhập, tự đổi vé khi hết hạn, tự đổi lỗi của máy chủ thành lỗi JavaScript.
+4. Lỗi luôn có `detail` (câu tiếng Việt để hiện cho người dùng) và `code` (mã để code xử lý riêng).
+5. Dùng được trên điện thoại rộng 360 px là **bắt buộc**. Người dùng chính là bố mẹ lớn tuổi: chữ to, nút to, ít bước.
+6. Trước khi sửa, đọc mục 8: những chỗ từng sai và dễ sai lại.
 
 ---
 
-## 1. Chạy thử để làm giao diện
+## 1. Chạy thử
 
 ```powershell
-cd E:\DoAnTotNghiepWeb\app
-$env:DB_PASSWORD="mat-khau-root-mysql"
+cd E:\thesis\backend
 .\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=demo"
 ```
-- Nếu trước đây đã chạy bản cũ: **xoá CSDL demo một lần** để nạp tài khoản mới: `mysql -u root -p -e "DROP DATABASE IF EXISTS qlbh_demo;"`.
-- Mở http://localhost:8080 → đăng nhập bằng một trong các **tài khoản demo** (D15):
 
-  | Tên đăng nhập | Mật khẩu | PIN | Vai trò | Dùng để thử |
-  |---|---|---|---|---|
-  | `me` | `me123` | `2222` | OWNER (Mẹ) | Toàn bộ nghiệp vụ + báo cáo |
-  | `bo` | `bo123` | `1111` | OWNER (Bố) | Đổi người bằng PIN |
-  | `con` | `con123` | `3333` | OWNER (Con gái) | |
-  | `nhanvien` | `nhanvien123` | `4444` | STAFF (Nhân viên A) | Bị chặn báo cáo / huỷ đơn / kiểm kê / sửa danh mục |
-  | `admin` | `admin123` | – | ADMIN | Chỉ quản lý tài khoản (mọi API nghiệp vụ trả 403) |
-- Có sẵn **47 sản phẩm giả lập / 7 nhóm hàng / 4 người bán** (Bố, Mẹ, Con gái, Nhân viên A) và **~145 đơn bán mẫu trong 60 ngày gần nhất** (có đơn đặt cọc / nợ, 2 đơn đã huỷ, ~9 sản phẩm sắp hết / hết, ~9 sản phẩm chưa bán lần nào) → báo cáo doanh thu và lịch sử đơn có số liệu ngay.
-- Sửa file HTML/JS/CSS trong `src/main/resources/static/` → **khởi động lại** ứng dụng (Ctrl+C rồi chạy lại) để thấy thay đổi.
-- Xem nhanh API bằng trình duyệt (sau khi đăng nhập): mở thẳng http://localhost:8080/api/products
+Mở http://localhost:8080. Trang đăng nhập ở chế độ demo có nút **Tài khoản dùng thử** để điền nhanh:
 
----
+| SĐT | Mật khẩu | PIN | Vai trò | Dùng để thử |
+|---|---|---|---|---|
+| 0900000002 | `me123` | 2222 | CHỦ (Mẹ) | Toàn bộ nghiệp vụ và báo cáo |
+| 0900000001 | `bo123` | 1111 | CHỦ (Bố) | Đổi người bằng PIN |
+| 0900000003 | `con123` | 3333 | CHỦ (Con gái) | |
+| 0900000004 | `nhanvien123` | 4444 | NHÂN VIÊN | Bị chặn báo cáo, huỷ đơn, kiểm kê, sửa sản phẩm |
+| 0900000000 | `admin123` | không có | ADMIN | Chỉ quản lý tài khoản |
 
-## 1A. Chọn công nghệ frontend – 3 ràng buộc bắt buộc (D19)
+Dữ liệu mẫu: 47 sản phẩm, 7 nhóm hàng, khoảng 145 đơn trong 60 ngày gần nhất, có đơn còn nợ, đơn đã huỷ, hàng sắp hết, hàng chưa bán lần nào.
 
-Được tự chọn framework / thư viện. Dù chọn gì, phải giữ 3 điều sau (backend đang thiết kế theo chúng):
+- Lỡ sửa hỏng dữ liệu demo: xoá database `qlbh_thesis_demo` rồi chạy lại, app tự tạo mới.
+- Muốn xem danh sách API có nút bấm thử: đặt `SWAGGER_ENABLED=true` trong `backend/.env`, chạy lại, mở http://localhost:8080/swagger-ui.html.
+- Muốn thử trên điện thoại thật: cùng mạng Wi-Fi, mở `http://<địa chỉ máy tính>:8080` (xem địa chỉ bằng lệnh `ipconfig`).
 
-**(1) Chạy CÙNG ĐỊA CHỈ (same-origin) với backend.**
-Đăng nhập dùng **cookie phiên** (`JSESSIONID`, `remember-me`) – trình duyệt chỉ tự gửi cookie khi frontend và API cùng địa chỉ.
-- **Khi phát triển** (dev server của Vite / Vue CLI / Next… chạy cổng khác, ví dụ 5173): cấu hình **proxy** chuyển `/api`, `/login`, `/logout` sang `http://localhost:8080`. Ví dụ Vite:
-  ```js
-  // vite.config.js
-  export default {
-    server: {
-      proxy: {
-        '/api':    'http://localhost:8080',
-        '/login':  'http://localhost:8080',
-        '/logout': 'http://localhost:8080',
-      },
-    },
-  };
-  ```
-- **Khi bàn giao / triển khai:** `npm run build` → chép thư mục kết quả (`dist/`) vào `app/src/main/resources/static/` (hoặc cấu hình `build.outDir` trỏ thẳng vào đó). Spring Boot phục vụ luôn → **1 ứng dụng, 1 lần deploy** (D02, D04).
-- **Không** deploy frontend ở domain riêng: khi đó cần mở CORS + đổi cookie sang `SameSite=None; Secure` ở backend. Nếu thật sự cần → báo backend trước.
-- Trước khi đăng nhập, backend chỉ cho tải: `/login.html`, `/css/**`, `/js/**`, `/assets/**`, `/img/**`, `/favicon.ico`, `/api/csrf`. Để file build (CSS/JS/ảnh) trong các thư mục này. Nếu SPA có màn hình đăng nhập **nằm trong `index.html`** → báo backend mở thêm `/` và `/index.html`.
-- Ứng dụng 1 trang (SPA) có router phía client (`/ban-hang`, `/kho`…): báo backend để thêm cấu hình trả `index.html` cho các đường dẫn đó (hiện backend chỉ phục vụ file tĩnh có thật). Dùng hash router (`/#/kho`) thì không cần.
+## 1A. Nếu muốn viết giao diện mới bằng công nghệ khác
 
-**(2) Gửi CSRF token** với mọi yêu cầu `POST / PUT / PATCH / DELETE`:
-- Gọi `GET /api/csrf` → `{ "headerName": "X-CSRF-TOKEN", "parameterName": "_csrf", "token": "..." }`.
-- Gửi kèm header `X-CSRF-TOKEN: <token>` (JSON API) hoặc trường `_csrf` (form đăng nhập). Gặp 403 không có `code` → lấy lại token rồi thử lại 1 lần.
-- Logic mẫu đầy đủ (CSRF, 401 → về trang đăng nhập, hỏi PIN) có trong `static/js/api.js` – có thể chép sang framework.
+Được, API không phụ thuộc giao diện (quyết định D19). Giữ ba điều:
 
-**(3) Đăng nhập là FORM, không phải JSON:**
-```js
-// Ví dụ đăng nhập từ SPA bằng fetch
-const t = await (await fetch('/api/csrf')).json();
-const body = new URLSearchParams({ username, password, 'remember-me': 'on', [t.parameterName]: t.token });
-const res = await fetch('/login', { method: 'POST', body });   // Spring trả redirect, fetch tự đi theo
-const ok = !res.url.includes('error');                          // sai mật khẩu -> URL kết thúc bằng ?error
-```
-Sau khi đăng nhập, mọi API khác dùng JSON bình thường; kiểm tra người đang đăng nhập bằng `GET /api/me`. Gặp **401** → chuyển về màn hình đăng nhập.
-
-> Gợi ý khi bảo vệ: “Em dùng <framework> để phát triển thêm giao diện; backend giữ REST API độc lập nên giao diện thay được mà không sửa nghiệp vụ.”
+1. **Đặt chung địa chỉ với backend.** Máy chủ không cho trang ở địa chỉ khác gọi API (không mở CORS), và cookie đăng nhập đặt `SameSite=Strict` nên tên miền khác thì trình duyệt không gửi.
+   Lúc lập trình bằng Vite (chạy ở cổng 5173 chẳng hạn) thì cấu hình proxy chuyển `/api` sang `http://localhost:8080`.
+2. **Build ra file tĩnh**, đặt vào thư mục `frontend/` hoặc trỏ `FRONTEND_DIR` tới chỗ đó.
+3. **Không viết script thẳng trong trang, không tải thư viện từ ngoài.** Máy chủ gửi header CSP chỉ cho chạy file `.js` cùng địa chỉ, thứ khác bị trình duyệt chặn.
 
 ---
 
-## 2. Cấu trúc file frontend (bản khởi đầu HTML/JS – dùng tiếp hoặc thay hẳn)
+## 2. Các file giao diện
 
-| File | Trạng thái | Ghi chú |
+| Trang | JavaScript riêng | Làm gì |
 |---|---|---|
-| `static/login.html` | ✅ Xong | Form đăng nhập |
-| `static/products.html` | ✅ Mẫu | Danh sách + tìm kiếm sản phẩm. **Dùng làm mẫu** cho các trang khác (cách gọi `Api.get`, hiển thị bảng, badge tồn kho) |
-| `static/index.html` | ⬜ Cần làm | **Bán hàng** (trang chủ) – ưu tiên số 1 cho demo |
-| `static/inventory.html` | ⬜ Cần làm | Nhập hàng, hàng sắp hết, kiểm kê |
-| `static/orders.html` | ⬜ Cần làm | Lịch sử đơn, chi tiết đơn, thu nợ, huỷ đơn |
-| `static/reports.html` | ⬜ Cần làm | Báo cáo doanh thu (cần PIN) |
-| `static/js/api.js` | ✅ Dùng chung | Hàm gọi API – **không cần sửa** |
-| `static/js/layout.js` | ✅ Dùng chung | Thanh menu – mỗi trang thêm `<nav id="app-nav" data-active="..."></nav>` |
-| `static/css/app.css` | ✅ Dùng chung | Chữ to (18px), nút cao ≥ 44px |
+| `login.html` | `login.js` | Đăng nhập; ở chế độ demo hiện danh sách tài khoản thử |
+| `index.html` | `sale.js` | Bán hàng: tìm món, giỏ hàng, thanh toán |
+| `products.html` | `products.js` | Sản phẩm, nhóm hàng, nhà phân phối, ảnh |
+| `inventory.html` | `inventory.js` | Hàng sắp hết, nhập hàng, kiểm kê, sổ kho |
+| `orders.html` | `orders.js` | Tra đơn, chi tiết đơn, thu nợ, sửa số đã trả, huỷ đơn |
+| `reports.html` | `reports.js`, `activity.js` | Doanh thu, bán chạy, bán chậm, lợi nhuận, nhật ký thao tác |
+| `admin.html` | `admin.js`, `admin-errors.js`, `activity.js` | Tài khoản, nhật ký lỗi, nhật ký tài khoản |
+| `invoice.html` | `invoice.js`, `css/invoice.css` | Trang để in hoá đơn |
 
-Khung một trang mới (chép từ `products.html`):
+Dùng chung cho mọi trang:
+
+| File | Có gì |
+|---|---|
+| `js/api.js` | `Api.get / post / put / patch / del(url, body)`, `Api.upload` (gửi file), `Api.blob` (tải ảnh), `Api.download` (tải Excel), `Api.logout`, `Api.money(45000)` → `45.000 đ`, `Api.qty(45.5)` → `45,5` |
+| `js/ui.js` | `Ui.esc` (chống mã độc trong dữ liệu), `Ui.toast` (thông báo góc màn hình), `Ui.confirmModal` (hộp hỏi lại), `Ui.checkMoney` / `Ui.checkQty` (kiểm tra ô số), `Ui.moneyToWords` (đọc số tiền thành chữ), `Ui.newRequestId` (mã lần bấm lưu), nhãn và màu của các trạng thái |
+| `js/layout.js` | Thanh menu, "Đang bán: …", đổi người bằng PIN, đổi mật khẩu; đưa về đúng trang nếu vai trò không được vào |
+| `css/app.css` | Cỡ chữ 18px, nút cao từ 44px, bảng chuyển thành thẻ trên điện thoại, lớp ẩn theo vai trò |
+| `assets/vendor/` | Bootstrap 5.3.3, Bootstrap Icons 1.11.3, Chart.js 4.4.4, phông Be Vietnam Pro. Đặt sẵn, không tải từ mạng |
+
+**Khung của một trang mới:**
+
 ```html
-<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="/assets/vendor/bootstrap-5.3.3/bootstrap.min.css" rel="stylesheet">
 <link href="/css/app.css" rel="stylesheet">
 ...
-<nav id="app-nav" data-active="sale"></nav>   <!-- sale | products | inventory | orders | reports -->
+<nav id="app-nav" data-active="orders"></nav>   <!-- layout.js vẽ menu vào đây; data-active = mục đang sáng -->
 ...
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="/assets/vendor/bootstrap-5.3.3/bootstrap.bundle.min.js"></script>
 <script src="/js/api.js"></script>
+<script src="/js/ui.js"></script>
 <script src="/js/layout.js"></script>
+<script src="/js/ten-trang.js"></script>
 ```
+
+Thêm mục vào menu: sửa danh sách `BUSINESS_PAGES` đầu file `js/layout.js`. Cho phép gọi API mới: sửa `config/SecurityConfig.java`.
 
 ---
 
 ## 3. Quy ước chung
 
 ### 3.1. Dữ liệu
-| Loại | Định dạng JSON | Hiển thị |
+
+| Loại | Trong JSON | Hiển thị |
 |---|---|---|
-| Tiền (VND) | số nguyên, ví dụ `45000` | `Api.money(45000)` → `45.000 đ` |
-| Số lượng | số, có thể lẻ (gạch theo m²), ví dụ `45.5` | `Api.qty(45.5)` → `45,5` |
-| Ngày gửi lên (tham số) | `YYYY-MM-DD`, ví dụ `2026-11-29` | – |
-| Ngày giờ nhận về | `"2026-11-29T20:15:03"` (giờ Việt Nam, không có múi giờ) | `new Date(s).toLocaleString('vi-VN')` |
-| Mã (enum) | chữ IN HOA tiếng Anh | Đổi sang tiếng Việt bằng bảng ở mục 3.3 |
+| Tiền | Số nguyên: `45000`. Không gửi dấu chấm, không gửi chữ "đ" | `45.000 đ` |
+| Số lượng | Số, tối đa 2 chữ số lẻ: `45.5` | `45,5` |
+| Ngày gửi lên | `2026-12-26` | |
+| Ngày giờ nhận về | `"2026-12-26T08:33:58"`, là giờ Việt Nam | `08:33 26/12/2026` |
+| Mã trạng thái | Chữ IN HOA tiếng Anh: `PARTIAL` | Đổi sang tiếng Việt theo mục 3.3 |
+| Id tài khoản | Chuỗi UUID: `"00000000-0000-0000-0000-000000000002"` | Đừng dùng `Number(...)` |
+| Id sản phẩm, đơn hàng… | Số | |
 
 ### 3.2. Lỗi
-Mọi lỗi nghiệp vụ trả về:
+
+Mọi lỗi có cùng một dạng:
+
 ```json
-{ "code": "INSUFFICIENT_STOCK", "message": "Không đủ hàng trong kho", "details": [ ... ] }
+{
+  "status": 409, "title": "Conflict", "instance": "/api/orders",
+  "code": "INSUFFICIENT_STOCK",
+  "detail": "Không đủ hàng trong kho",
+  "details": [ { "productId": 1, "productName": "Ống nhựa PPR D20 (4m)", "requested": 99999, "available": 81 } ],
+  "traceId": "b23682e3"
+}
 ```
-Với `Api.*`, lỗi được ném ra thành `Error` có `e.status`, `e.code`, `e.message`, `e.details`:
+
+`Api.*` ném lỗi này ra thành một `Error` có `e.status`, `e.code`, `e.message` (chính là `detail`), `e.details`:
+
 ```js
 try {
   await Api.post('/api/orders', body);
 } catch (e) {
-  if (e.code === 'INSUFFICIENT_STOCK') { /* hiện danh sách thiếu – xem mục 5.1 */ }
-  else alert(e.message);            // TODO: thay alert bằng thông báo Bootstrap cho đẹp
+  if (e.code === 'INSUFFICIENT_STOCK') moBangThieuHang(e.details);
+  else Ui.toast(Ui.errorMessage(e), 'danger');
 }
 ```
 
-| HTTP | `code` | Khi nào | Frontend nên làm |
+**Nhóm đăng nhập, quyền**
+
+| HTTP | `code` | Khi nào | Giao diện làm gì |
 |---|---|---|---|
-| 400 | `VALIDATION_ERROR` | Thiếu / sai trường. `details` = `{ "tênTrường": "lý do" }`. Từ 05/12 `message` = "Tên trường tiếng Việt: lý do (và N lỗi khác)" | Tô đỏ ô tương ứng / hiện `message` |
-| 400 | `INVALID_DISCOUNT` | Giảm giá > tổng tiền hàng | Báo lỗi ở ô giảm giá |
-| 400 | `INVALID_PAYMENT` | Tiền khách trả > tổng đơn | Báo lỗi ở ô tiền trả |
-| 400 | `ORDER_CANCELLED` | Thao tác trên đơn đã huỷ | Báo lỗi, tải lại đơn |
-| 400 | `NO_CHANGE` | Kiểm kê nhưng số thực tế = số trên hệ thống | Thông báo nhẹ |
-| 400 | `INVALID_RANGE` | Ngày kết thúc trước ngày bắt đầu | Báo lỗi ở ô ngày |
-| 400 | `INVALID_LIMIT` / `INVALID_DAYS` | Tham số báo cáo ngoài giới hạn | Báo lỗi ở ô tương ứng |
-| 400 | `USERNAME_TAKEN` / `SELLER_NAME_TAKEN` | ADMIN tạo tài khoản trùng tên đăng nhập / trùng tên hiển thị | Báo lỗi ở ô tương ứng |
-| 400 | `PIN_REQUIRED` | ADMIN tạo tài khoản CHỦ / NHÂN VIÊN mà không nhập PIN | Báo lỗi ở ô PIN |
-| 400 | `ROLE_CHANGE_NOT_ALLOWED` / `CANNOT_DEACTIVATE_SELF` / `LAST_ADMIN` | Vi phạm quy tắc quản lý tài khoản | Hiện `message` |
-| 400 | `WRONG_PASSWORD` | Tự đổi mật khẩu / PIN mà nhập sai mật khẩu hiện tại | Báo lỗi ở ô mật khẩu |
-| 401 | – | Hết phiên đăng nhập | `api.js` **tự chuyển** về `/login.html` |
-| 403 | `FORBIDDEN` | **Không đủ quyền** (ví dụ nhân viên mở báo cáo, ADMIN gọi API bán hàng) | Hiện `message`; tốt nhất là **ẩn sẵn** chức năng theo `role` (mục 7) |
-| 403 | `PIN_INVALID` | Đổi người: PIN sai | "PIN không đúng" |
-| 403 | *(không có code)* | Thiếu / hết hạn CSRF token | `api.js` tự lấy token mới và thử lại 1 lần |
-| 404 | `NOT_FOUND` | Không tìm thấy | Báo lỗi |
-| 409 | `INSUFFICIENT_STOCK` | Không đủ tồn kho khi xác nhận đơn | Xem mục 5.1 |
-| 409 | `DATA_CONFLICT` | Trùng dữ liệu (ví dụ tên nhóm hàng đã có, mã SP trùng) | Báo lỗi |
-| 429 | `PIN_BLOCKED` | Đổi người: sai PIN 5 lần liên tiếp → khoá đổi người 5 phút trên trình duyệt đó | Báo "thử lại sau ít phút" |
-| 400 | `INVALID_FORMAT` *(05/12)* | JSON sai kiểu (chữ vào ô số, giá trị enum lạ). `details` = `{ "items[0].quantity": "phải là số…" }` | Hiện `message` (đã có tên trường tiếng Việt) |
-| 400 | `INVALID_PARAM` / `MISSING_PARAM` *(05/12)* | Tham số URL sai định dạng / thiếu | Hiện `message` |
-| 400 | `VALUE_OUT_OF_RANGE` *(05/12)* | Giá trị vượt giới hạn cột CSDL (lọt qua kiểm tra) | Hiện `message` |
-| 400 | `ORDER_TOO_LARGE` / `RECEIPT_TOO_LARGE` / `STOCK_OUT_OF_RANGE` *(05/12)* | Tổng đơn/phiếu > 1.000 tỷ, tồn > 1 tỷ (thường do gõ thừa số 0) | Hiện `message` |
-| 400 | `RANGE_TOO_LARGE` *(05/12)* | Tra lịch sử đơn > 366 ngày | Báo ở ô ngày |
-| 400 | `PRODUCT_INACTIVE` *(05/12)* | Bán / nhập sản phẩm đã ngừng kinh doanh (máy khác vừa ẩn) | Hiện `message`, tải lại danh sách hàng |
-| 400 | `SUPPLIER_INACTIVE` / `CATEGORY_INACTIVE` *(05/12)* | Chọn NPP / nhóm đã ẩn (khác cái sản phẩm đang có), khôi phục SP khi nhóm đang ẩn | Hiện `message` |
-| 401 | `ACCOUNT_DISABLED` *(05/12)* | Tài khoản vừa bị ADMIN khoá (phiên bị huỷ) | `api.js` tự chuyển `/login.html?disabled` |
-| 403 | `PAYMENT_DECREASE_FORBIDDEN` *(05/12)* | NHÂN VIÊN thu nợ với số **nhỏ hơn** số đã trả | Hiện `message` |
-| 405 / 415 | `METHOD_NOT_ALLOWED` / `UNSUPPORTED_MEDIA_TYPE` *(05/12)* | Gọi sai method / Content-Type (lỗi lập trình) | Hiện `message` |
-| 409 | `CATEGORY_IN_USE` *(05/12)* | Ẩn nhóm còn sản phẩm đang kinh doanh. `details.productCount` | Hiện `message` |
-| 409 | `CATEGORY_NAME_TAKEN` / `SUPPLIER_NAME_TAKEN` / `PRODUCT_CODE_TAKEN` *(05/12)* | Trùng tên nhóm (không phân biệt hoa thường) / tên NPP đang hợp tác / mã SP | Báo ở ô tên / mã |
-| 409 | `DATA_IN_USE` *(05/12)* | Vướng khoá ngoại (dữ liệu đang được dùng) | Hiện `message` |
-| 409 | `CONCURRENT_UPDATE` *(05/12)* | Hai người sửa cùng lúc, khoá chờ quá lâu | Hiện `message`, tải lại |
-| 500 | `INTERNAL_ERROR` *(05/12)* | **Lỗi bất ngờ** – đã ghi nhật ký. `details.errorCode` = `E-XXXXXX`, `message` đã chứa mã | Hiện `message` (để người dùng báo mã cho quản trị viên) |
-| 501 | `NOT_IMPLEMENTED` | API chưa làm (hiện không còn API nào trả mã này) | Ẩn chức năng / hiện "đang phát triển" |
+| 401 | `UNAUTHORIZED` | Chưa đăng nhập, vé hết hạn hoặc không hợp lệ | `api.js` tự đổi vé rồi gọi lại một lần; không được thì về trang đăng nhập |
+| 401 | `REFRESH_INVALID` | Phiên đã hết (7 ngày không dùng, quá 30 ngày, đổi mật khẩu ở máy khác) | Về trang đăng nhập |
+| 401 | `BAD_CREDENTIALS` | Sai SĐT hoặc mật khẩu | Hiện câu báo |
+| 401 | `ACCOUNT_DISABLED` | Tài khoản vừa bị khoá | `api.js` tự về `/login.html?disabled` |
+| 429 | `LOGIN_BLOCKED`, `PIN_BLOCKED`, `PASSWORD_CHECK_BLOCKED` | Gõ sai quá nhiều lần | Hiện `detail`, trong đó có ghi phải chờ bao lâu |
+| 403 | `FORBIDDEN` | Không đủ quyền | Nên ẩn sẵn chức năng theo vai trò (mục 7) |
+| 403 | `PIN_INVALID` | Đổi người, PIN sai | "PIN không đúng" |
+| 403 | `PAYMENT_DECREASE_FORBIDDEN` | Nhân viên sửa giảm số khách đã trả | Hiện câu báo |
+
+**Nhóm nhập sai**
+
+| HTTP | `code` | Khi nào |
+|---|---|---|
+| 400 | `VALIDATION_ERROR` | Thiếu hoặc sai trường. `details` = `{"items[0].quantity": "phải lớn hơn 0"}`, `detail` = "Dòng 1 – Số lượng: phải lớn hơn 0" |
+| 400 | `INVALID_FORMAT`, `INVALID_PARAM`, `MISSING_PARAM` | JSON hỏng, chữ vào ô số, tham số trên địa chỉ sai hoặc thiếu |
+| 400 | `VALUE_OUT_OF_RANGE` | Số quá lớn so với cột trong database |
+| 400 | `INVALID_DISCOUNT`, `INVALID_PAYMENT` | Giảm giá lớn hơn tiền hàng; khách trả nhiều hơn tổng đơn |
+| 400 | `REASON_REQUIRED` | Chủ sửa giảm số đã trả mà không ghi lý do |
+| 400 | `NO_CHANGE` | Kiểm kê mà số đếm được bằng số trong máy |
+| 400 | `ORDER_TOO_LARGE`, `RECEIPT_TOO_LARGE`, `STOCK_OUT_OF_RANGE` | Tổng quá 1.000 tỷ, tồn quá 1 tỷ. Thường do gõ thừa số 0 |
+| 400 | `INVALID_RANGE`, `RANGE_TOO_LARGE`, `INVALID_LIMIT`, `INVALID_DAYS` | Khoảng ngày ngược, quá 366 ngày, tham số báo cáo ngoài giới hạn |
+| 400 | `PHONE_TAKEN`, `SELLER_NAME_TAKEN`, `PASSWORD_WEAK`, `PIN_WEAK`, `PIN_REQUIRED`, `PIN_NOT_ALLOWED`, `WRONG_PASSWORD` | Tạo tài khoản, đổi mật khẩu, đổi PIN |
+| 400 | `ROLE_CHANGE_NOT_ALLOWED`, `CANNOT_DEACTIVATE_SELF`, `LAST_ADMIN` | Luật quản lý tài khoản |
+| 400 | `NO_SELLER` | Tài khoản không gắn với người bán nào |
+| 400 | `IMAGE_EMPTY`, `IMAGE_INVALID` | File rỗng, không phải ảnh JPG / PNG / WEBP |
+| 413 | `IMAGE_TOO_LARGE`, `REQUEST_TOO_LARGE` | Ảnh quá 1 MB; gói gửi lên quá 1 MB |
+| 404 | `NOT_FOUND` | Không tìm thấy |
+| 405, 415 | `METHOD_NOT_ALLOWED`, `UNSUPPORTED_MEDIA_TYPE` | Gọi sai cách, thường là lỗi của người viết code |
+
+**Nhóm số liệu đã đổi, đang được dùng**
+
+| HTTP | `code` | Khi nào | Giao diện làm gì |
+|---|---|---|---|
+| 409 | `INSUFFICIENT_STOCK` | Thiếu hàng lúc lưu đơn | Hiện bảng Cần / Còn, nút **Vẫn bán** (mục 5.1) |
+| 409 | `CONCURRENT_UPDATE` | Số trên màn hình đã cũ, có người vừa đổi | Tải lại số mới cho người dùng xem. **Không** tự gửi lại |
+| 409 | `ORDER_ALREADY_SAVED`, `RECEIPT_ALREADY_SAVED` | Lần bấm trước đã lưu, sau đó lại sửa giỏ | Hỏi người dùng: đơn khác hay xem lại đơn cũ |
+| 409 | `DUPLICATE_REQUEST` | Hai yêu cầu cùng mã tới đúng một lúc | Hiện câu báo |
+| 400 | `ORDER_CANCELLED` | Thao tác trên đơn đã huỷ | Tải lại đơn |
+| 400 | `PRODUCT_INACTIVE`, `SUPPLIER_INACTIVE`, `CATEGORY_INACTIVE` | Chọn thứ vừa bị ẩn | Hiện câu báo, tải lại danh sách |
+| 409 | `CATEGORY_IN_USE` | Ẩn nhóm còn sản phẩm. Có `details.productCount` | Hiện câu báo |
+| 409 | `CATEGORY_NAME_TAKEN`, `SUPPLIER_NAME_TAKEN`, `PRODUCT_CODE_TAKEN` | Trùng tên, trùng mã | Báo ở ô tương ứng |
+| 409 | `DATA_CONFLICT`, `DATA_IN_USE` | Trùng hoặc vướng dữ liệu khác, bắt được ở tầng database | Hiện câu báo |
+
+**Lỗi bất ngờ:** 500 `INTERNAL_ERROR`. `detail` đã có sẵn mã `E-XXXXXX` để người dùng đọc cho quản trị viên.
+
+**Mất mạng:** `api.js` tự tạo lỗi có `code = "NETWORK_ERROR"`, không phải của máy chủ.
 
 ### 3.3. Bảng đổi mã sang tiếng Việt
+
 | Mã | Tiếng Việt |
 |---|---|
 | `stockStatus`: `IN_STOCK` / `LOW` / `OUT` | Còn hàng (xanh) / Sắp hết (vàng) / Hết hàng (đỏ) |
 | `paymentMethod`: `CASH` / `TRANSFER` | Tiền mặt / Chuyển khoản |
 | `paymentStatus`: `PAID` / `PARTIAL` / `UNPAID` | Đã trả đủ / Đặt cọc – còn nợ / Chưa trả (nợ) |
-| `status` (đơn): `COMPLETED` / `CANCELLED` | Hoàn thành / Đã huỷ |
-| `type` (sổ kho): `OPENING` / `SALE` / `CANCEL_SALE` / `RECEIPT` / `ADJUSTMENT` | Tồn đầu / Bán hàng / Huỷ đơn (hoàn kho) / Nhập hàng / Kiểm kê |
+| `status` của đơn: `COMPLETED` / `CANCELLED` | Hoàn thành / Đã huỷ |
+| `type` của sổ kho: `OPENING` / `SALE` / `CANCEL_SALE` / `RECEIPT` / `ADJUSTMENT` | Tồn đầu / Bán hàng / Huỷ đơn (hoàn kho) / Nhập hàng / Kiểm kê |
 | `role`: `ADMIN` / `OWNER` / `STAFF` | Quản trị viên / Chủ cửa hàng / Nhân viên |
 | `rankBy`: `QUANTITY` / `REVENUE` | Theo số lượng / Theo doanh thu |
 
+Trong code dùng sẵn `Ui.stockBadge(p.stockStatus)`, `Ui.paymentStatusBadge(...)`, `Ui.roleLabel(...)`…, đừng viết lại bảng này.
+
 ---
 
-## 4. Danh sách API chi tiết
+## 4. Danh sách API (57)
 
-> Tất cả API (trừ `/api/csrf`) đều **cần đăng nhập**. Các ví dụ JSON dưới đây là dữ liệu thật của chế độ demo.
->
-> **Quyền theo vai trò (D15)** – ghi ở cột *Quyền* hoặc tiêu đề từng mục:
-> - **Mọi vai trò:** 4.1, 4.2 (thông tin bản thân, đổi người).
-> - **OWNER + STAFF:** mọi API nghiệp vụ (bán hàng, thu nợ, nhập hàng, xem sản phẩm / kho / đơn).
-> - **Chỉ OWNER:** báo cáo (4.9), huỷ đơn, kiểm kê, **thêm / sửa / ẩn** nhóm hàng – nhà phân phối – sản phẩm.
-> - **Chỉ ADMIN:** quản lý tài khoản (4.10). ADMIN **không** gọi được API nghiệp vụ nào.
-> - Gọi khi không đủ quyền → `403 FORBIDDEN`.
+Cột **Ai**: C = CHỦ, N = NHÂN VIÊN, A = ADMIN, ai cũng được = chưa đăng nhập cũng gọi được. Gọi khi không đủ quyền thì nhận 403.
 
-### 4.1. Đăng nhập / phiên
+### 4.1. Đăng nhập, phiên
 
-| Method | URL | Mô tả |
-|---|---|---|
-| `GET` | `/api/csrf` | Lấy CSRF token. `api.js` tự gọi, frontend không cần quan tâm |
-| `POST` | `/login` | **Form HTML** (không phải JSON): `username`, `password`, `remember-me` (checkbox), kèm trường CSRF. Đúng → chuyển tới `/`; sai → `/login.html?error`. Đã làm xong trong `login.html` |
-| `POST` | `/logout` | Đăng xuất → `/login.html?logout`. Dùng `Api.logout()` |
-| `GET` | `/api/me` | Người đang dùng (sau đăng nhập hoặc sau khi đổi người) |
-| `POST` | `/api/me/password` | Tự đổi mật khẩu: `{ "currentPassword": "me123", "newPassword": "matkhaumoi" }` (≥ 6 ký tự) → `204` |
-| `POST` | `/api/me/pin` | Tự đổi PIN: `{ "currentPassword": "me123", "newPin": "2468" }` (4–6 chữ số) → `204`. ADMIN không có PIN |
-
-`GET /api/me` →
-```json
-{ "userId": 3, "username": "me", "displayName": "Mẹ", "role": "OWNER", "sellerId": 2 }
-```
-- `role` quyết định **hiện / ẩn** chức năng trên giao diện (mục 7).
-- (Trường `ownerUnlocked` cũ đã xoá ngày 03/12/2026.)
-- Sau khi đăng nhập, nếu `role == "ADMIN"` → chuyển sang màn hình quản lý tài khoản (ADMIN không dùng được các màn hình nghiệp vụ).
-
-### 4.2. Đổi người bằng PIN trên máy dùng chung (D15) – mọi vai trò
-Máy ở quán đăng nhập một lần; muốn đổi người thì **bấm tên mình + gõ PIN**, không phải đăng xuất.
-
-| Method | URL | Body | Trả về |
+| Cách gọi | Địa chỉ | Ai | Gửi lên → nhận về |
 |---|---|---|---|
-| `GET` | `/api/session/users` | – | Danh sách người đổi sang được: `[{ "userId": 2, "displayName": "Bố", "role": "OWNER" }, { "userId": 3, "displayName": "Mẹ", "role": "OWNER" }, …]` (không có ADMIN, người bị khoá, người chưa có PIN) |
-| `POST` | `/api/session/switch` | `{ "userId": 3, "pin": "2222" }` | Giống `GET /api/me` của người mới. Từ yêu cầu tiếp theo, mọi thao tác (và người bán trên đơn) là người này |
+| `POST` | `/api/auth/login` | ai cũng được | `{"phone","password","rememberMe"}` → `{"access_token"}` và cookie `refresh_token` |
+| `POST` | `/api/auth/refresh` | ai cũng được (cần cookie) | → `{"access_token"}` mới |
+| `POST` | `/api/auth/logout` | ai cũng được | Xoá phiên của máy này |
+| `GET` | `/api/auth/demo-accounts` | ai cũng được | Danh sách tài khoản thử. Không chạy demo thì trả `[]` |
+| `GET` | `/api/auth/me` | C N A | Người đang dùng |
+| `POST` | `/api/auth/me/password` | C N A | `{"currentPassword","newPassword"}` → `{"access_token"}` mới. Mọi máy khác của tài khoản này bị thoát |
+| `POST` | `/api/auth/me/pin` | C N | `{"currentPassword","newPin"}` → `{"access_token"}` mới |
 
-- PIN sai → `403 PIN_INVALID`; sai 5 lần liên tiếp → `429 PIN_BLOCKED` (khoá đổi người 5 phút trên trình duyệt đó).
-- Sau khi đổi người thành công: **tải lại** thông tin hiển thị (tên ở góc màn hình, menu theo `role`).
-- Cookie "ghi nhớ đăng nhập" vẫn thuộc người đăng nhập bằng mật khẩu ban đầu: khi phiên hết hạn (12 giờ) máy tự về người đó.
+`GET /api/auth/me` trả về:
 
-**API cũ của "PIN chủ" (D01)** – `POST /api/owner/unlock`, `POST /api/owner/lock` và hàm `Api.withOwnerPin` – **đã xoá ngày 03/12/2026**.
+```json
+{ "userId": "00000000-0000-0000-0000-000000000002", "phone": "0900000002", "displayName": "Mẹ", "role": "OWNER", "sellerId": 2 }
+```
+
+Vé (`access_token`) sống 15 phút, gửi kèm mỗi yêu cầu ở header `Authorization: Bearer <vé>`. `api.js` lưu vé trong `sessionStorage` và tự lo việc này. Nhớ **lưu vé mới** sau khi đổi mật khẩu, đổi PIN, đổi người:
+`Api.setToken(res.access_token)`.
+
+### 4.2. Đổi người bằng PIN
+
+| Cách gọi | Địa chỉ | Ai | Gửi lên → nhận về |
+|---|---|---|---|
+| `GET` | `/api/auth/switchable-users` | C N A | `[{"userId","displayName","role"}]`, không có ADMIN, người bị khoá, người chưa có PIN |
+| `POST` | `/api/auth/switch` | C N A | `{"userId","pin"}` → `{"access_token","me"}` của người mới |
+
+Đổi xong thì lưu vé mới rồi tải lại trang. PIN sai → `PIN_INVALID`. Sai 5 lần → `PIN_BLOCKED`, khoá PIN của **người đó** ở mọi máy.
 
 ### 4.3. Nhóm hàng
-| Method | URL | Body | Trả về |
+
+| Cách gọi | Địa chỉ | Ai | Ghi chú |
 |---|---|---|---|
-| `GET` | `/api/categories` | – | `[{ "id": 1, "name": "Điện nước" }, ...]` (sắp theo tên) |
-| `POST` | `/api/categories` | `{ "name": "Sơn" }` | `201` + `{ "id": 8, "name": "Sơn" }` |
-| `PUT` | `/api/categories/{id}` | `{ "name": "Sơn nước" }` | nhóm hàng sau khi sửa |
-| `DELETE` | `/api/categories/{id}` | – | `204`. **Ẩn** chứ không xoá thật |
+| `GET` | `/api/categories` | C N | `[{"id":3,"name":"Bếp từ","active":true}]`. Thêm `?includeInactive=true` để lấy cả nhóm đã ẩn |
+| `POST` | `/api/categories` | C | `{"name":"Sơn"}` → 201 |
+| `PUT` | `/api/categories/{id}` | C | `{"name":"Sơn nước"}` |
+| `DELETE` | `/api/categories/{id}` | C | **Ẩn**, không xoá thật. Còn sản phẩm đang bán → `CATEGORY_IN_USE` |
+| `POST` | `/api/categories/{id}/restore` | C | Hiện lại |
 
 ### 4.4. Nhà phân phối
-| Method | URL | Body | Trả về |
-|---|---|---|---|
-| `GET` | `/api/suppliers` | – | danh sách |
-| `POST` | `/api/suppliers` | `{ "name": "NPP A", "phone": "0901...", "address": "Hà Nội", "note": "" }` (chỉ `name` bắt buộc) | `201` + nhà phân phối |
-| `PUT` | `/api/suppliers/{id}` | như trên | nhà phân phối sau khi sửa |
-| `DELETE` | `/api/suppliers/{id}` | – | `204` (ẩn) |
 
-Mỗi phần tử: `{ "id", "name", "phone", "address", "note" }`.
+| Cách gọi | Địa chỉ | Ai | Ghi chú |
+|---|---|---|---|
+| `GET` | `/api/suppliers` | C N | `[{"id","name","phone","address","note","active"}]`, cũng có `?includeInactive=true` |
+| `POST` | `/api/suppliers` | C | Chỉ `name` bắt buộc → 201 |
+| `PUT` | `/api/suppliers/{id}` | C | Như trên |
+| `DELETE` | `/api/suppliers/{id}` | C | Ngừng hợp tác, trả `{"productCount":13}` = số sản phẩm vẫn mang tên nhà phân phối này |
+| `POST` | `/api/suppliers/{id}/restore` | C | Hợp tác lại |
 
 ### 4.5. Sản phẩm
-| Method | URL | Mô tả |
-|---|---|---|
-| `GET` | `/api/products?q=ống&categoryId=1` | Tìm theo tên **hoặc** mã (không phân biệt hoa thường), lọc nhóm. Cả 2 tham số đều không bắt buộc |
-| `GET` | `/api/products/{id}` | Chi tiết |
-| `POST` | `/api/products` | Thêm mới → `201` |
-| `PUT` | `/api/products/{id}` | Sửa thông tin (**không** sửa được tồn kho ở đây) |
-| `DELETE` | `/api/products/{id}` | `204` – ngừng kinh doanh (ẩn) |
-| `GET` | `/api/products/{id}/image?v=<imageVersion>` | (21/12/2026 – D24) Ảnh sản phẩm (byte JPG/PNG/WEBP). Chưa có ảnh → `404`. CHỦ + NV. Phải gửi kèm token → tải bằng `Api.blob()` rồi `URL.createObjectURL` |
-| `POST` | `/api/products/{id}/image` | (D24) Thêm / thay ảnh – `multipart/form-data`, trường `file` (`Api.upload(url, formData)`). Trả về sản phẩm có `imageVersion` mới. Chỉ CHỦ. Lỗi: `IMAGE_EMPTY`, `IMAGE_INVALID` (400), `IMAGE_TOO_LARGE` (413) |
-| `DELETE` | `/api/products/{id}/image` | (D24) Xoá ảnh → `204` (không có ảnh vẫn `204`). Chỉ CHỦ |
 
-Một sản phẩm (dùng chung cho mọi API trả về sản phẩm):
+| Cách gọi | Địa chỉ | Ai | Ghi chú |
+|---|---|---|---|
+| `GET` | `/api/products?q=ong&categoryId=1` | C N | Tìm theo tên hoặc mã, không phân biệt hoa thường, dấu, "đ" với "d". `includeInactive=true` để lấy cả món đã ngừng |
+| `GET` | `/api/products/{id}` | C N | Một sản phẩm |
+| `POST` | `/api/products` | C | Thêm → 201 |
+| `PUT` | `/api/products/{id}` | C | Sửa. **Không** sửa được tồn |
+| `DELETE` | `/api/products/{id}` | C | Ngừng kinh doanh → 204 |
+| `POST` | `/api/products/{id}/restore` | C | Kinh doanh lại |
+| `GET` | `/api/products/{id}/image?v=…` | C N | Ảnh. Phải có vé nên tải bằng `Api.blob()`, không đặt thẳng vào `<img src>` được |
+| `POST` | `/api/products/{id}/image` | C | Gửi file, trường tên `file`. Dùng `Api.upload` |
+| `DELETE` | `/api/products/{id}/image` | C | Bỏ ảnh → 204 |
+
+Một sản phẩm:
+
 ```json
 {
   "id": 1, "code": "SP001", "name": "Ống nhựa PPR D20 (4m)",
-  "categoryId": 1, "categoryName": "Điện nước",
-  "supplierId": 1, "supplierName": "NPP Điện nước A (demo)",
+  "categoryId": 1, "categoryName": "Điện nước", "supplierId": 1, "supplierName": "NPP Điện nước A (demo)",
   "unit": "cây", "salePrice": 45000, "costPrice": 33000,
-  "stockQty": 120.00, "lowStockThreshold": 20.00,
-  "stockStatus": "IN_STOCK"
+  "stockQty": 86, "lowStockThreshold": 20, "stockStatus": "IN_STOCK",
+  "active": true, "categoryActive": true, "supplierActive": true, "imageVersion": null
 }
 ```
-(21/12/2026) Mỗi sản phẩm có thêm `"imageVersion": 1797865525459` – thời điểm cập nhật ảnh (số mili-giây), `null` = chưa có ảnh. Dùng làm `?v=` của
-đường dẫn ảnh. Ô ảnh nhỏ + xem ảnh lớn: `Ui.productThumbHtml(p)` rồi `Ui.hydrateProductImages(vùngChứa)`.
 
-Body thêm / sửa:
+- `imageVersion`: `null` là chưa có ảnh; có số thì gắn vào `?v=` của địa chỉ ảnh, để khi đổi ảnh trình duyệt không hiện lại ảnh cũ.
+- `costPrice` có trong câu trả lời cho cả nhân viên, vì họ cần khi lập phiếu nhập. Giao diện ẩn cột này ở trang Sản phẩm.
+
+Gửi lên khi thêm, sửa:
+
 ```json
 {
-  "code": "SP100",            // không bắt buộc, nếu có thì không được trùng
-  "name": "Vòi sen tắm",      // bắt buộc
-  "categoryId": 6,            // bắt buộc
-  "supplierId": 2,            // không bắt buộc
-  "unit": "bộ",               // bắt buộc: cái, bộ, viên, thùng, m², mét, cuộn…
-  "salePrice": 950000,        // bắt buộc, ≥ 0
-  "costPrice": 700000,        // bắt buộc, ≥ 0 (giá nhập)
-  "lowStockThreshold": 3,     // ngưỡng "sắp hết", mặc định 0
-  "initialStock": 10          // CHỈ dùng khi thêm mới: tồn đầu kỳ
+  "code": "SP100",              // không bắt buộc, không được trùng
+  "name": "Vòi sen tắm",        // bắt buộc
+  "categoryId": 6,              // bắt buộc
+  "supplierId": 2,              // không bắt buộc
+  "unit": "bộ",                 // bắt buộc
+  "salePrice": 950000,          // bắt buộc, từ 0 trở lên
+  "costPrice": 700000,          // bắt buộc, từ 0 trở lên
+  "lowStockThreshold": 3,       // mặc định 0
+  "initialStock": 10,           // CHỈ khi thêm mới: tồn đầu kỳ
+  "expectedSalePrice": 900000,  // CHỈ khi sửa: giá bán đang hiện lúc mở form
+  "expectedCostPrice": 650000   // CHỈ khi sửa: giá nhập đang hiện lúc mở form
 }
 ```
-> ⚠️ `costPrice` (giá nhập) là thông tin nhạy cảm – sau khi có phân quyền (mục 7) sẽ chỉ hiện cho CHỦ. Ngay từ bây giờ nên để cột giá nhập ở chỗ dễ ẩn.
 
-### 4.6. Người bán (chỉ để xem – lọc lịch sử đơn)
-| Method | URL | Trả về |
-|---|---|---|
-| `GET` | `/api/sellers` | `[{ "id": 1, "name": "Bố", "active": true }, …]` |
+Hai trường `expected…` khác với giá trong database → 409 `CONCURRENT_UPDATE`. Lưu thông tin sản phẩm trước, gửi ảnh sau: ảnh lỗi thì thông tin vừa lưu vẫn còn.
 
-Từ D15: người bán **tự sinh** khi ADMIN tạo tài khoản chủ / nhân viên (tên người bán = tên hiển thị). Màn hình bán hàng **không còn ô chọn người bán**; API này chỉ dùng cho **bộ lọc** "theo người bán" ở trang Đơn hàng.
+### 4.6. Người bán
+
+| Cách gọi | Địa chỉ | Ai | Ghi chú |
+|---|---|---|---|
+| `GET` | `/api/sellers` | C N | `[{"id":1,"name":"Bố","active":true}]`, chỉ người đang làm. Dùng cho ô lọc ở trang Đơn hàng |
+| `POST`, `PUT` | `/api/sellers`, `/api/sellers/{id}` | C | Có nhưng giao diện không dùng: người bán tự sinh khi ADMIN tạo tài khoản |
 
 ### 4.7. Đơn hàng
-| Method | URL | Mô tả |
-|---|---|---|
-| `POST` | `/api/orders` | **Xác nhận đơn**: lưu đơn + trừ kho (một lần, không có bước lưu nháp – mục 5.1) |
-| `GET` | `/api/orders?from=2026-11-01&to=2026-11-29&sellerId=1&paymentStatus=PARTIAL&unpaidOnly=true&productId=4` | Lịch sử đơn. `from`/`to` mặc định là hôm nay; các tham số khác không bắt buộc. `unpaidOnly=true` = chỉ **đơn còn nợ** (đặt cọc hoặc chưa trả, chưa huỷ). `productId` = chỉ **đơn có bán sản phẩm đó** (F18 – tra đơn theo sản phẩm, nên kèm khoảng ngày dài). Mới nhất ở trên |
-| `GET` | `/api/orders/{id}` | Chi tiết đơn (kèm danh sách món) |
-| `PATCH` | `/api/orders/{id}/payment` | Thu nợ / thu tiền còn lại |
-| `POST` | `/api/orders/{id}/cancel` | Huỷ đơn đã hoàn thành → **hoàn lại kho**. **Chỉ OWNER** |
 
-Body `POST /api/orders` (**người bán = người đang đăng nhập**, D15):
+| Cách gọi | Địa chỉ | Ai | Ghi chú |
+|---|---|---|---|
+| `POST` | `/api/orders` | C N | Lưu đơn và trừ kho → 201 |
+| `GET` | `/api/orders?from=&to=&sellerId=&paymentStatus=&unpaidOnly=&productId=` | C N | Tra đơn, mới nhất ở trên. Không ghi ngày thì lấy hôm nay. Tối đa 366 ngày, riêng `unpaidOnly=true` không giới hạn |
+| `GET` | `/api/orders/{id}` | C N | Một đơn kèm các món |
+| `PATCH` | `/api/orders/{id}/payment` | C N | Thu nợ; CHỦ sửa giảm được |
+| `POST` | `/api/orders/{id}/cancel` | C | Huỷ đơn, hàng quay lại kho |
+
+Gửi lên khi lưu đơn. **Không gửi người bán**, máy chủ lấy người đang đăng nhập:
+
 ```json
 {
-  "customerName": "Anh Tuấn",    // không bắt buộc
-  "customerPhone": "0912345678", // không bắt buộc
-  "paymentMethod": "CASH",       // bắt buộc: CASH | TRANSFER
-  "discountAmount": 20000,       // giảm giá trên TỔNG đơn, mặc định 0
-  "paidAmount": 200000,          // tiền khách đã trả. BỎ TRỐNG (null) = trả đủ. Nhỏ hơn tổng = đặt cọc/nợ. 0 = nợ toàn bộ
-  "note": "Giao chiều mai",      // không bắt buộc
-  "allowNegativeStock": false,   // true = người bán xác nhận "vẫn bán" dù hệ thống báo thiếu hàng (mục 5.1)
-  "items": [                     // ít nhất 1 món
-    { "productId": 1, "quantity": 5 },                       // không có unitPrice = giá niêm yết
-    { "productId": 41, "quantity": 2, "unitPrice": 300000 }  // có unitPrice = đã sửa giá cho khách
+  "customerName": "Anh Tuấn",        // không bắt buộc
+  "customerPhone": "0912 345 678",   // không bắt buộc
+  "paymentMethod": "CASH",           // CASH hoặc TRANSFER
+  "discountAmount": 20000,           // giảm trên cả đơn, mặc định 0
+  "paidAmount": 200000,              // khách đã trả. 0 = nợ hết. Không gửi = trả đủ (giao diện luôn gửi)
+  "note": "Giao chiều mai",
+  "allowNegativeStock": false,       // true = người bán đã chọn "Vẫn bán"
+  "clientRequestId": "3f2a9c1e-7b1d-4c55-9a0e-1c2d3e4f5a6b",  // mã của giỏ hàng (mục 8, số 2)
+  "items": [                         // 1 tới 200 món
+    { "productId": 1,  "quantity": 5, "unitPrice": 45000 },
+    { "productId": 41, "quantity": 2, "unitPrice": 300000 }   // luôn gửi giá đang hiện trên màn hình
   ]
 }
 ```
-Trả về `201` + một **đơn hàng đầy đủ**:
+
+Nhận về:
+
 ```json
 {
-  "id": 15, "code": "HD261129-00015", "orderDate": "2026-11-29T20:15:03",
-  "sellerId": 2, "sellerName": "Mẹ",
-  "customerName": "Anh Tuấn", "customerPhone": "0912345678",
+  "id": 146, "code": "HD261226-00146", "orderDate": "2026-12-26T08:33:58",
+  "sellerId": 2, "sellerName": "Mẹ", "customerName": "Anh Tuấn", "customerPhone": "0912 345 678",
   "subtotal": 825000, "discountAmount": 20000, "totalAmount": 805000,
-  "paymentMethod": "CASH", "paymentStatus": "PARTIAL",
-  "paidAmount": 200000, "remainingAmount": 605000,
+  "paymentMethod": "CASH", "paymentStatus": "PARTIAL", "paidAmount": 200000, "remainingAmount": 605000,
   "note": "Giao chiều mai", "status": "COMPLETED",
   "items": [
     { "productId": 1, "productName": "Ống nhựa PPR D20 (4m)", "unit": "cây", "quantity": 5,
@@ -349,247 +358,229 @@ Trả về `201` + một **đơn hàng đầy đủ**:
   ]
 }
 ```
-Mỗi dòng của `GET /api/orders` (danh sách, không kèm món):
+
+Danh sách đơn (`GET /api/orders`) là một mảng, mỗi phần tử có: `id`, `code`, `orderDate`, `sellerName`, `customerName`, `totalAmount`, `paidAmount`, `paymentMethod`, `paymentStatus`, `status`. Ba ô "số đơn, tổng tiền, còn nợ" ở đầu trang do giao diện tự cộng.
+
+Thu nợ:
+
 ```json
-{ "id": 15, "code": "HD261129-00015", "orderDate": "2026-11-29T20:15:03", "sellerName": "Mẹ",
-  "customerName": "Anh Tuấn", "totalAmount": 805000, "paidAmount": 200000,
-  "paymentMethod": "CASH", "paymentStatus": "PARTIAL", "status": "COMPLETED" }
+{ "paidAmount": 500000, "expectedPaidAmount": 200000, "note": "Trả thêm" }
 ```
-Body `PATCH /api/orders/{id}/payment`:
-```json
-{ "paidAmount": 805000, "note": "Đã trả hết ngày 30/11" }
-```
-> ⚠️ `paidAmount` ở đây là **TỔNG số tiền khách đã trả từ đầu đến giờ**, KHÔNG phải số tiền trả thêm lần này.
-> Ví dụ: đã cọc 200.000, hôm nay trả thêm 300.000 → gửi `paidAmount: 500000`. Frontend nên cho người dùng nhập "số tiền trả thêm" rồi tự cộng với `paidAmount` hiện tại.
+
+- `paidAmount` là **tổng** khách đã trả sau lần này, không phải số vừa thu thêm.
+- `expectedPaidAmount` là số "đã trả" đang hiện trên màn hình, **bắt buộc**. Khác số trong database → 409 `CONCURRENT_UPDATE`.
+- CHỦ gửi số nhỏ hơn số đã trả (sửa lúc gõ nhầm) thì `note` là lý do và bắt buộc.
 
 ### 4.8. Kho
-| Method | URL | Mô tả |
-|---|---|---|
-| `POST` | `/api/inventory/receipts` | **Nhập hàng** (tạo phiếu nhập) → cộng tồn, cập nhật giá nhập |
-| `GET` | `/api/inventory/receipts` | 50 phiếu nhập gần nhất |
-| `GET` | `/api/inventory/low-stock` | Hàng **sắp hết + hết hàng** (danh sách sản phẩm, mục 4.5), ít nhất ở trên |
-| `POST` | `/api/inventory/adjustments` | **Kiểm kê**: nhập số đếm thực tế. **Chỉ OWNER** |
-| `GET` | `/api/inventory/movements?productId=1` | Sổ kho (100 biến động gần nhất) của một sản phẩm |
 
-Body nhập hàng:
+| Cách gọi | Địa chỉ | Ai | Ghi chú |
+|---|---|---|---|
+| `GET` | `/api/inventory/low-stock` | C N | Các sản phẩm sắp hết và hết, ít nhất ở trên |
+| `POST` | `/api/inventory/receipts` | C N | Nhập hàng → 201 |
+| `GET` | `/api/inventory/receipts` | C N | 50 phiếu gần nhất |
+| `POST` | `/api/inventory/adjustments` | C | Kiểm kê |
+| `GET` | `/api/inventory/movements?productId=1` | C N | 100 dòng sổ kho gần nhất của một món |
+
+Nhập hàng:
+
 ```json
 {
-  "supplierId": 1,              // không bắt buộc
-  "note": "Nhập đợt đầu tháng", // không bắt buộc
-  "updateCostPrice": true,      // mặc định true: giá nhập của sản phẩm = giá nhập mới
+  "supplierId": 1, "note": "Nhập đợt đầu tháng",   // đều không bắt buộc
+  "updateCostPrice": true,                          // mặc định true: lấy giá lần này làm giá nhập của sản phẩm
+  "clientRequestId": "8a1c9c1e-7b1d-4c55-9a0e-1c2d3e4f5a6b",
   "items": [ { "productId": 1, "quantity": 50, "costPrice": 32000 } ]
 }
 ```
-Trả về: `{ "id": 3, "code": "PN261129-00003", "receiptDate": "...", "supplierName": "...", "totalAmount": 1600000, "itemCount": 1 }`
+→ `{ "id": 1, "code": "PN261226-00001", "receiptDate": "…", "supplierName": "NPP Điện nước A (demo)", "totalAmount": 1600000, "itemCount": 1 }`
 
-Body kiểm kê: `{ "productId": 1, "actualQty": 118, "note": "Kiểm kê cuối tháng" }`
-Trả về một dòng sổ kho: `{ "id", "type": "ADJUSTMENT", "quantityChange": -2, "stockAfter": 118, "refType", "refId", "note", "createdAt" }`
+Kiểm kê: `{ "productId": 1, "actualQty": 129, "expectedStockQty": 131, "note": "Vỡ 2 cây" }`. `actualQty` là số **đếm được**, `expectedStockQty` là số tồn đang hiện trên màn hình.
+→ `{ "id": 366, "type": "ADJUSTMENT", "quantityChange": -2, "stockAfter": 129, "refType": null, "refId": null, "note": "Vỡ 2 cây", "createdAt": "…" }`
 
-### 4.9. Báo cáo – **chỉ OWNER** (người khác nhận `403 FORBIDDEN`)
-| Method | URL | Trạng thái |
+### 4.9. Báo cáo (chỉ CHỦ)
+
+| Cách gọi | Địa chỉ | Ghi chú |
 |---|---|---|
-| `GET` | `/api/reports/revenue?from=2026-11-01&to=2026-11-30&groupBy=DAY` | ✅ `groupBy`: `DAY` / `WEEK` (tuần bắt đầu thứ Hai) / `MONTH` |
-| `GET` | `/api/reports/best-sellers?from=&to=&limit=10&rankBy=QUANTITY` | ✅ Hàng bán chạy. `limit` 1–100 (mặc định 10); `rankBy` `QUANTITY` (mặc định) / `REVENUE` |
-| `GET` | `/api/reports/slow-moving?days=30` | ✅ Hàng bán chậm. `days` không bắt buộc (mặc định 30) |
-| `GET` | `/api/reports/gross-profit?from=&to=&groupBy=MONTH` | ✅ Lợi nhuận gộp (SV đề xuất – D06). `groupBy` như doanh thu |
-| `GET` | `/api/reports/revenue/export?from=2026-11-01&to=2026-11-30` | ✅ Tải **sổ doanh thu Excel mẫu S1a-HKD** (F16). Dùng `Api.download(url, tenFile)` – không dùng `Api.get` (vì kết quả là file), cũng không dùng `location.href` (lỗi sẽ hiện thành trang JSON) |
+| `GET` | `/api/reports/revenue?from=&to=&groupBy=DAY` | `groupBy`: `DAY`, `WEEK` (từ thứ Hai), `MONTH` |
+| `GET` | `/api/reports/best-sellers?from=&to=&limit=10&rankBy=QUANTITY` | `limit` từ 1 tới 100 |
+| `GET` | `/api/reports/slow-moving?days=30` | Không gửi `days` thì lấy theo cấu hình (30) |
+| `GET` | `/api/reports/gross-profit?from=&to=&groupBy=MONTH` | |
+| `GET` | `/api/reports/revenue/export?from=&to=` | File Excel mẫu S1a-HKD. Tải bằng `Api.download(url, tenFile)` |
 
-`revenue` trả về (chỉ tính đơn hoàn thành, ngày nào không bán thì **không có dòng**):
+Câu trả lời mẫu (mỗi loại lấy một dòng):
+
 ```json
-{
-  "from": "2026-11-01", "to": "2026-11-30", "groupBy": "WEEK",
-  "rows": [ { "periodStart": "2026-11-16", "label": "Tuần 16/11 – 22/11", "orderCount": 3, "revenue": 1500000 } ],
-  "totalOrders": 3, "totalRevenue": 1500000
-}
+// revenue
+{ "from": "2026-12-01", "to": "2026-12-26", "groupBy": "WEEK",
+  "rows": [ { "periodStart": "2026-11-30", "label": "Tuần 30/11 – 06/12", "orderCount": 11, "revenue": 24344000 } ],
+  "totalOrders": 52, "totalRevenue": 55367000 }
+
+// best-sellers. revenue ở đây chưa trừ giảm giá cả đơn, nên cộng lại có thể lớn hơn báo cáo doanh thu
+{ "rows": [ { "rank": 1, "productId": 4, "productName": "Co PPR D20", "unit": "cái", "quantitySold": 45, "revenue": 135000, "orderCount": 7 } ] }
+
+// slow-moving. lastSoldAt = null là chưa bán lần nào
+{ "days": 30, "asOf": "2026-12-26",
+  "rows": [ { "productId": 18, "code": "SP018", "name": "Bếp từ đôi âm kính", "categoryName": "Bếp từ", "unit": "cái",
+              "stockQty": 5, "costPrice": 5370000, "stockValue": 26850000, "lastSoldAt": null, "daysSinceLastSale": null } ],
+  "totalStockValue": 112281000 }
+
+// gross-profit
+{ "rows": [ { "periodStart": "2026-12-01", "label": "Tháng 12/2026", "revenue": 55367000, "cost": 43999000,
+              "grossProfit": 11368000, "marginPercent": 20.5 } ],
+  "totalRevenue": 55367000, "totalCost": 43999000, "totalGrossProfit": 11368000, "marginPercent": 20.5 }
 ```
 
-`best-sellers` trả về (chỉ đơn hoàn thành; `revenue` là tổng thành tiền các dòng, **chưa trừ** giảm giá trên tổng đơn):
+Ngày không bán gì thì không có dòng.
+
+### 4.10. Quản lý tài khoản, nhật ký lỗi (chỉ ADMIN)
+
+| Cách gọi | Địa chỉ | Gửi lên |
+|---|---|---|
+| `GET` | `/api/admin/users` | |
+| `POST` | `/api/admin/users` | `{"phone":"0912345678","displayName":"Nhân viên B","role":"STAFF","password":"…","pin":"…"}` → 201 |
+| `PUT` | `/api/admin/users/{id}` | `{"displayName","role","active"}`, trường nào không gửi thì giữ nguyên |
+| `POST` | `/api/admin/users/{id}/reset-password` | `{"newPassword"}` → 204, người đó bị thoát ở mọi máy |
+| `POST` | `/api/admin/users/{id}/reset-pin` | `{"newPin"}` → 204 |
+| `GET` | `/api/admin/errors?unresolvedOnly=true` | → `{"unresolvedCount":0,"items":[…]}`, tối đa 200 dòng |
+| `GET` | `/api/admin/errors/{id}` | → `{"summary":{…},"stackTrace":"…"}` |
+| `POST` | `/api/admin/errors/{id}/resolve` | `{"resolved":true}` |
+
+Một tài khoản, không bao giờ có mật khẩu hay PIN trong đó:
+
 ```json
-{
-  "from": "2026-11-01", "to": "2026-11-30", "rankBy": "QUANTITY",
-  "rows": [
-    { "rank": 1, "productId": 4, "productName": "Co PPR D20", "unit": "cái",
-      "quantitySold": 45.00, "revenue": 135000, "orderCount": 7 }
-  ]
-}
+{ "id": "00000000-0000-0000-0000-000000000004", "phone": "0900000004", "displayName": "Nhân viên A",
+  "role": "STAFF", "active": true, "hasPin": true, "sellerId": 4 }
 ```
-Gợi ý: có nút chuyển **"Theo số lượng / Theo doanh thu"** – vì đơn vị khác nhau (cái, thùng, m²) nên chỉ xếp theo số lượng dễ gây hiểu nhầm.
 
-`slow-moving` trả về – sản phẩm **còn tồn** nhưng không bán được trong `days` ngày (kể cả chưa bán lần nào); chưa bán lần nào xếp đầu, rồi lâu chưa bán nhất, rồi vốn đọng nhiều nhất:
-```json
-{
-  "days": 30, "asOf": "2026-12-01",
-  "rows": [
-    { "productId": 14, "code": "SP014", "name": "Máy lọc nước RO 10 lõi tủ đứng", "categoryName": "Lọc nước", "unit": "bộ",
-      "stockQty": 3.00, "costPrice": 6000000, "stockValue": 18000000,
-      "lastSoldAt": null, "daysSinceLastSale": null }
-  ],
-  "totalStockValue": 52000000
-}
-```
-`lastSoldAt` / `daysSinceLastSale` = `null` → hiển thị **"Chưa bán lần nào"**. `stockValue` = tồn × giá nhập ("vốn đang nằm trong kho").
+Luật: SĐT 9–11 chữ số; mật khẩu từ 8 ký tự, không dễ đoán; CHỦ và NHÂN VIÊN bắt buộc có PIN 4–6 số; chỉ đổi qua lại giữa CHỦ và NHÂN VIÊN.
 
-`gross-profit` trả về (lợi nhuận **gộp** = doanh thu − giá vốn; giá vốn dùng giá nhập lúc bán; chưa trừ chi phí khác như điện, mặt bằng):
-```json
-{
-  "from": "2026-11-01", "to": "2026-11-30", "groupBy": "MONTH",
-  "rows": [ { "periodStart": "2026-11-01", "label": "Tháng 11/2026", "revenue": 72000000, "cost": 57600000,
-              "grossProfit": 14400000, "marginPercent": 20.0 } ],
-  "totalRevenue": 72000000, "totalCost": 57600000, "totalGrossProfit": 14400000, "marginPercent": 20.0
-}
-```
-`marginPercent` = tỷ suất lợi nhuận gộp (%), 1 chữ số thập phân.
+### 4.11. Thông tin cửa hàng
 
-`revenue/export` trả về **file `.xlsx`** (header `Content-Disposition: attachment; filename="so-doanh-thu_2026-11-01_2026-11-30.xlsx"`), bố cục theo mẫu S1a-HKD (Thông tư 152/2025/TT-BTC): phần đầu (tên hộ kinh doanh, địa chỉ, mã số thuế – lấy từ cấu hình `app.shop.*`, trống thì in dòng chấm), "Kỳ kê khai" (ví dụ `Tháng 11/2026`), bảng **Ngày tháng / Diễn giải / Số tiền** – mỗi ngày có bán một dòng – dòng **Tổng cộng**, chỗ ký. Số liệu trùng với báo cáo doanh thu theo ngày. Lỗi trả JSON như các API khác (ví dụ `400 INVALID_RANGE`).
-
-### 4.10. Quản lý tài khoản – **chỉ ADMIN** (D15)
-| Method | URL | Body | Trả về |
+| Cách gọi | Địa chỉ | Ai | Nhận về |
 |---|---|---|---|
-| `GET` | `/api/admin/users` | – | Danh sách tài khoản |
-| `POST` | `/api/admin/users` | `{ "username": "nhanvien2", "displayName": "Nhân viên B", "role": "STAFF", "password": "matkhau123", "pin": "5555" }` | `201` + tài khoản |
-| `PUT` | `/api/admin/users/{id}` | `{ "displayName": "…", "role": "OWNER", "active": false }` – trường nào không gửi (null) thì giữ nguyên | tài khoản sau khi sửa |
-| `POST` | `/api/admin/users/{id}/reset-password` | `{ "newPassword": "matkhaumoi" }` | `204` |
-| `POST` | `/api/admin/users/{id}/reset-pin` | `{ "newPin": "1357" }` | `204` |
+| `GET` | `/api/shop` | C N | `{"name","description","address","phone","taxCode"}`, lấy từ các dòng `APP_SHOP_…` trong `.env`. Dòng nào trống thì là `null`, trang in hiện dòng chấm |
 
-Một tài khoản (không bao giờ có mật khẩu / PIN):
+### 4.12. Nhật ký thao tác (thêm 25/12/2026)
+
+| Cách gọi | Địa chỉ | Ai | Ghi chú |
+|---|---|---|---|
+| `GET` | `/api/activity?from=&to=` | C A | Không gửi ngày thì lấy 7 ngày gần nhất, tối đa 200 dòng. ADMIN chỉ nhận việc về tài khoản |
+| `GET` | `/api/activity/orders/{id}` | C | Lịch sử thao tác của một đơn |
+
 ```json
-{ "id": 5, "username": "nhanvien", "displayName": "Nhân viên A", "role": "STAFF", "active": true, "hasPin": true, "sellerId": 4 }
+{ "id": 3, "createdAt": "2026-12-26T08:33:57", "actorName": "Mẹ", "action": "STOCK_ADJUST", "actionLabel": "Kiểm kê",
+  "refType": "PRODUCT", "refId": "1", "refLabel": "Ống nhựa PPR D20 (4m)",
+  "detail": "Tồn 131 → 129 cây, ghi chú: Vỡ 2 cây", "ipAddress": "127.0.0.1" }
 ```
-Quy tắc (backend kiểm tra, frontend nên báo trước cho dễ hiểu):
-- `username`: 3–50 ký tự, **chữ thường không dấu**, số, `.` `_`. `password` ≥ 6 ký tự. `pin` 4–6 chữ số, **bắt buộc** với OWNER / STAFF.
-- Tạo OWNER / STAFF → tự tạo **người bán** cùng tên hiển thị (tên hiển thị không được trùng người bán đã có).
-- Chỉ đổi vai trò giữa OWNER ↔ STAFF; không đổi từ / sang ADMIN.
-- Khoá tài khoản (`active: false`) thay cho xoá (đơn cũ vẫn giữ tên người bán). Không tự khoá chính mình; không khoá ADMIN cuối cùng.
-
-
-### 4.11. Thông tin cửa hàng – in hoá đơn (21/12/2026 – D25)
-| Method | URL | Trả về |
-|---|---|---|
-| `GET` | `/api/shop` | `{"name","description","address","phone","taxCode"}` – từ biến môi trường `APP_SHOP_*`; trường chưa cấu hình là `null` (trang in hiện dòng chấm). CHỦ + NV |
 
 ---
 
 ## 5. Luồng từng màn hình
 
-### 5.1. Bán hàng – `index.html` ⭐ ưu tiên số 1 (quyết định D18)
+### 5.1. Bán hàng (`index.html`)
+
 ```
-[Ô tìm sản phẩm] → bấm sản phẩm → thêm vào GIỎ (đơn nháp, chỉ nằm trên màn hình)
-   ↓ trong giỏ: sửa số lượng, sửa giá, xoá món, nhập giảm giá, tên/SĐT khách, ghi chú → tổng tiền tự tính lại
-   ├─ [Huỷ đơn]     → xoá giỏ (hỏi "Bạn chắc chắn?"). KHÔNG gọi API.
-   └─ [Xác nhận đơn] → mở hộp THANH TOÁN: chọn Tiền mặt / Chuyển khoản, nhập "Khách trả" (mặc định = tổng)
+[Ô tìm] → bấm một món → vào GIỎ (nằm trên máy, chưa gọi API)
+   ↓ trong giỏ: sửa số lượng, đơn giá, giảm giá, tên và SĐT khách → tổng tự tính lại
+   ├─ [Huỷ đơn]      → xoá giỏ, không gọi API
+   └─ [Xác nhận đơn] → hộp THANH TOÁN: tiền mặt / chuyển khoản, số khách trả
           → POST /api/orders
-          ├─ 201: in "Đã lưu đơn HD...", hiện còn nợ nếu có, xoá giỏ, sẵn sàng đơn mới
-          └─ 409 INSUFFICIENT_STOCK: hiện bảng "Sản phẩm – Cần – Còn" từ e.details
-                 → [Quay lại sửa đơn]  hoặc  [Vẫn bán] → gửi lại y nguyên với allowNegativeStock: true
+          ├─ 201: dải xanh "Đã lưu đơn HD…", nút In hóa đơn, xoá giỏ, đổi mã giỏ
+          ├─ 409 INSUFFICIENT_STOCK: bảng Sản phẩm / Cần / Còn
+          │      → [Quay lại sửa đơn] hoặc [Vẫn bán] = gửi lại y nguyên với allowNegativeStock: true
+          ├─ 409 ORDER_ALREADY_SAVED: hỏi "đây là đơn khác?" → có thì đổi mã giỏ rồi gửi lại
+          └─ mất mạng: giữ nguyên giỏ và mã, báo "bấm lại không tạo thêm đơn trùng"
 ```
-Chi tiết cần làm:
-- **Tìm sản phẩm:** gõ đến đâu tìm đến đó (chờ ~250ms sau khi ngừng gõ, như `products.html`). Mỗi kết quả hiện **tên, giá, tồn kho + badge Còn / Sắp hết / Hết** → đây chính là chức năng giải quyết tình huống "khách chờ rồi mới biết hết hàng". Sản phẩm hết hàng vẫn cho thêm nhưng hiện màu đỏ.
-- **Giỏ hàng:** lưu trong biến JavaScript (mảng). Có thể lưu tạm vào `localStorage` để lỡ tải lại trang không mất giỏ (không bắt buộc). Cùng một sản phẩm bấm 2 lần → tăng số lượng.
-- **Tính tiền phía giao diện** (chỉ để hiển thị; backend tự tính lại và kết quả backend là chuẩn): thành tiền = giá × số lượng (làm tròn đồng); tổng = Σ thành tiền − giảm giá.
-- **Trạng thái thanh toán hiển thị trước khi gửi:** khách trả = tổng → "Trả đủ"; 0 < trả < tổng → "Đặt cọc, còn nợ X"; trả = 0 → "Nợ toàn bộ". Có nút nhanh "Trả đủ".
-- **Người bán:** tạm thời có ô chọn (Bố / Mẹ / Con gái) lấy từ `GET /api/sellers`, **nhớ lựa chọn gần nhất** trong `localStorage`. Sau D15 ô này bỏ (mục 7).
-- Điện thoại: giỏ hàng xếp dưới ô tìm kiếm; nút Xác nhận to, cố định ở cuối màn hình.
 
-### 5.2. Kho – `inventory.html`
-- **Tab Hàng sắp hết / hết:** `GET /api/inventory/low-stock`, bảng đỏ/vàng, có nút "Nhập hàng" cạnh mỗi dòng.
-- **Tab Nhập hàng:** chọn nhà phân phối (không bắt buộc) → tìm & thêm sản phẩm (như giỏ hàng) → nhập số lượng + giá nhập (gợi ý sẵn `costPrice` hiện tại) → `POST /api/inventory/receipts`. Bên dưới: danh sách phiếu nhập gần đây.
-- **Tab Kiểm kê:** chọn sản phẩm → hiện tồn hệ thống → nhập số đếm thực tế → `POST /api/inventory/adjustments`. Nút "Xem sổ kho" → `GET /api/inventory/movements`.
+- Gõ tới đâu tìm tới đó, chờ 250 ms sau khi ngừng gõ. Mỗi món hiện tên, giá, tồn, nhãn Còn / Sắp hết / Hết.
+- Tiền do giao diện tính chỉ để xem trước. Máy chủ tự tính lại, số của máy chủ mới là số đúng.
+- Ô "Khách trả" điền sẵn bằng tổng đơn. Xoá trống mà bấm lưu thì báo lỗi, không tự hiểu là trả đủ.
+- Trên điện thoại: thanh tổng tiền và nút Xác nhận nằm cố định ở đáy.
 
-### 5.3. Đơn hàng – `orders.html`
-- Bộ lọc: từ ngày – đến ngày (mặc định hôm nay), người bán, trạng thái thanh toán, **sản phẩm** (F18 – ô gợi ý từ `GET /api/products`, gửi `productId`; chọn sản phẩm khi đang xem 1 ngày thì tự mở rộng về 3 tháng). Nút nhanh **"Đơn còn nợ"** → `unpaidOnly=true` (nên kèm khoảng ngày rộng, ví dụ 3 tháng gần nhất).
-- Bấm một đơn → hộp chi tiết (`GET /api/orders/{id}`):
-  - Nếu còn nợ: nút **"Thu tiền"** → nhập số tiền trả thêm → `PATCH .../payment` với **tổng** đã trả (mục 4.7).
-  - Nút **"Huỷ đơn"** (hỏi xác nhận 2 lần, ghi rõ "hàng sẽ được trả lại kho") → `POST .../cancel`. Sau D15 chỉ CHỦ thấy nút này.
-- Đơn `CANCELLED`: hiện mờ, gạch ngang, không có nút.
+### 5.2. Kho (`inventory.html`)
 
-### 5.4. Báo cáo – `reports.html`
-- Chọn kỳ (nút nhanh: Hôm nay / Tuần này / Tháng này / tuỳ chọn) + chọn gộp theo Ngày / Tuần / Tháng.
-- `Api.get('/api/reports/revenue?...')` (không cần PIN nữa – chỉ CHỦ vào được trang này) → bảng + biểu đồ cột (Chart.js) + dòng tổng.
-- Tab **Bán chạy**: bảng hạng – tên – SL bán – doanh thu, nút chuyển *Theo số lượng / Theo doanh thu* (`rankBy`).
-- Tab **Bán chậm**: chọn số ngày (mặc định 30) → bảng tên – tồn – vốn đọng – "đã bao lâu chưa bán" (`null` = "Chưa bán lần nào") + tổng vốn đọng.
-- Tab **Lợi nhuận**: giống doanh thu, thêm cột giá vốn, lãi gộp, tỷ suất %. Ghi chú nhỏ "Lãi gộp = doanh thu − giá nhập, chưa trừ chi phí khác".
-- Tab Doanh thu có nút **"Tải sổ doanh thu (Excel)"** (F16) – dùng đúng khoảng ngày đang chọn, gọi `Api.download`.
+- **Hàng sắp hết**: bấm **Nhập hàng** ở một dòng thì sang thẻ Nhập hàng, món đó có sẵn trong phiếu.
+- **Nhập hàng**: chọn nhà phân phối (không bắt buộc) → tìm và thêm món → số lượng, giá nhập (điền sẵn giá hiện tại) → lưu.
+- **Kiểm kê & sổ kho** (chỉ CHỦ): chọn món → gõ số đếm được → máy hiện chênh lệch trước khi lưu.
 
-### 5.5. Sản phẩm – `products.html` (đã có danh sách)
-- Còn thiếu: nút **+ Thêm** / bấm dòng để **Sửa** (modal Bootstrap, các trường ở mục 4.5), nút **Ngừng kinh doanh**; trang con / tab quản lý **Nhóm hàng** và **Nhà phân phối**.
+### 5.3. Đơn hàng (`orders.html`)
 
----
+- Lọc theo ngày, người bán, tình trạng thanh toán, sản phẩm. Nút nhanh: Đơn hôm nay, Đơn còn nợ (5 năm gần nhất).
+- Chi tiết đơn: **Thu tiền** (gõ số vừa thu, giao diện tự cộng ra tổng), **In hóa đơn**; riêng CHỦ có **Sửa số đã trả**, **Huỷ đơn** (hỏi hai lần), lịch sử thao tác.
+- Đơn đã huỷ hiện mờ, chữ gạch ngang, không có nút.
 
-### 5.6. In hoá đơn – `invoice.html` (21/12/2026 – D25)
-- Mở bằng `Ui.openInvoice(orderId)` (thẻ mới) từ dải báo lưu đơn ở trang Bán hàng và từ chi tiết đơn (đơn chưa huỷ) ở trang Đơn hàng.
-- Trang không dùng `layout.js`; dùng `api.js` + `ui.js` (`Ui.moneyToWords`, `Ui.formatMoneyInput`). Thanh công cụ: khổ giấy, cỡ chữ, dòng trống, tên /
-  SĐT / địa chỉ khách gõ tạm (không lưu), nút In / Đóng. Thanh công cụ có lớp `no-print` nên không lên giấy.
+### 5.4. Báo cáo (`reports.html`, chỉ CHỦ)
 
-## 6. Nguyên tắc giao diện (yêu cầu N01)
-- Người dùng chính là **bố mẹ đã lớn tuổi**; quán từng bỏ phần mềm Sapo vì quá phức tạp → **càng ít bước càng tốt**.
-- Chữ ≥ 18px, nút cao ≥ 44px, màu tương phản rõ; dùng chữ thay vì chỉ dùng biểu tượng.
-- Tiếng Việt có dấu ở mọi chỗ; tiền luôn có dấu chấm nghìn và chữ "đ".
-- Thao tác nguy hiểm (huỷ đơn, ngừng kinh doanh) luôn hỏi lại.
-- Thư viện tự chọn, nhưng ưu tiên **nhẹ** (mạng 4G khi đi giao hàng); biểu đồ có thể dùng Chart.js, ECharts…
-- Comment code chi tiết bằng tiếng Việt (quy ước của dự án – xem `AGENTS.md`).
+Năm thẻ: Doanh thu (biểu đồ, bảng, nút tải Excel), Bán chạy (đổi được cách xếp), Bán chậm (đổi được số ngày), Lợi nhuận gộp, Nhật ký.
 
-## 6A. Responsive – BẮT BUỘC (yêu cầu N03)
-Cả 3 người đều đi giao hàng và dùng **điện thoại** để xem tồn kho, lập đơn, thu nợ. Mọi màn hình phải dùng được trên điện thoại **không cần phóng to / kéo ngang**.
+### 5.5. Sản phẩm (`products.html`)
 
-**Kích thước phải kiểm tra:**
-| Thiết bị | Chiều rộng | Ghi chú |
-|---|---|---|
-| Điện thoại nhỏ | **360 px** | Mức tối thiểu phải đạt |
-| Điện thoại lớn | 414 px | |
-| Máy tính bảng | 768 px | |
-| PC ở quán | ≥ 1280 px | Màn hình chính khi bán tại quầy |
+Ba thẻ: Sản phẩm, Nhóm hàng, Nhà phân phối. Bấm một dòng để sửa. Giá nhập bị che: bấm ô của một món thì xem riêng món đó, **Hiện hết** thì xem cả cột, tự che sau 30 giây (D26).
 
-**Quy tắc:**
-- Có thẻ `<meta name="viewport" content="width=device-width, initial-scale=1">`.
-- Thiết kế **mobile-first** (viết cho màn hình nhỏ trước, mở rộng bằng breakpoint). Dùng lưới / flex của framework CSS (Bootstrap `col-12 col-md-6`, Tailwind `md:` …).
-- **Không có thanh cuộn ngang** ở 360 px. Bảng nhiều cột (sản phẩm, đơn hàng) → trên điện thoại chuyển thành **thẻ (card)** mỗi dòng một thẻ, hoặc ẩn cột phụ (mã SP, nhà phân phối, giá nhập).
-- Nút bấm / ô nhập cao ≥ 44 px, cách nhau ≥ 8 px (ngón tay, không phải chuột). Không dựa vào hover.
-- Menu: thanh ngang trên PC → nút ☰ thu gọn (hoặc thanh tab dưới đáy) trên điện thoại.
-- **Màn hình bán hàng trên điện thoại:** ô tìm sản phẩm trên cùng → danh sách giỏ hàng → **thanh cố định ở đáy** hiện *Tổng tiền* + nút **Xác nhận** to; hộp thanh toán hiện toàn màn hình.
-- Ô nhập số dùng `inputmode="numeric"` (bàn phím số), số tiền hiển thị có dấu chấm nghìn.
-- Hộp thoại (modal) trên điện thoại hiện **toàn màn hình**.
-- Biểu đồ báo cáo tự co theo chiều rộng; bảng số liệu bên dưới cuộn dọc.
+### 5.6. In hoá đơn (`invoice.html`)
 
-**Cách kiểm tra:** Chrome → F12 → biểu tượng điện thoại (Toggle device toolbar) → chọn 360 px, 414 px, 768 px; và mở thử trên điện thoại thật qua Wi-Fi cùng mạng (`http://<IP máy tính>:8080`, xem IP bằng `ipconfig`).
+- Mở bằng `Ui.openInvoice(orderId)`, ra thẻ mới `/invoice.html?id=…`.
+- Trang này không dùng `layout.js`. Thanh công cụ (khổ giấy, cỡ chữ, địa chỉ khách gõ tạm) có lớp `no-print` nên không lên giấy.
 
-**Tiêu chí nghiệm thu cho mỗi màn hình:** ở 360 px thực hiện trọn được luồng chính (ví dụ bán hàng: tìm → thêm 2 món → sửa số lượng → xác nhận → thanh toán) mà **không phóng to, không kéo ngang, không bấm nhầm nút**.
+### 5.7. Quản lý tài khoản (`admin.html`, chỉ ADMIN)
+
+Danh sách tài khoản; tạo, sửa, khoá; đặt lại mật khẩu, PIN; nhật ký lỗi; nhật ký tài khoản.
 
 ---
 
-## 7. ✅ Đã áp dụng phân quyền D15 (01/12/2026) – việc frontend cần làm
+## 6. Nguyên tắc giao diện
 
-Backend đã chạy theo 3 vai trò **ADMIN / CHỦ (OWNER) / NHÂN VIÊN (STAFF)** + **đổi người bằng PIN** (`docs/decisions.md` – D15). **Frontend đã làm xong cả 7 việc dưới đây (commit "Done Frontend", 01/12/2026)** – bảng giữ lại để tra cứu:
+- Người dùng chính là bố mẹ lớn tuổi, quán từng bỏ Sapo vì phức tạp: **càng ít bước càng tốt**.
+- Chữ từ 18px, nút cao từ 44px, màu rõ. Có chữ đi kèm biểu tượng, đừng để biểu tượng đứng một mình.
+- Tiền có dấu chấm hàng nghìn, có chữ "đ", ô nhập tiền có dòng đọc bằng chữ ở dưới.
+- Việc khó quay lại (huỷ đơn, ngừng kinh doanh, sửa giảm tiền) phải hỏi lại, và nói rõ chuyện gì sẽ xảy ra.
+- Chú thích code bằng tiếng Việt, từng bước.
 
-| # | Việc | Ghi chú |
-|---|---|---|
-| 1 | **Thanh "Đang bán: <tên>"** ở góc màn hình mọi trang (từ `GET /api/me`) + nút **Đổi người** → hộp chọn người (`GET /api/session/users`, hiện thành nút to) → gõ PIN (`inputmode="numeric"`) → `POST /api/session/switch` → tải lại trang | Quan trọng nhất – thay cho đăng xuất / đăng nhập trên máy chung |
-| 2 | **Bỏ ô chọn người bán** ở màn hình bán hàng; **không gửi** `sellerId` | Người bán = người đang dùng |
-| 3 | **Ẩn chức năng theo `role`**: STAFF không thấy menu Báo cáo, nút Huỷ đơn, tab Kiểm kê, nút thêm / sửa / ẩn ở trang Sản phẩm | Backend vẫn chặn (403) nếu lỡ gọi |
-| 4 | **Trang quản lý tài khoản** (`admin.html` – mục 4.10) cho ADMIN; sau đăng nhập nếu `role == "ADMIN"` → chuyển thẳng sang trang này, menu chỉ có trang này | ADMIN không dùng được trang nghiệp vụ |
-| 5 | **Trang báo cáo**: bỏ hỏi PIN / nút Khoá (`Api.withOwnerPin`, `/api/owner/*`); thêm 3 tab **Bán chạy / Bán chậm / Lợi nhuận** (mục 4.9) | `/api/owner/*` sẽ bị xoá |
-| 6 | Màn hình **Đổi mật khẩu / Đổi PIN** của chính mình (`/api/me/password`, `/api/me/pin`) | Có thể đặt trong menu tài khoản |
-| 7 | Cập nhật trang đăng nhập / hướng dẫn: tài khoản demo mới (mục 1) | `demo / demo123` không còn |
+## 6A. Dùng được trên điện thoại: bắt buộc
 
-**Đã xoá khỏi backend ngày 03/12/2026** (frontend không còn dùng): trường `sellerId` trong `POST /api/orders` (nếu lỡ gửi thì bị bỏ qua), `ownerUnlocked` trong `/api/me`, `POST /api/owner/unlock`, `POST /api/owner/lock`; và hàm `Api.withOwnerPin` trong `api.js`.
+Cả ba người đều đi giao hàng và dùng điện thoại để xem tồn, lập đơn, thu nợ.
+
+| Thiết bị | Chiều rộng phải thử |
+|---|---|
+| Điện thoại nhỏ | **360 px**, mức tối thiểu |
+| Điện thoại lớn | 414 px |
+| Máy tính bảng | 768 px |
+| Máy ở quầy | từ 1280 px |
+
+- **Không có thanh cuộn ngang** ở 360 px. Bảng nhiều cột thì chuyển thành thẻ, mỗi dòng một thẻ.
+- Nút và ô nhập cao từ 44 px, cách nhau từ 8 px.
+- Ô số dùng `inputmode="numeric"` hoặc `"decimal"` để điện thoại bật bàn phím số.
+- Hộp thoại mở toàn màn hình trên điện thoại.
+- Đạt khi: ở 360 px làm trọn được một đơn (tìm → thêm 2 món → sửa số lượng → xác nhận → thanh toán) mà không phải phóng to, không kéo ngang, không bấm nhầm.
+
+Cách thử: Chrome → F12 → biểu tượng điện thoại → chọn 360 px. Rồi thử lại trên điện thoại thật.
 
 ---
 
-## 8. ✅ Rà soát kịch bản xấu (05/12/2026 – D22, D23) – đã làm ở bản HTML/JS hiện tại
+## 7. Ẩn, hiện theo vai trò
 
-Danh sách kịch bản + kết quả mong đợi: `docs/review/kich-ban-xau.md`. Nếu viết lại frontend, **giữ đủ các điểm sau**:
+`layout.js` gắn lớp `role-owner`, `role-staff` hoặc `role-admin` lên thẻ `<body>`. Trong HTML:
 
-1. **Ô số không được "đoán"**: không dùng kiểu `parseInt(s.replace(/\D/g,''))` (biến "abc" thành 0, "1.5" thành 15). Dùng `Ui.checkMoney(raw, nhãn, {required, positive})` và `Ui.checkQty(...)` → trả `{ value, error }`; có `error` thì `Ui.setFieldError(input, error)` và **không gửi**.
-   - Tiền: chữ số, có thể có dấu chấm ngăn nghìn đúng nhóm 3 ("1.500.000"), không số lẻ, ≤ 10 tỷ.
-   - Số lượng: tối đa 2 chữ số lẻ (dấu `,` hoặc `.`), ≤ 1.000.000.
-   - `ui.js` tự lọc ký tự khi gõ theo `inputmode`: `numeric` (chỉ số + dấu chấm), `decimal` (số + `,` `.`), `tel` (số + - . ( ) khoảng trắng).
-2. **Lỗi không bắt** (promise bị từ chối) → `ui.js` hiện toast; mất mạng → `NETWORK_ERROR` "Không kết nối được máy chủ…".
-3. **Danh mục đã ẩn** (D23):
-   - `GET /api/categories?includeInactive=true`, `/api/suppliers?includeInactive=true`, `/api/products?includeInactive=true` (chỉ CHỦ dùng – công tắc "Hiện cả mục đã ẩn"). Kết quả có thêm `active`; sản phẩm có thêm `categoryActive`, `supplierActive` (null nếu không có NPP).
-   - `POST /api/categories/{id}/restore`, `/api/suppliers/{id}/restore`, `/api/products/{id}/restore` → trả lại đối tượng.
-   - `DELETE /api/suppliers/{id}` trả `{ "productCount": n }` (số sản phẩm còn giữ tên NPP này).
-   - **Form sửa sản phẩm**: nếu nhóm / NPP hiện tại của sản phẩm đã ẩn thì **vẫn phải có trong ô chọn** (kèm "(ngừng hợp tác)"), nếu không bấm Lưu sẽ làm mất NPP.
-4. **Thu nợ**: NHÂN VIÊN không được gửi số nhỏ hơn số đã trả (403 `PAYMENT_DECREASE_FORBIDDEN`). Huỷ đơn đã trả tiền → nhắc hoàn tiền cho khách.
-5. **Nhật ký lỗi – chỉ ADMIN** (`admin.html`, `js/admin-errors.js`):
-   - `GET /api/admin/errors?unresolvedOnly=true|false` → `{ "unresolvedCount": 2, "items": [ { "id", "errorCode", "occurredAt", "username", "httpMethod", "path", "exceptionType", "message", "resolved", "resolvedAt", "resolvedBy" } ] }` (tối đa 200 dòng, mới nhất trước).
-   - `GET /api/admin/errors/{id}` → `{ "summary": {…như trên}, "stackTrace": "..." }`.
-   - `POST /api/admin/errors/{id}/resolve` body `{ "resolved": true }` (hoặc `false` để mở lại).
+- Thêm lớp `owner-only-action` vào nút, thẻ chỉ CHỦ được dùng.
+- Thêm lớp `owner-only-col` vào cột chỉ CHỦ được xem.
+
+Hai lớp này chỉ giấu đi cho gọn. **Chặn thật nằm ở `SecurityConfig.java`**: thêm chức năng chỉ dành cho CHỦ thì phải sửa cả hai chỗ.
+
+Vào nhầm trang thì `layout.js` tự đưa về: ADMIN về `/admin.html`, người khác vào trang ADMIN thì về `/`, NHÂN VIÊN vào Báo cáo thì về `/`.
+
+---
+
+## 8. Những chỗ dễ làm sai
+
+Mỗi mục dưới đây là một lỗi từng xảy ra. Viết lại giao diện thì giữ đủ.
+
+1. **Ô số không được đoán.** Đừng dùng kiểu `parseInt(s.replace(/\D/g,''))`: "abc" thành 0, "1.5" thành 15. Dùng `Ui.checkMoney(raw, nhãn)`, `Ui.checkQty(raw, nhãn)`, có `error` thì hiện dưới ô và không gửi.
+2. **Mã lần bấm lưu.** Bắt đầu giỏ mới thì sinh mã bằng `Ui.newRequestId()`, bấm lưu lại (mất mạng, F5) phải gửi **đúng mã cũ**. Lưu thành công rồi mới đổi mã. Mỗi lần bấm lại sinh mã mới thì coi như không có, và sẽ ra đơn trùng.
+3. **Gửi kèm số đang hiện trên màn hình** khi thu nợ, kiểm kê, sửa sản phẩm. Lấy đúng con số người dùng **đang nhìn**, đừng gọi API lấy số mới ngay trước khi gửi, vì làm vậy là bỏ qua luôn bước kiểm tra.
+4. **Gặp `CONCURRENT_UPDATE` thì không tự gửi lại.** Hiện số mới để người dùng tự quyết định.
+5. **Luôn gửi `unitPrice`** đang hiện, kể cả khi người bán không sửa giá. Chủ có thể vừa đổi giá niêm yết.
+6. **Chữ lấy từ dữ liệu phải qua `Ui.esc()`** trước khi đưa vào `innerHTML`.
+7. **Không viết `onclick="…"`, không viết `<script>` trong trang.** CSP chặn, nút bấm sẽ không chạy mà không báo gì (xem thẻ Console khi F12). Gắn sự kiện bằng `addEventListener` trong file `.js`.
+8. **Hai hộp thoại nối nhau:** mở hộp thứ hai khi hộp đầu đang đóng dở thì Bootstrap bỏ qua. `Ui.confirmModal` đã xử lý, nên dùng nó thay vì tự gọi `bootstrap.Modal`.
+9. **Form sửa sản phẩm:** nhóm hàng, nhà phân phối hiện tại đã bị ẩn thì **vẫn phải có trong ô chọn** (kèm chữ "(ngừng hợp tác)"). Không có thì bấm Lưu là mất nhà phân phối.
+10. **Đổi mật khẩu, PIN, đổi người** đều trả về vé mới. Quên `Api.setToken(...)` thì thao tác kế tiếp bị đẩy ra trang đăng nhập.
+11. **Đăng xuất phải xoá giỏ nháp**, vì trong đó có tên và SĐT khách. Hết hạn đăng nhập bình thường thì giữ lại để làm tiếp.

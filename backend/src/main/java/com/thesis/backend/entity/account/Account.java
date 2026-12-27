@@ -1,5 +1,6 @@
 package com.thesis.backend.entity.account;
 
+import org.hibernate.annotations.DynamicUpdate;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 import java.time.OffsetDateTime;
@@ -17,6 +18,9 @@ import lombok.*;
  * Theo D15: mỗi người một tài khoản, có vai trò và PIN để đổi người nhanh trên máy chung.
  * Ví dụ dòng: phone 0900000002, tên hiển thị "Mẹ", role_code "010" (OWNER), PIN đã băm, seller_id 2 ("Mẹ").
  */
+// @DynamicUpdate (25/12/2026): câu UPDATE chỉ gồm các cột thật sự thay đổi. Nhờ vậy ADMIN sửa tên đúng lúc người dùng đang đổi
+// mật khẩu thì hai việc không ghi đè lên nhau.
+@DynamicUpdate
 @Entity
 @Table(name = "account")
 @Getter
@@ -62,6 +66,14 @@ public class Account {
     @Column(name = "seller_id")
     private Long sellerId;
 
+    /**
+     * Số phiên bản đăng nhập (25/12/2026 – V0007). Ghi vào token lúc đăng nhập; token mang số cũ thì bị từ chối.
+     * Tăng số này = đăng xuất tài khoản khỏi mọi máy (xem revokeSessions).
+     */
+    @Builder.Default
+    @Column(name = "session_version", nullable = false)
+    private Integer sessionVersion = 0;
+
     @Builder.Default
     @Column(name = "created_at", nullable = false, updatable = false)
     private OffsetDateTime createdAt = OffsetDateTime.now();
@@ -83,6 +95,16 @@ public class Account {
     /** Đổi vai trò: ghi mã bit tương ứng vào role_code. */
     public void changeRole(Role role) {
         this.roleCode = role.code();
+    }
+
+    /**
+     * Đăng xuất tài khoản này khỏi MỌI máy (25/12/2026). Gọi khi đổi / đặt lại mật khẩu, PIN và khi khoá tài khoản.
+     *
+     * Ví dụ: Mẹ đăng nhập ở điện thoại và máy tính lúc số phiên bản là 3. Mẹ đổi mật khẩu -> số thành 4 -> token số 3 trên cả
+     *        hai máy không khớp nữa, phải đăng nhập lại bằng mật khẩu mới.
+     */
+    public void revokeSessions() {
+        this.sessionVersion = this.sessionVersion + 1;
     }
 
     /** Tài khoản còn hoạt động không (is_active = TRUE). Viết riêng vì isActive là Boolean, có thể null. */

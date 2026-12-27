@@ -50,6 +50,10 @@ public class StockReceipt {
     @Column(nullable = false)
     private LocalDateTime createdAt;
 
+    /** Mã lần bấm lưu (25/12/2026 – V0006): bấm lưu lại vì mất mạng thì không cộng kho hai lần. Xem SalesOrder.clientRequestId. */
+    @Column(unique = true, length = 36, updatable = false)
+    private String clientRequestId;
+
     /**
      * Các dòng hàng của phiếu.
      *

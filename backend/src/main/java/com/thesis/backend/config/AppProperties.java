@@ -16,13 +16,14 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  *
  * @param initialAccount tài khoản ADMIN tạo ở lần chạy đầu (khi CSDL chưa có tài khoản nào)
  * @param pin            cấu hình đổi người bằng PIN (D15)
+ * @param login          (25/12/2026) giới hạn số lần đăng nhập sai
  * @param report         cấu hình báo cáo
  * @param shop           thông tin cửa hàng in trên file Excel và trên hóa đơn bán hàng
  * (Bản gốc có thêm "security" – khoá remember-me; đã bỏ vì chuyển sang JWT – REFACTOR.md R19.)
  */
 // prefix = "app": chỉ đọc các khoá bắt đầu bằng "app." trong application.properties
 @ConfigurationProperties(prefix = "app")
-public record AppProperties(InitialAccount initialAccount, Pin pin, Report report, Shop shop) {
+public record AppProperties(InitialAccount initialAccount, Pin pin, Login login, Report report, Shop shop) {
 
     /**
      * app.initial-account.* – tài khoản ADMIN tạo ở lần chạy đầu tiên (config/InitialDataRunner).
@@ -37,10 +38,21 @@ public record AppProperties(InitialAccount initialAccount, Pin pin, Report repor
     /**
      * app.pin.* – chống đoán mò PIN khi đổi người (service/auth/AuthService).
      *
-     * @param maxAttempts  sai PIN bao nhiêu lần liên tiếp thì bị khoá tạm
-     * @param blockMinutes khoá tạm bao nhiêu phút
+     * @param maxAttempts  sai PIN của MỘT người bao nhiêu lần liên tiếp thì khoá đổi sang người đó
+     * @param blockMinutes lần đầu khoá bao nhiêu phút (tái phạm trong 24 giờ thì khoá lâu dần – AttemptLimiter)
      */
     public record Pin(int maxAttempts, int blockMinutes) {
+    }
+
+    /**
+     * app.login.* – chống dò mật khẩu ở trang đăng nhập (25/12/2026, service/auth/AuthService.login).
+     *
+     * @param maxAttempts  một SĐT bị gõ sai bao nhiêu lần từ CÙNG một máy thì khoá cặp "SĐT + máy đó"
+     * @param blockMinutes lần đầu khoá bao nhiêu phút
+     * @param maxPerIp     một máy gõ sai tổng cộng bao nhiêu lần trong 1 giờ (thử nhiều SĐT khác nhau) thì khoá máy đó
+     * @param maxPerPhone  một SĐT bị gõ sai bao nhiêu lần trong 1 giờ từ MỌI máy thì khoá SĐT đó
+     */
+    public record Login(int maxAttempts, int blockMinutes, int maxPerIp, int maxPerPhone) {
     }
 
     /**

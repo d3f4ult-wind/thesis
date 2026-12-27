@@ -1,4 +1,4 @@
-%% USE CASE – Phân hệ Sản phẩm và danh mục. Sinh từ gen_usecase.py (22/12/2026) – bản phụ: Mermaid không có kiểu use case,
+%% USE CASE – Phân hệ Sản phẩm và danh mục. Sinh từ gen_usecase.py (25/12/2026) – bản phụ: Mermaid không có kiểu use case,
 %% nên tác nhân vẽ bằng hình chữ nhật, use case bằng hình viên thuốc. Bản chính: usecase.drawio.
 %% Nét liền không mũi tên = tác nhân thực hiện use case; «include»: gốc -> phần luôn làm kèm;
 %% «extend»: phần mở rộng -> use case gốc (chỉ xảy ra khi có điều kiện); «tổng quát hoá»: con -> cha.
@@ -7,22 +7,22 @@ flowchart LR
     CHU["Chủ cửa hàng"]
     subgraph HT["Phân hệ Sản phẩm và danh mục"]
         subgraph G0["Tra cứu sản phẩm"]
-            XDS(["Xem danh sách sản phẩm (kèm tồn kho, còn / sắp hết / hết)"])
+            XDS(["Xem danh sách sản phẩm và tồn kho"])
             TK(["Tìm kiếm theo tên, mã"])
             LOC(["Lọc theo nhóm hàng"])
             ANH(["Xem ảnh sản phẩm (phóng to)"])
-            GIANHAP(["Xem giá nhập (che sẵn, bấm Hiện để xem)"])
+            GIANHAP(["Xem giá nhập (che sẵn)"])
         end
         subgraph G1["Quản lý danh mục (chỉ Chủ cửa hàng)"]
-            EXCEL(["Nhập sản phẩm từ Excel (giai đoạn 2 – tạm hoãn)"])
+            EXCEL(["Nhập sản phẩm từ Excel (chưa làm)"])
             THEM(["Thêm sản phẩm"])
             KTTT(["Kiểm tra thông tin sản phẩm"])
             CN(["Cập nhật sản phẩm"])
             NGUNG(["Ngừng kinh doanh sản phẩm"])
-            NH(["Quản lý nhóm hàng (thêm, sửa, ngừng dùng)"])
-            NPP(["Quản lý nhà phân phối (thêm, sửa, ngừng hợp tác)"])
-            KP(["Khôi phục mục đã ẩn (sản phẩm, nhóm hàng, NPP)"])
-            ANHSP(["Gắn ảnh sản phẩm (thêm / đổi / xoá)"])
+            NH(["Quản lý nhóm hàng"])
+            NPP(["Quản lý nhà phân phối"])
+            KP(["Khôi phục mục đã ẩn"])
+            ANHSP(["Gắn ảnh sản phẩm (thêm, đổi, xóa)"])
         end
     end
     NV --- XDS

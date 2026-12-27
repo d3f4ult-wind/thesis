@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!--
-  FILE: static/orders.html
-  MÀN HÌNH: Lịch sử đơn hàng, chi tiết đơn, thu nợ & huỷ đơn (mục 4.7, 5.3, 6A & D15 mục 7 #3).
+  FILE: frontend/orders.html
+  MÀN HÌNH: Lịch sử đơn hàng, chi tiết đơn, thu nợ & huỷ đơn (mục 4.7, 5.3, 6A & D15 mục 7).
   PHÂN QUYỀN D15:
     - OWNER + STAFF: lọc đơn, xem chi tiết, thu tiền nợ.
     - CHỈ OWNER: thấy nút "Huỷ đơn" (hỏi xác nhận 2 lần, ghi rõ hàng sẽ được trả lại kho).
@@ -19,11 +19,11 @@
   <link rel="icon" type="image/png" sizes="192x192" href="/assets/icons/icon-192.png">
   <link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon.png">
   <title>Đơn hàng – Cửa hàng VLXD</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <!-- Thư viện giao diện + phông chữ đặt sẵn trong dự án (25/12/2026), không tải từ trang ngoài: lý do và phiên bản ở
+       assets/vendor/README.md -->
+  <link href="/assets/vendor/be-vietnam-pro-5.3.1/be-vietnam-pro.css" rel="stylesheet">
+  <link href="/assets/vendor/bootstrap-5.3.3/bootstrap.min.css" rel="stylesheet">
+  <link href="/assets/vendor/bootstrap-icons-1.11.3/bootstrap-icons.min.css" rel="stylesheet">
   <link href="/css/app.css" rel="stylesheet">
 </head>
 <body>
@@ -87,28 +87,30 @@
       </form>
 
       <div id="unpaid-mode-notice" class="alert alert-warning d-none mt-3 mb-0 py-2 d-flex align-items-center justify-content-between flex-wrap gap-2">
-        <span><i class="bi bi-info-circle-fill me-1"></i>Đang hiện <strong>các đơn còn nợ</strong> (đặt cọc / chưa trả, chưa huỷ) trong 3 tháng gần nhất.</span>
+        <span><i class="bi bi-info-circle-fill me-1"></i>Đang hiện <strong>các đơn còn nợ</strong> (đặt cọc / chưa trả, chưa huỷ) trong 5 năm gần nhất.</span>
         <button type="button" class="btn btn-sm btn-outline-dark" id="btn-exit-unpaid">Xem tất cả</button>
       </div>
     </div>
   </div>
 
-  <!-- 3 thẻ tổng hợp nhanh -->
+  <!-- 3 thẻ tổng hợp nhanh.
+       (25/12/2026) Máy bàn: 3 thẻ một hàng (col-md-4). Điện thoại: mỗi thẻ một dòng, chữ bên trái – số bên phải (kpi-inline-xs),
+       vì 3 cột trên màn 360px chỉ rộng khoảng 76px mỗi cột, số "16.096.000 đ" bị cắt mất đuôi. -->
   <div class="row g-2 mb-3">
-    <div class="col-4">
-      <div class="kpi-card kpi-primary">
+    <div class="col-12 col-md-4">
+      <div class="kpi-card kpi-primary kpi-inline-xs">
         <div class="kpi-label">Số đơn</div>
         <div class="kpi-value" id="stat-count">0</div>
       </div>
     </div>
-    <div class="col-4">
-      <div class="kpi-card kpi-success">
+    <div class="col-12 col-md-4">
+      <div class="kpi-card kpi-success kpi-inline-xs">
         <div class="kpi-label">Tổng bán</div>
         <div class="kpi-value text-primary" id="stat-total">0 đ</div>
       </div>
     </div>
-    <div class="col-4">
-      <div class="kpi-card kpi-danger">
+    <div class="col-12 col-md-4">
+      <div class="kpi-card kpi-danger kpi-inline-xs">
         <div class="kpi-label">Còn nợ</div>
         <div class="kpi-value text-danger" id="stat-debt">0 đ</div>
       </div>
@@ -162,7 +164,7 @@
   </div>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="/assets/vendor/bootstrap-5.3.3/bootstrap.bundle.min.js"></script>
 <script src="/js/api.js"></script>
 <script src="/js/ui.js"></script>
 <script src="/js/layout.js"></script>

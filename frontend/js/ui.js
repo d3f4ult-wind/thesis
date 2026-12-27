@@ -1,5 +1,5 @@
 /**
- * FILE: static/js/ui.js
+ * FILE: frontend/js/ui.js
  * THUỘC MODULE: Giao diện dùng chung (Frontend).
  * AI GỌI NÓ: Mọi trang HTML và layout.js.
  *
@@ -614,7 +614,18 @@ const Ui = (() => {
     const cfg = styleMap[type] || styleMap.info;
 
     const container = ensureToastContainer();
+    // (25/12/2026) Thông báo rất ngắn (kiểu "Đã thêm ...") chỉ giữ cái mới nhất. Trước đây bấm chọn nhanh nhiều món
+    // thì chúng xếp chồng lên nhau, che mất giỏ hàng bên phải.
+    const isQuick = delayMs <= 1500;
+    if (isQuick) {
+      container.querySelectorAll('[data-quick-toast]').forEach((old) => {
+        const oldToast = bootstrap.Toast.getInstance(old);   // đối tượng Bootstrap đang giữ đồng hồ đếm giờ của thông báo cũ
+        if (oldToast) oldToast.dispose();                    // tắt đồng hồ trước, rồi mới gỡ khỏi trang
+        old.remove();
+      });
+    }
     const el = document.createElement('div');
+    if (isQuick) el.setAttribute('data-quick-toast', '');
     el.className = `toast align-items-center ${cfg.cls} border-0 shadow`;
     el.setAttribute('role', 'alert');
     el.setAttribute('aria-live', 'assertive');
@@ -647,8 +658,8 @@ const Ui = (() => {
         return err.message || 'Bạn không có quyền thực hiện thao tác này.';
       case 'PIN_INVALID':
         return 'Mã PIN không đúng. Vui lòng kiểm tra lại.';
-      case 'PIN_BLOCKED':
-        return 'Sai PIN 5 lần liên tiếp. Vui lòng thử lại sau 5 phút.';
+      case 'PIN_BLOCKED':   // câu của máy chủ có ghi còn phải chờ bao lâu (25/12/2026)
+        return err.message || 'Sai PIN quá nhiều lần. Vui lòng thử lại sau.';
       case 'PIN_REQUIRED':
         return err.message || 'Tài khoản Chủ cửa hàng / Nhân viên bắt buộc phải có mã PIN (4–6 chữ số).';
       case 'WRONG_PASSWORD':
@@ -680,8 +691,6 @@ const Ui = (() => {
         return err.message || 'Dữ liệu bị trùng (ví dụ tên nhóm hàng hoặc mã sản phẩm đã tồn tại).';
       case 'NOT_FOUND':
         return err.message || 'Không tìm thấy dữ liệu yêu cầu.';
-      case 'NOT_IMPLEMENTED':
-        return 'Chức năng này đang được phát triển.';
       case 'NETWORK_ERROR':
         return err.message || 'Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.';
       case 'INTERNAL_ERROR':
@@ -726,7 +735,15 @@ const Ui = (() => {
 
   /**
    * Hộp thoại xác nhận dùng chung (thay confirm() của trình duyệt).
-   * Trả về Promise<boolean>.
+   *
+   * Ví dụ: const ok = await Ui.confirmModal({ title: 'Xoá nhóm?', confirmText: 'Xoá' });
+   *        if (!ok) return;   // người dùng bấm Quay lại, dấu × hoặc phím Esc
+   *
+   * Trả về Promise<boolean>: lời hứa sẽ có kết quả true / false SAU KHI hộp thoại đã đóng hẳn.
+   *
+   * Vì sao phải chờ đóng hẳn (sửa 26/12/2026): hộp thoại của Bootstrap đóng có hiệu ứng mờ dần khoảng 0,3 giây. Trong lúc đó mà gọi
+   *   mở lại thì Bootstrap BỎ QUA lệnh mở. Huỷ đơn hỏi hai bước bằng chính hộp này, nên trước đây bấm xong bước 1 thì bước 2 không
+   *   hiện ra và không huỷ được đơn.
    */
   function confirmModal(options) {
     const {
@@ -769,20 +786,33 @@ const Ui = (() => {
       okBtn.className = `btn flex-fill ${confirmClass}`;
 
       const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
-      let decided = false;
+      let decided = false;   // true = người dùng đã bấm nút đồng ý
 
+      // Bấm đồng ý: chỉ ghi nhớ rồi cho hộp đóng. Kết quả trả ở onHidden bên dưới, khi hộp đã đóng xong.
       const onOk = () => {
         decided = true;
         modal.hide();
-        resolve(true);
       };
+      // Bấm Quay lại hoặc dấu × (hai nút này có data-bs-dismiss nên Bootstrap tự đóng hộp).
+      const onDismiss = (e) => {
+        if (e.target.closest('[data-bs-dismiss]')) decided = false;
+      };
+      // Hộp vừa mở xong. Nếu người dùng bấm đồng ý quá nhanh, lúc hộp còn đang hiện dần, thì lệnh đóng ở onOk bị bỏ qua -> đóng lại lần nữa.
+      const onShown = () => {
+        if (decided) modal.hide();
+      };
+      // Hộp đã đóng hẳn: gỡ các hàm nghe sự kiện (lần mở sau sẽ gắn cái mới) rồi mới trả kết quả.
       const onHidden = () => {
         okBtn.removeEventListener('click', onOk);
+        modalEl.removeEventListener('click', onDismiss);
+        modalEl.removeEventListener('shown.bs.modal', onShown);
         modalEl.removeEventListener('hidden.bs.modal', onHidden);
-        if (!decided) resolve(false);
+        resolve(decided);
       };
 
       okBtn.addEventListener('click', onOk);
+      modalEl.addEventListener('click', onDismiss);
+      modalEl.addEventListener('shown.bs.modal', onShown);
       modalEl.addEventListener('hidden.bs.modal', onHidden);
       modal.show();
     });
@@ -796,6 +826,28 @@ const Ui = (() => {
     selectEl.innerHTML = '<option value="">Tất cả người bán</option>' +
       sellers.map((s) => `<option value="${s.id}">${esc(s.name)}</option>`).join('');
     return sellers;
+  }
+
+  /**
+   * (25/12/2026) Sinh MÃ LẦN BẤM LƯU cho một giỏ hàng / một phiếu nhập, dạng UUID 36 ký tự.
+   *
+   * Ví dụ: newRequestId() -> "3f2a9c1e-7b1d-4c55-9a0e-1c2d3e4f5a6b"
+   *
+   * Dùng để làm gì: gửi kèm khi lưu. Lỡ mất mạng rồi bấm lưu lại thì mã vẫn như cũ -> máy chủ biết đơn này đã lưu,
+   * không tạo đơn thứ hai (OrderService.create, bước 0).
+   * Tại sao không dùng crypto.randomUUID() cho gọn? Hàm đó chỉ chạy khi trang mở bằng https:// hoặc localhost.
+   * Ở nhà mở bằng http://192.168.x.x thì không có -> tự ghép từ crypto.getRandomValues (trang nào cũng có).
+   */
+  function newRequestId() {
+    // Uint8Array(16): mảng 16 số, mỗi số từ 0 đến 255. getRandomValues đổ số ngẫu nhiên vào mảng đó.
+    const b = crypto.getRandomValues(new Uint8Array(16));
+    // Hai dòng dưới đánh dấu "UUID loại 4 – sinh ngẫu nhiên" theo đúng khuôn chung của UUID.
+    b[6] = (b[6] & 0x0f) | 0x40;
+    b[8] = (b[8] & 0x3f) | 0x80;
+    // Mỗi số -> 2 ký tự hệ 16 (ví dụ 10 -> "0a"), nối lại thành 32 ký tự.
+    const h = Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('');
+    // slice(a, b): cắt đoạn từ vị trí a tới trước vị trí b -> chèn dấu gạch nối vào đúng chỗ 8-4-4-4-12.
+    return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
   }
 
   /**
@@ -823,6 +875,7 @@ const Ui = (() => {
     loadProductImage,
     openImageViewer,
     openInvoice,        // (21/12/2026 – D25) in hoá đơn
+    newRequestId,       // (25/12/2026) mã lần bấm lưu, chống lưu trùng khi mất mạng
     setFieldError,
     toast,
     errorMessage,

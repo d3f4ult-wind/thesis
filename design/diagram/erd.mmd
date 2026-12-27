@@ -1,32 +1,60 @@
-%% ERD – CSDL quản lý bán hàng & tồn kho (MySQL 8). Bản refactor E:\thesis, cập nhật 22/12/2026.
-%% Nguồn: backend/src/main/resources/db/migration V0001 (account – bộ khung), V0002 (bảng nghiệp vụ),
-%%        V0003 (mở rộng account: tên hiển thị, PIN, người bán), V0004 (error_log), V0005 (product_image).
-%% PK = khoá chính, FK = khoá ngoại, UK = duy nhất. Tiền: DECIMAL(15,0) VND; số lượng: DECIMAL(12,2).
-%% Bảng app_user, app_setting của bản gốc đã bỏ (thay bằng account; cấu hình đọc từ biến môi trường).
+%%{init: {"theme":"neutral","themeVariables":{"fontSize":"15px","primaryColor":"#ffffff","mainBkg":"#ffffff","primaryBorderColor":"#333333","primaryTextColor":"#000000","lineColor":"#333333","attributeBackgroundColorOdd":"#ffffff","attributeBackgroundColorEven":"#f2f2f2","rowOdd":"#ffffff","rowEven":"#f2f2f2"},"er":{"layoutDirection":"LR","entityPadding":10,"nodeSpacing":40,"rankSpacing":50}}}%%
+%% ERD ĐỦ 13 BẢNG trong một hình, để xem trên máy. Báo cáo dùng hai hình tách: erd-01-ban-hang-kho.mmd và erd-02-tai-khoan-danh-muc.mmd.
+%% Nguồn: backend/src/main/resources/db/migration V0001 đến V0008. Cập nhật 25/12/2026.
+%% PK = khóa chính, FK = khóa ngoại, UK = không được trùng. Tiền: DECIMAL(15,0) đồng; số lượng: DECIMAL(12,2).
+%% error_log đứng riêng, không có khóa ngoại, để ghi được cả khi chưa đăng nhập.
 erDiagram
-    ACCOUNT {
-        char36 id PK "UUID"
-        varchar phone UK "số điện thoại – dùng để đăng nhập"
+    direction LR
+    account {
+        char36 id PK "mã UUID"
+        varchar phone UK "để đăng nhập"
         varchar display_name "tên hiển thị"
-        varchar pw_hashed "mật khẩu băm BCrypt"
-        varchar pin_hashed "PIN băm, NULL với ADMIN"
-        varchar role_code "100 ADMIN / 010 OWNER / 001 STAFF"
-        boolean is_active "khoá thay cho xoá"
-        bigint seller_id FK,UK "NULL với ADMIN"
+        varchar pw_hashed "mật khẩu đã băm"
+        varchar pin_hashed "PIN đã băm"
+        varchar role_code "100, 010, 001"
+        boolean is_active "false = bị khóa"
+        int session_version "phiên bản đăng nhập"
+        bigint seller_id FK,UK "người bán"
         datetime created_at
         datetime updated_at
     }
-    SELLER {
+    seller {
         bigint id PK
         varchar name UK "tên ghi trên đơn"
         boolean active
     }
-    CATEGORY {
+    activity_log {
         bigint id PK
-        varchar name UK "nhóm hàng"
+        datetime created_at
+        char36 account_id FK "người làm"
+        varchar actor_name "tên lúc làm"
+        varchar action "loại việc"
+        varchar ref_type "loại đối tượng"
+        varchar ref_id "mã đối tượng"
+        varchar ref_label "tên đối tượng"
+        varchar detail "nội dung thay đổi"
+        varchar ip_address
+    }
+    error_log {
+        bigint id PK
+        varchar error_code UK "mã người dùng thấy"
+        datetime occurred_at
+        varchar username
+        varchar http_method
+        varchar path "chức năng gọi"
+        varchar exception_type
+        varchar message
+        text stack_trace "vết lỗi"
+        boolean resolved "đã xử lý"
+        datetime resolved_at
+        varchar resolved_by
+    }
+    category {
+        bigint id PK
+        varchar name UK "tên nhóm hàng"
         boolean active
     }
-    SUPPLIER {
+    supplier {
         bigint id PK
         varchar name "nhà phân phối"
         varchar phone
@@ -34,110 +62,98 @@ erDiagram
         varchar note
         boolean active
     }
-    PRODUCT {
+    product {
         bigint id PK
         varchar code UK "mã sản phẩm"
         varchar name
         bigint category_id FK
-        bigint supplier_id FK "có thể NULL"
-        varchar unit "đơn vị tính cố định"
+        bigint supplier_id FK "có thể trống"
+        varchar unit "đơn vị tính"
         decimal sale_price "giá bán"
         decimal cost_price "giá nhập gần nhất"
-        decimal stock_qty "tồn kho hiện tại"
+        decimal stock_qty "số tồn"
         decimal low_stock_threshold "ngưỡng sắp hết"
-        boolean active "ngừng kinh doanh = false"
+        boolean active "false = ngừng bán"
         datetime created_at
         datetime updated_at
     }
-    PRODUCT_IMAGE {
-        bigint product_id PK,FK "trùng khoá với product (1 – 1)"
-        varchar content_type "image/jpeg, image/png, image/webp"
+    product_image {
+        bigint product_id PK,FK
+        varchar content_type "loại ảnh"
         int size_bytes "tối đa 1 MB"
         mediumblob data "nội dung ảnh"
-        datetime updated_at "dùng làm phiên bản ảnh"
+        datetime updated_at "phiên bản ảnh"
     }
-    SALES_ORDER {
+    sales_order {
         bigint id PK
-        varchar code UK "HDyyMMdd-xxxxx"
+        varchar code UK "mã đơn"
         datetime order_date
-        bigint seller_id FK "người bán = người đang dùng"
+        bigint seller_id FK "người bán"
         varchar customer_name
         varchar customer_phone
         decimal subtotal "tiền hàng"
-        decimal discount_amount "giảm giá tổng đơn"
+        decimal discount_amount "giảm giá"
         decimal total_amount "phải trả"
-        varchar payment_method "CASH / TRANSFER"
-        varchar payment_status "PAID / PARTIAL / UNPAID"
-        decimal paid_amount "tổng đã trả"
+        varchar payment_method
+        varchar payment_status
+        decimal paid_amount "đã trả"
         varchar note
-        varchar status "COMPLETED / CANCELLED"
+        varchar status "xong hoặc đã hủy"
+        varchar client_request_id UK "mã lần bấm lưu"
         datetime created_at
         datetime cancelled_at
     }
-    SALES_ORDER_ITEM {
+    sales_order_item {
         bigint id PK
         bigint order_id FK
         bigint product_id FK
-        varchar product_name "bản chụp lúc bán"
-        varchar unit "bản chụp lúc bán"
+        varchar product_name "tên lúc bán"
+        varchar unit
         decimal quantity
-        decimal list_price "giá niêm yết lúc bán"
-        decimal unit_price "giá bán thực tế"
-        decimal cost_price "giá vốn lúc bán"
-        decimal line_total
+        decimal list_price "giá niêm yết"
+        decimal unit_price "giá bán thật"
+        decimal cost_price "giá nhập lúc bán"
+        decimal line_total "thành tiền"
     }
-    STOCK_RECEIPT {
+    stock_receipt {
         bigint id PK
-        varchar code UK "PNyyMMdd-xxxxx"
+        varchar code UK "mã phiếu"
         datetime receipt_date
-        bigint supplier_id FK "có thể NULL"
+        bigint supplier_id FK "có thể trống"
         varchar note
         decimal total_amount
+        varchar client_request_id UK "mã lần bấm lưu"
         datetime created_at
     }
-    STOCK_RECEIPT_ITEM {
+    stock_receipt_item {
         bigint id PK
         bigint receipt_id FK
         bigint product_id FK
         decimal quantity
         decimal cost_price "giá nhập"
-        decimal line_total
+        decimal line_total "thành tiền"
     }
-    STOCK_MOVEMENT {
+    stock_movement {
         bigint id PK
         bigint product_id FK
-        varchar movement_type "OPENING / SALE / CANCEL_SALE / RECEIPT / ADJUSTMENT"
-        decimal quantity_change "+ nhập, - xuất"
-        decimal stock_after "tồn sau biến động"
-        varchar ref_type "SALES_ORDER / STOCK_RECEIPT"
-        bigint ref_id "id chứng từ gốc"
+        varchar movement_type "loại thay đổi"
+        decimal quantity_change "số cộng hoặc trừ"
+        decimal stock_after "tồn sau đó"
+        varchar ref_type "loại chứng từ"
+        bigint ref_id "mã chứng từ"
         varchar note
         datetime created_at
     }
-    ERROR_LOG {
-        bigint id PK
-        varchar error_code UK "E-XXXXXX – mã người dùng thấy"
-        datetime occurred_at
-        varchar username "người gặp lỗi (có thể trống)"
-        varchar http_method
-        varchar path "chức năng gọi"
-        varchar exception_type
-        varchar message
-        text stack_trace "vết lỗi"
-        boolean resolved
-        datetime resolved_at
-        varchar resolved_by
-    }
 
-    SELLER |o--o| ACCOUNT : "gắn với tài khoản"
-    SELLER ||--o{ SALES_ORDER : "bán"
-    SALES_ORDER ||--|{ SALES_ORDER_ITEM : "gồm"
-    PRODUCT ||--o{ SALES_ORDER_ITEM : "được bán trong"
-    CATEGORY ||--o{ PRODUCT : "phân loại"
-    SUPPLIER |o--o{ PRODUCT : "cung cấp"
-    SUPPLIER |o--o{ STOCK_RECEIPT : "giao hàng"
-    STOCK_RECEIPT ||--|{ STOCK_RECEIPT_ITEM : "gồm"
-    PRODUCT ||--o{ STOCK_RECEIPT_ITEM : "được nhập trong"
-    PRODUCT ||--o{ STOCK_MOVEMENT : "có lịch sử"
-    PRODUCT ||--o| PRODUCT_IMAGE : "có thể có ảnh"
-    %% ERROR_LOG (V3, D22) đứng riêng: không có khoá ngoại – ghi được cả khi chưa đăng nhập.
+    seller |o--o| account : "gắn với"
+    account |o--o{ activity_log : "đã làm"
+    seller ||--o{ sales_order : "bán"
+    sales_order ||--|{ sales_order_item : "gồm"
+    product ||--o{ sales_order_item : "có trong"
+    category ||--o{ product : "phân loại"
+    supplier |o--o{ product : "cung cấp"
+    product ||--o| product_image : "có ảnh"
+    supplier |o--o{ stock_receipt : "giao hàng"
+    stock_receipt ||--|{ stock_receipt_item : "gồm"
+    product ||--o{ stock_receipt_item : "có trong"
+    product ||--o{ stock_movement : "có lịch sử"

@@ -1,14 +1,25 @@
-%% ACTIVITY – LUÂN CHUYỂN HÀNG HOÁ VÀ SỔ KHO (Chương 2, mục 2.2.3 – Hình "activity_kho.png")
-%% Mọi biến động tồn đều đi qua "Ghi sổ kho" (StockLedger) – D10. Cảnh báo khi tồn <= ngưỡng (F12).
+%%{init: {"theme":"neutral","themeVariables":{"fontSize":"17px","primaryColor":"#ffffff","primaryBorderColor":"#333333","primaryTextColor":"#000000","lineColor":"#333333","edgeLabelBackground":"#ffffff"},"flowchart":{"nodeSpacing":34,"rankSpacing":26,"padding":8,"wrappingWidth":420,"curve":"linear"}}}%%
+%% ACTIVITY – HÀNG HÓA RA VÀO KHO VÀ SỔ KHO (Chương 2, mục 2.2 – Hình "activity_kho.png"). Cập nhật 25/12/2026.
+%% Mọi thay đổi tồn đều đi qua "Ghi sổ kho" (StockLedger) – D10. Cảnh báo khi tồn <= ngưỡng (F12).
+%% Ký hiệu UML: chấm đen = bắt đầu, vòng tròn đôi = kết thúc, hình thoi = rẽ nhánh (điều kiện ghi trong ngoặc vuông trên mũi tên).
 flowchart TD
-    S((Bắt đầu)) --> T{Loại nghiệp vụ}
-    T -- Tạo sản phẩm có tồn đầu --> A1[Tồn đầu kỳ: +SL<br/>OPENING]
-    T -- NPP giao hàng --> A2[Tạo phiếu nhập: +SL<br/>RECEIPT, cập nhật giá nhập]
-    T -- Bán hàng --> A3[Xác nhận đơn: −SL<br/>SALE]
-    T -- Khách trả hàng / lập nhầm --> A4[Chủ huỷ đơn: +SL<br/>CANCEL_SALE]
-    T -- Đếm thực tế khác hệ thống --> A5[Chủ kiểm kê: ±chênh lệch<br/>ADJUSTMENT]
-    A1 & A2 & A3 & A4 & A5 --> L[Khoá dòng sản phẩm<br/>tồn mới = tồn cũ + thay đổi<br/>ghi 1 dòng sổ kho kèm tồn sau]
-    L --> C{Tồn ≤ ngưỡng sắp hết?}
-    C -- Có --> W[Hiện trong danh sách cảnh báo<br/>sắp hết / hết hàng]
-    C -- Không --> E((Kết thúc))
-    W --> P[Chủ lên kế hoạch nhập hàng] --> E
+    S(( )) --> T{ }
+    T --> A1["Tạo sản phẩm<br/>đã có hàng<br/>(cộng)"]
+    T --> A2["Nhập hàng<br/>(cộng)"]
+    T --> A3["Bán hàng<br/>(trừ)"]
+    T --> A4["Hủy đơn<br/>(cộng lại)"]
+    T --> A5["Kiểm kê<br/>(cộng hoặc trừ<br/>phần lệch)"]
+    A1 & A2 & A3 & A4 & A5 --> L["Khóa sản phẩm, tồn mới = tồn cũ + thay đổi,<br/>ghi một dòng sổ kho kèm số tồn sau"]
+    L --> C{ }
+    C -- "[tồn ≤ ngưỡng sắp hết]" --> W[Hiện trong danh sách sắp hết<br/>để chủ cửa hàng nhập thêm] --> E(((" ")))
+    C -- "[còn nhiều]" --> E
+    classDef may fill:#e6e6e6,stroke:#333,color:#000
+    classDef nguoi fill:#ffffff,stroke:#333,color:#000
+    classDef re fill:#ffffff,stroke:#333
+    classDef dau fill:#000,stroke:#000
+    classDef cuoi fill:#ffffff,stroke:#000,stroke-width:2px
+    class A1,A2,A3,A4,A5 nguoi
+    class L,W may
+    class T,C re
+    class S dau
+    class E cuoi

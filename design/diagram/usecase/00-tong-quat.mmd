@@ -1,4 +1,4 @@
-%% USE CASE – Hệ thống quản lý bán hàng và tồn kho. Sinh từ gen_usecase.py (22/12/2026) – bản phụ: Mermaid không có kiểu use case,
+%% USE CASE – Hệ thống quản lý bán hàng và tồn kho. Sinh từ gen_usecase.py (25/12/2026) – bản phụ: Mermaid không có kiểu use case,
 %% nên tác nhân vẽ bằng hình chữ nhật, use case bằng hình viên thuốc. Bản chính: usecase.drawio.
 %% Nét liền không mũi tên = tác nhân thực hiện use case; «include»: gốc -> phần luôn làm kèm;
 %% «extend»: phần mở rộng -> use case gốc (chỉ xảy ra khi có điều kiện); «tổng quát hoá»: con -> cha.
@@ -14,28 +14,28 @@ flowchart LR
             TK3(["Đổi PIN của mình"])
             TK4(["Đổi người nhanh bằng PIN"])
             TK5(["Quản lý tài khoản"])
-            TK6(["Xem nhật ký lỗi hệ thống"])
+            TK6(["Xem nhật ký lỗi, nhật ký tài khoản"])
         end
         subgraph G1["Sản phẩm và danh mục"]
             SP1(["Xem, tìm kiếm sản phẩm (kèm ảnh)"])
-            SP2(["Quản lý sản phẩm, nhóm hàng, nhà phân phối"])
+            SP2(["Quản lý sản phẩm, nhóm hàng, NPP"])
             SP3(["Quản lý ảnh sản phẩm"])
         end
         subgraph G2["Kho hàng"]
             K1(["Tạo phiếu nhập"])
-            K2(["Xem tồn kho, sổ kho, cảnh báo sắp hết"])
+            K2(["Xem tồn, sổ kho, hàng sắp hết"])
             K4(["Kiểm kê, điều chỉnh tồn"])
         end
         subgraph G3["Bán hàng"]
-            B1(["Lập và xác nhận đơn (kèm thanh toán)"])
+            B1(["Lập và xác nhận đơn"])
             B2(["Tra cứu đơn, thu nợ"])
-            B3(["In hoá đơn"])
-            B4(["Huỷ đơn đã hoàn thành"])
+            B3(["In hóa đơn"])
+            B4(["Hủy đơn đã hoàn thành"])
         end
         subgraph G4["Báo cáo"]
-            R1(["Xem doanh thu, lợi nhuận gộp"])
-            R2(["Xem hàng bán chạy / bán chậm"])
-            R3(["Xuất sổ doanh thu Excel (mẫu S1a-HKD)"])
+            R3(["Xuất sổ doanh thu Excel (S1a-HKD)"])
+            R1(["Xem các báo cáo kinh doanh"])
+            R4(["Xem nhật ký thao tác"])
         end
     end
     ND --- TK1
@@ -54,7 +54,7 @@ flowchart LR
     CHU --- K4
     CHU --- B4
     CHU --- R1
-    CHU --- R2
+    CHU --- R4
     B3 -.->|"«extend»"| B1
     B3 -.->|"«extend»"| B2
     R3 -.->|"«extend»"| R1

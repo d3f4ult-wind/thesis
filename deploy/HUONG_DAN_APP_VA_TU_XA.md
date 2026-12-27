@@ -25,7 +25,7 @@
 
 | Cách "thẳng" | Vấn đề |
 |---|---|
-| Mở cổng (port forwarding) 8080 trên router | PC quán và trang đăng nhập phơi ra **toàn Internet**; bot dò mật khẩu cả ngày (ứng dụng **chưa giới hạn đăng nhập sai**); IP nhà mạng thay đổi; nhiều gói Internet gia đình đứng sau NAT của nhà mạng (CGNAT) nên mở cổng cũng không vào được |
+| Mở cổng (port forwarding) 8080 trên router | PC quán và trang đăng nhập phơi ra **toàn Internet**; bot gõ cửa cả ngày (ứng dụng có khoá sau 5 lần sai, nhưng tốt nhất là không cho bot chạm tới); IP nhà mạng thay đổi; nhiều gói Internet gia đình đứng sau NAT của nhà mạng (CGNAT) nên mở cổng cũng không vào được |
 | Chỉ dùng trong Wi-Fi quán bằng HTTP | Đi giao hàng xa thì **không dùng được**; dữ liệu đi **không mã hoá** (ai có mật khẩu Wi-Fi bắt được gói tin); phải đặt `COOKIE_SECURE=false` (cookie đăng nhập gửi bằng HTTP); trình duyệt **không cho cài PWA** trên trang HTTP (PWA cần HTTPS) |
 | **Cloudflare Tunnel + Access (chọn)** | Không mở cổng; HTTPS có chứng chỉ thật; người lạ bị chặn ở Cloudflare trước khi chạm tới PC; dùng được ở mọi nơi có 4G |
 
@@ -110,10 +110,10 @@ giữ bật công tắc **Open as Web App** ("mở dưới dạng ứng dụng w
 | (3) `cloudflared` → ứng dụng | `127.0.0.1` – dữ liệu không rời PC | Ứng dụng chỉ nghe `127.0.0.1` (`--server.address`), máy khác trong Wi-Fi không gõ cửa được |
 | (4) Ứng dụng → MySQL | `localhost`; Connector/J mặc định `sslMode=PREFERRED` → **TLS** với chứng chỉ MySQL tự sinh (đã thử: kết nối cục bộ dùng `TLS_AES_256_GCM_SHA384`) | MySQL chỉ nghe `127.0.0.1`; tài khoản `qlbh_app` chỉ có quyền trên CSDL `qlbh` |
 | Ai được vào – lớp ngoài | **Cloudflare Access**: email trong danh sách + **mã OTP** gửi qua email; phiên Access 24 giờ (tuỳ chỉnh) | Người lạ, bot dò mật khẩu bị chặn ở Cloudflare, không chạm tới PC |
-| Ai được vào – lớp trong | Đăng nhập **SĐT + mật khẩu** (băm **bcrypt cost 12**, không giải ngược được) → **JWT ký HMAC-SHA** (khoá 64 ký tự → HS512) sống 15 phút + refresh token ngẫu nhiên trong cookie **HttpOnly, Secure, SameSite=Lax** (7 ngày); phân quyền ADMIN/CHỦ/NHÂN VIÊN **ở server** | Khoá tài khoản có hiệu lực **ngay ở yêu cầu kế tiếp** (`JwtAuthFilter` đọc lại tài khoản từ CSDL); chưa giới hạn đăng nhập sai (Access bù cho phần truy cập từ xa) |
+| Ai được vào – lớp trong | Đăng nhập **SĐT + mật khẩu** (băm **bcrypt cost 12**, không giải ngược được) → **JWT ký HMAC-SHA** (khoá 64 ký tự → HS512) sống 15 phút + refresh token ngẫu nhiên trong cookie **HttpOnly, Secure, SameSite=Strict** (7 ngày, dùng liên tục tối đa 30 ngày thì phải gõ lại mật khẩu); sai 5 lần thì khoá, càng sai càng khoá lâu; phân quyền ADMIN/CHỦ/NHÂN VIÊN **ở server** | Khoá tài khoản, đổi mật khẩu, đổi PIN có hiệu lực **ngay ở yêu cầu kế tiếp** trên mọi máy (`JwtAuthFilter` đọc lại tài khoản từ CSDL, so số phiên bản) |
 | (5) Dữ liệu nằm trên PC | **BitLocker / Device Encryption** (XTS-AES) cho cả ổ C: (`HUONG_DAN_WINDOWS.md` mục 9); mật khẩu/khoá cấu hình trong `C:\QLBH` chỉ Administrators + SYSTEM đọc được | Máy bật lên vẫn tự giải mã (TPM) → mật khẩu Windows là lớp kế tiếp |
 | Bản sao lưu | Bản trong máy: `.zip` trên ổ đã mã hoá; bản ra ngoài (USB/Drive): **age** = X25519 + ChaCha20-Poly1305 (mã hoá có xác thực) | Khoá bí mật age cất 2 nơi, không để trong `C:\QLBH` |
-| Dữ liệu trên điện thoại | Access token trong **sessionStorage** (đóng app là mất); refresh token trong cookie HttpOnly (JavaScript không đọc được); **không service worker → không lưu bản sao dữ liệu bán hàng nào** | Giỏ hàng nháp (kể cả **tên/SĐT khách**) được lưu trong `localStorage` của trình duyệt (`sale.js`) – xoá khi lưu đơn/xoá giỏ, **không** xoá khi đăng xuất; xem `design/BAO_MAT.md` mục 4 |
+| Dữ liệu trên điện thoại | Access token trong **sessionStorage** (đóng app là mất); refresh token trong cookie HttpOnly (JavaScript không đọc được); **không service worker → không lưu bản sao dữ liệu bán hàng nào** | Giỏ hàng nháp (kể cả **tên/SĐT khách**) được lưu trong `localStorage` của trình duyệt (`sale.js`) – xoá khi lưu đơn, xoá giỏ, đăng xuất hoặc tài khoản bị khoá |
 
 ### 7.2. Cloudflare "thấy" được gì? (nói thật với thầy)
 HTTPS kết thúc ở máy chủ Cloudflare rồi mới đi vào đường hầm, nên về kỹ thuật **Cloudflare đọc được nội dung yêu cầu** (đơn hàng, tên/SĐT khách)
@@ -126,18 +126,19 @@ cửa hàng nên biết và đồng ý. Em chưa phân tích chi tiết nghĩa v
 | Tình huống | Làm gì |
 |---|---|
 | **Mất điện thoại / nhân viên nghỉ** | (1) ADMIN **khoá tài khoản** người đó trong trang Quản trị → yêu cầu kế tiếp của điện thoại đó bị từ chối ngay, refresh token bị huỷ. (2) Cloudflare: xoá email khỏi luật Access + **Revoke** phiên của người đó (Zero Trust → Users → chọn người → Revoke; hoặc Access → Applications → `qlbh` → *Revoke existing tokens* để thu hồi phiên của tất cả). (3) Người vẫn làm (chỉ mất máy): ADMIN đặt lại mật khẩu + PIN rồi mở khoá. (4) Muốn chắc chắn: `Restart-Service qlbh` → mọi phiên đăng nhập ứng dụng bị huỷ |
-| Nghi lộ mật khẩu ADMIN/CHỦ | Đổi mật khẩu → `Restart-Service qlbh` (đá mọi phiên) |
+| Nghi lộ mật khẩu ADMIN/CHỦ | Đổi mật khẩu: các máy khác đang đăng nhập bằng tài khoản đó bị đẩy ra ngay. Rồi mở nhật ký xem trong thời gian đó có ai làm gì không |
 | Nghi lộ file `qlbh-service.xml` (có mật khẩu MySQL + `JWT_SECRET`) | Đổi mật khẩu `qlbh_app` trong MySQL (`ALTER USER 'qlbh_app'@'localhost' IDENTIFIED BY '...';`), tạo `JWT_SECRET` mới, sửa XML → `Restart-Service qlbh` |
 | Nghi lộ token đường hầm | Làm mới token trong trang tunnel → cài lại dịch vụ `cloudflared` với token mới |
 | **PC bị trộm / hỏng ổ** | Ổ đã mã hoá → kẻ trộm không đọc được file CSDL. Cài PC mới theo `HUONG_DAN_WINDOWS.md`, khôi phục từ bản sao lưu ngoài máy (age), tạo tunnel mới, xoá tunnel cũ, đổi mọi mật khẩu |
-| Quán mất Internet | PC vẫn bán qua `http://localhost:8080` (giới hạn CDN – `HUONG_DAN_WINDOWS.md`); điện thoại tạm không dùng được; có mạng lại thì đường hầm tự nối lại |
+| Quán mất Internet | PC vẫn bán qua `http://localhost:8080`; điện thoại tạm không dùng được; có mạng lại thì đường hầm tự nối lại |
 
 ## 8. Những gì trong code giúp/chưa giúp phần này
 - ✅ Đã có: phân quyền ở server, khoá tài khoản tức thì, cookie refresh HttpOnly/Secure/SameSite, lỗi 500 không lộ chi tiết khi `APP_ENV=production`,
   ứng dụng đọc cấu hình bí mật từ biến môi trường.
 - ✅ Thêm phiên 19/12 (không sửa Java): manifest + biểu tượng PWA; cấu hình triển khai tắt Swagger, tắt in SQL, chỉ nghe `127.0.0.1`.
-- ⚠️ Chưa có (đề xuất sửa code, cần chạy `.\mvnw.cmd test` sau khi sửa): giới hạn đăng nhập sai; mật khẩu tối thiểu ≥ 12; chặn mật khẩu > 72 byte;
-  tự phục vụ Bootstrap/Chart.js thay CDN; không lưu tên/SĐT khách trong giỏ nháp `localStorage`. Chi tiết: `design/BAO_MAT.md` mục 4.
+- ✅ Thêm 25/12: giới hạn đăng nhập sai và PIN sai; mật khẩu ≥ 8 ký tự, chặn loại dễ đoán và loại dài quá 72 byte; đổi mật khẩu thì các máy khác
+  bị đẩy ra; Bootstrap/Chart.js/font đặt sẵn trong dự án; đăng xuất thì xoá giỏ nháp; nhật ký ai sửa tiền, sửa kho.
+  Danh sách đầy đủ: `design/NHAT_KY_SUA_LOI.md`.
 
 ## 9. Phương án khác (để so sánh khi bảo vệ)
 | Phương án | Mã hoá đầu-cuối? | Ưu | Nhược |

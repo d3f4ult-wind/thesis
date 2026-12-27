@@ -8,7 +8,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * "API NỘI BỘ" của module người bán (D13) – cho module tài khoản (auth/AdminUserService) gọi.
+ * "API NỘI BỘ" của module người bán (D13) – cho module tài khoản (service/account/AccountService) gọi.
  *
  * Từ D15: mỗi tài khoản OWNER / STAFF gắn với đúng một "người bán" (bảng seller).
  * Khi ADMIN tạo / sửa / khoá tài khoản thì người bán tương ứng được tạo / đổi tên / ngừng theo,

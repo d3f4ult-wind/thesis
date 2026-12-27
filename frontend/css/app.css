@@ -1,5 +1,5 @@
 /* ============================================================================
- * FILE: static/css/app.css
+ * FILE: frontend/css/app.css
  * MÔ TẢ: Hệ thống giao diện (Design System) hướng 1 – HTML/CSS/JS thuần + Bootstrap 5.
  * MỤC TIÊU THẨM MỸ & TRẢI NGHIỆM (N01 & N03):
  *   - Hiện đại, sạch, dịu mắt như phần mềm bán hàng POS chuyên nghiệp cho cửa hàng VLXD.
@@ -355,6 +355,75 @@ body.role-staff .owner-only-action {
   }
 }
 
+/* (25/12/2026) Máy bàn (>= 992px): khối tổng tiền + nút "Xác nhận đơn" của giỏ hàng luôn nằm trong tầm nhìn.
+   position: sticky + bottom: 0 = bình thường nằm đúng chỗ, nhưng khi sắp trôi khỏi đáy màn hình thì dính lại ở đáy.
+   Điện thoại / máy tính bảng không cần vì đã có .mobile-sticky-bar ngay bên dưới. */
+@media (min-width: 992px) {
+  .cart-summary {
+    position: sticky;
+    bottom: 0;
+    z-index: 5;
+    background: var(--surface-card);
+    border-top: 1px solid var(--border-color);
+    padding: .75rem 0;
+  }
+}
+
+/* (25/12/2026) THANH TRÊN CÙNG Ở CÁC CỠ MÀN HÌNH. Trước đây ở màn 1280, hoặc màn 1366 mà phóng to trình duyệt 110–125% cho dễ đọc
+   (người lớn tuổi hay làm vậy), chữ menu gãy thành hai dòng, còn tên người đang bán bị cắt: "Mẹ" thành "M..", nhìn không ra máy đang
+   đứng tên ai. Máy tính bảng dựng dọc thì nút "Tài khoản" bị đẩy ra ngoài màn hình.
+   Cách sửa: chữ luôn nằm một dòng; màn càng hẹp thì càng ẩn bớt chữ PHỤ (đã có biểu tượng thay); tên quá dài mới bị cắt "…". */
+.app-topbar .nav-link,
+.app-topbar .btn-switch-user,
+.app-topbar .btn-topbar-ghost,
+.app-topbar .current-user-chip {
+  white-space: nowrap;
+}
+/* Cụm bên phải: hai nút giữ nguyên cỡ, chỉ ô tên được co lại khi thiếu chỗ (min-width: 0 = cho phép co nhỏ hơn chữ bên trong). */
+.app-topbar .user-pill-bar {
+  min-width: 0;
+}
+.app-topbar .user-pill-bar > .btn,
+.app-topbar .user-pill-bar > .dropdown,
+.app-topbar .current-user-chip > .bi {
+  flex-shrink: 0;
+}
+.app-topbar .current-user-chip {
+  min-width: 4.2rem;
+}
+/* 992–1319px. !important: các lớp d-xl-inline, d-lg-inline của Bootstrap cũng dùng !important, không có thì CSS này không thắng được. */
+@media (min-width: 992px) and (max-width: 1319.98px) {
+  .app-topbar .current-user-chip > .opacity-75 {
+    display: none !important; /* ẩn chữ "Đang bán:" */
+  }
+}
+/* 768–1279px: ẩn chữ "Cửa hàng VLXD" */
+@media (min-width: 768px) and (max-width: 1279.98px) {
+  .app-topbar .navbar-brand > span:last-child {
+    display: none;
+  }
+}
+/* 992–1139px: ẩn chữ "Tài khoản" */
+@media (min-width: 992px) and (max-width: 1139.98px) {
+  .app-topbar .btn-topbar-ghost > span {
+    display: none !important;
+  }
+}
+/* 768–991px (máy tính bảng dựng dọc): mục menu xếp biểu tượng ở trên, chữ ở dưới cho đỡ rộng */
+@media (min-width: 768px) and (max-width: 991.98px) {
+  .app-topbar .nav-link {
+    flex-direction: column;
+    gap: 0;
+    padding: .25rem .2rem;
+    font-size: .8rem;
+  }
+  /* Bỏ hai biểu tượng nhỏ, nhường chỗ cho tên người đang bán */
+  .app-topbar .btn-switch-user > .bi,
+  .app-topbar .current-user-chip > .bi {
+    display: none;
+  }
+}
+
 /* Thanh xác nhận cố định ở đáy màn hình Bán hàng trên điện thoại / máy tính bảng */
 .mobile-sticky-bar {
   position: fixed;
@@ -419,6 +488,11 @@ body.role-staff .owner-only-action {
   vertical-align: middle;
 }
 
+/* (25/12/2026) Chữ trên nút trong bảng (ví dụ "Nhập hàng" ở trang Kho) không gãy thành hai dòng khi cột hẹp */
+.table .btn {
+  white-space: nowrap;
+}
+
 .table tbody tr {
   border-color: #edf2f7;
 }
@@ -458,6 +532,25 @@ body.role-staff .owner-only-action {
   font-weight: 800;
   line-height: 1.2;
   font-variant-numeric: tabular-nums;
+}
+
+/* (25/12/2026) Thẻ số liệu dạng một dòng trên màn hình hẹp (< 768px): nhãn bên trái, số bên phải.
+   flex + space-between = đẩy hai phần tử con về hai đầu; nowrap = số tiền không bị xuống dòng. */
+@media (max-width: 767.98px) {
+  .kpi-card.kpi-inline-xs {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: .75rem;
+    padding: .55rem .9rem;
+  }
+  .kpi-card.kpi-inline-xs .kpi-label {
+    margin-bottom: 0;
+    white-space: nowrap;
+  }
+  .kpi-card.kpi-inline-xs .kpi-value {
+    white-space: nowrap;
+  }
 }
 
 .kpi-card.kpi-primary {
@@ -824,6 +917,23 @@ tr.order-cancelled {
 .cost-revealed .cost-cell .cost-value { display: inline; }
 .cost-revealed .cost-cell .cost-mask { display: none; }
 .cost-mask { letter-spacing: .12em; color: #94a3b8; user-select: none; }
+/* (26/12/2026) Bấm vào ô giá nhập của một dòng: chỉ dòng đó hiện (lớp is-open do products.js gắn), các dòng khác vẫn che.
+   Nút không viền, không nền để nhìn như chữ trong bảng; rê chuột tới thì gạch chân cho biết là bấm được. */
+.btn-cost-one {
+  min-height: 0;
+  padding: .25rem .35rem;
+  margin: -.25rem -.35rem;   /* bù lại phần đệm để số vẫn thẳng cột với tiêu đề */
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: right;
+  white-space: nowrap;
+}
+.btn-cost-one .cost-mask .bi { margin-left: .3rem; font-size: .9em; letter-spacing: 0; opacity: .75; }   /* hình con mắt nhỏ: gợi ý là bấm vào được */
+.btn-cost-one:hover .cost-mask { color: var(--bs-primary); text-decoration: underline; }
+.btn-cost-one.is-open .cost-value { display: inline; color: #0f172a; font-weight: 600; }
+.btn-cost-one.is-open .cost-mask { display: none; }
 /* Ô nhập giá nhập + dòng chữ của nó khi đang che: chữ nhoè, không đọc được */
 .peek-masked {
   color: transparent !important;

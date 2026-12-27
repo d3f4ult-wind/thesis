@@ -16,6 +16,7 @@
  * - (21/12/2026 – ảnh sản phẩm, D24) upload(url, formData): gửi FILE (multipart/form-data) kèm token;
  *   blob(url): tải ẢNH về dạng Blob kèm token. Ảnh nằm sau đăng nhập nên KHÔNG gắn thẳng <img src="/api/...">
  *   được (thẻ <img> không gửi header Authorization) – phải tải bằng fetch rồi tạo "đường dẫn tạm" blob:.
+ * - (25/12/2026) Đăng xuất thì xoá luôn giỏ hàng nháp trên máy (có tên và SĐT khách).
  * (Hàm withOwnerPin của cơ chế "PIN chủ" cũ – D01 – đã xoá ngày 03/12/2026: báo cáo giờ bảo vệ theo vai trò.)
  */
 const Api = (() => {
@@ -81,10 +82,24 @@ const Api = (() => {
     return refreshing;
   }
 
+  /**
+   * (25/12/2026) Xoá giỏ hàng nháp mà trang bán hàng lưu trong localStorage. Giỏ nháp có tên và SĐT khách, để lại thì người
+   * dùng máy sau mở ra là thấy. Tên khoá phải giống DRAFT_KEY trong sale.js.
+   */
+  function clearDraft() {
+    try {
+      localStorage.removeItem('qlbh_sale_draft_v1');
+    } catch (e) {
+      /* trình duyệt chặn localStorage thì cũng không có gì để xoá */
+    }
+  }
+
   /** Về trang đăng nhập (xoá token). Tài khoản bị khoá -> ?disabled; đồng thời huỷ phiên phía server. */
   function goToLogin(code) {
     setToken(null);
     if (code === 'ACCOUNT_DISABLED') {
+      clearDraft();
+      // Hết phiên bình thường thì KHÔNG xoá giỏ: đăng nhập lại là làm tiếp được đơn đang dở.
       // keepalive: yêu cầu vẫn gửi đi dù trang chuyển ngay sau đó.
       fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin', keepalive: true }).catch(() => {});
     }
@@ -250,6 +265,7 @@ const Api = (() => {
       /* mất mạng vẫn xoá token phía trình duyệt */
     }
     setToken(null);
+    clearDraft();
     location.href = '/login.html?logout';
   }
 

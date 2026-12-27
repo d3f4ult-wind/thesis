@@ -116,17 +116,17 @@ services:
       APP_SHOP_PHONE: ${APP_SHOP_PHONE:-}
       APP_SHOP_DESCRIPTION: ${APP_SHOP_DESCRIPTION:-}
       # KHÔNG đặt SPRING_PROFILES_ACTIVE=demo: profile demo nạp tài khoản mẫu có MẬT KHẨU CÔNG KHAI trong REFACTOR.md
-      # (0900000000/admin123...). Triển khai thật dùng CSDL trống, không nạp dữ liệu giả (AGENTS.md luật 2 của bản gốc).
+      # (0900000000/admin123...). Triển khai thật dùng CSDL trống, không nạp dữ liệu giả (quy ước của dự án).
     # Tham số dòng lệnh nối vào sau ENTRYPOINT của Dockerfile (Spring Boot hiểu dạng --ten.thuoc.tinh=gia_tri,
     # và giá trị dòng lệnh THẮNG giá trị trong application.properties):
     command:
       # Tin header X-Forwarded-For/Proto do Caddy gửi (Caddy ở mạng Docker nội bộ 172.x – nằm trong dải "proxy tin cậy"
       # mặc định của Tomcat) -> ứng dụng biết IP thật của người dùng và biết họ đang vào bằng HTTPS.
       - "--server.forward-headers-strategy=native"
-      # Tắt in từng câu SQL ra log (application.properties đang bật show-sql=true cho lúc lập trình):
+      # Tắt in từng câu SQL ra log (application.properties đã tắt sẵn từ 25/12/2026, ghi lại ở đây cho chắc):
       # log gọn, nhanh hơn, không phơi cấu trúc truy vấn.
       - "--spring.jpa.show-sql=false"
-      # Tắt Swagger (trang tài liệu API /swagger-ui.html và /v3/api-docs). SecurityConfig đang cho phép xem tự do
+      # Tắt Swagger (trang tài liệu API /swagger-ui.html và /v3/api-docs) – cũng đã tắt sẵn. SecurityConfig cho phép xem tự do
       # (permitAll) – tiện khi lập trình nhưng khi chạy thật thì không để lộ bản đồ toàn bộ API ra Internet.
       - "--springdoc.api-docs.enabled=false"
       - "--springdoc.swagger-ui.enabled=false"

@@ -35,6 +35,7 @@ import tools.jackson.core.JacksonException;
 import tools.jackson.databind.exc.InvalidFormatException;
 import tools.jackson.databind.exc.MismatchedInputException;
 
+import java.sql.SQLException;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -204,6 +205,12 @@ public class GlobalExceptionHandler extends BaseController {
         String msg = String.valueOf(e.getMostSpecificCause().getMessage());
         log.warn("Vi phạm ràng buộc dữ liệu: {}", msg);
         String lower = msg.toLowerCase();
+        // (25/12/2026) Trùng MÃ LẦN BẤM LƯU (V0006): hai yêu cầu của cùng một giỏ hàng chạy đúng cùng lúc, cái đầu vừa lưu xong.
+        // MySQL ghi tên ràng buộc trong câu lỗi, ví dụ: Duplicate entry '3f2a...' for key 'sales_order.uk_sales_order_client_request'.
+        if (lower.contains("client_request")) {
+            return problem(HttpStatus.CONFLICT, "DUPLICATE_REQUEST",
+                    "Lần bấm trước vừa được lưu. Bấm lưu lại một lần nữa để xem kết quả (không tạo thêm bản mới).", null, e);
+        }
         if (lower.contains("duplicate")) {
             return problem(HttpStatus.CONFLICT, "DATA_CONFLICT",
                     "Dữ liệu bị trùng: tên hoặc mã này đã tồn tại (có thể đang bị ẩn)", null, e);
@@ -437,9 +444,19 @@ public class GlobalExceptionHandler extends BaseController {
         return Arrays.stream(enumType.getEnumConstants()).map(String::valueOf).collect(Collectors.joining(", "));
     }
 
-    /** Lỗi do trình duyệt ngắt kết nối (Tomcat ClientAbortException / "Broken pipe"). */
+    /**
+     * Lỗi do trình duyệt ngắt kết nối (Tomcat ClientAbortException / "Broken pipe").
+     *
+     * (25/12/2026) Đứt kết nối tới MySQL cũng mang đúng câu "Broken pipe" / "Connection reset". Bản cũ nhìn thấy câu đó là bỏ qua,
+     * nên CSDL rớt giữa lúc lưu đơn thì trình duyệt nhận được một phản hồi rỗng, trông như đã lưu xong. Vì vậy phải xét SQLException
+     * trước: đi từ lớp lỗi ngoài vào trong, gặp lỗi CSDL thì đó là lỗi thật, phải ghi nhật ký và báo cho người dùng.
+     */
     private static boolean isClientAbort(Throwable e) {
+        // Một lỗi thường bọc một lỗi khác bên trong; getCause() lấy lỗi bên trong, tới khi hết (null).
         for (Throwable t = e; t != null; t = t.getCause()) {
+            if (t instanceof SQLException) {
+                return false;
+            }
             String name = t.getClass().getSimpleName();
             String msg = String.valueOf(t.getMessage());
             if (name.equals("ClientAbortException") || name.equals("AsyncRequestNotUsableException")

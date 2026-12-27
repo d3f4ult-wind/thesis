@@ -1,46 +1,33 @@
-%% SEQUENCE – ĐỔI NGƯỜI NHANH BẰNG PIN TRÊN MÁY DÙNG CHUNG (D15; bản refactor: REFACTOR.md R11). Cập nhật 22/12/2026.
-%% Bộ đếm sai PIN gắn với refresh token của máy (= "phiên trình duyệt"), lưu trong CacheService.
+%%{init: {"theme":"neutral","themeVariables":{"noteBkgColor":"#f2f2f2","noteTextColor":"#000000","noteBorderColor":"#999999","actorLineColor":"#888888","signalColor":"#000000","signalTextColor":"#000000","actorTextColor":"#000000","labelTextColor":"#000000","loopTextColor":"#000000"},"sequence":{"mirrorActors":false,"actorMargin":14,"width":165,"height":68,"boxMargin":6,"noteMargin":8,"messageMargin":28,"wrap":true,"messageFontSize":18,"noteFontSize":17,"actorFontSize":18}}}%%
+%% SEQUENCE – ĐỔI NGƯỜI NHANH BẰNG PIN TRÊN MÁY DÙNG CHUNG (Chương 5.3 – Hình "seq_doi_nguoi_pin.png"). Cập nhật 25/12/2026.
+%% Đếm số lần sai theo NGƯỜI BỊ THỬ (không theo máy, không theo cookie) và đếm TRƯỚC khi so PIN.
 sequenceDiagram
-    autonumber
     actor U as Người dùng tại quầy
-    participant FE as Giao diện web<br/>(layout.js)
-    participant C as AuthController
+    participant FE as Giao diện web
     participant S as AuthService
-    participant CA as CacheService<br/>(Caffeine)
-    participant DB as CSDL MySQL
+    participant L as AttemptLimiter
+    participant DB as MySQL
 
-    U->>FE: Bấm dòng "Đang bán: tên" ở góc màn hình
-    FE->>C: GET /api/auth/switchable-users
-    C->>S: switchableUsers()
-    S->>DB: SELECT account (đang hoạt động,<br/>không phải ADMIN, đã có PIN)
-    S-->>FE: [{userId, displayName, role}]
-    FE-->>U: Hiện các nút tên người
-    U->>FE: Chọn tên mình, gõ PIN 4–6 số
-    FE->>C: POST /api/auth/switch {userId, pin}<br/>(kèm access token + cookie refresh_token)
-    activate C
-    C->>S: switchAccount(request, người đang đăng nhập)
-    activate S
-    S->>CA: Máy này có đang bị khoá đổi người không?
-    alt Đang bị khoá (đã sai PIN 5 lần)
-        S-->>C: 429 PIN_BLOCKED
-        C-->>FE: 429
-        FE-->>U: "Nhập sai PIN quá nhiều lần,<br/>vui lòng thử lại sau ít phút"
-    else Chưa bị khoá
-        S->>DB: SELECT account WHERE id = ?
-        S->>S: Kiểm tra đang hoạt động, không phải ADMIN,<br/>có PIN, PIN khớp bản băm BCrypt
-        alt Sai (mọi nguyên nhân)
-            S->>CA: Tăng bộ đếm sai, đủ 5 lần thì khoá đổi người 5 phút
-            S-->>C: 403 PIN_INVALID
-            C-->>FE: 403
-            FE-->>U: "PIN không đúng"
-        else Đúng
-            S->>CA: Xoá bộ đếm sai,<br/>gắn refresh token của máy sang người mới
-            S->>S: Ký access token của người mới (JWTService)
-            S-->>C: {access_token, me}
-            C-->>FE: 200
-            FE->>FE: Thay access token trong sessionStorage
-            FE-->>U: "Đã đổi sang tên mới",<br/>menu theo vai trò mới
+    U->>FE: Bấm "Đang bán: tên"
+    FE->>S: GET /api/auth/switchable-users
+    S->>DB: Đọc các tài khoản có PIN, đang hoạt động
+    S-->>FE: Danh sách tên
+    U->>FE: Chọn tên mình, gõ PIN
+    FE->>S: POST /api/auth/switch
+    S->>L: begin(người được chọn): cộng 1 lượt thử
+    alt Người này đang bị khóa vì sai nhiều lần
+        L-->>S: Từ chối
+        S-->>FE: 429 PIN_BLOCKED, còn phải chờ bao lâu
+    else Còn lượt thử
+        S->>DB: Đọc tài khoản được chọn
+        S->>S: So PIN với bản băm bcrypt
+        alt PIN sai
+            S->>L: failed(): đủ 5 lần thì khóa 5 phút, 15 phút, 1 giờ, 24 giờ
+            S-->>FE: 403 "PIN không đúng"
+        else PIN đúng
+            S->>L: Xóa bộ đếm của người này
+            S->>S: Chuyển phiên của máy sang người mới
+            S-->>FE: Access token của người mới
+            FE-->>U: "Đang bán: tên mới"
         end
     end
-    deactivate S
-    deactivate C

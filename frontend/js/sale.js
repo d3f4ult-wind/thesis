@@ -1,9 +1,9 @@
 /**
- * FILE: static/js/sale.js
+ * FILE: frontend/js/sale.js
  * THUỘC MODULE: Bán hàng POS (màn hình index.html).
- * AI GỌI NÓ: static/index.html.
+ * AI GỌI NÓ: frontend/index.html.
  *
- * CÔNG DỤNG (cập nhật D15 – mục 4.7, 5.1 & mục 7 #2):
+ * CÔNG DỤNG (cập nhật D15 – mục 4.7, 5.1 & mục 7):
  * - Tìm kiếm sản phẩm nhanh theo tên/mã & lọc theo dải nút nhóm hàng (GET /api/products).
  * - Quản lý giỏ hàng (đơn nháp trên máy, lưu tạm localStorage).
  * - KHÔNG gửi sellerId trong POST /api/orders vì backend tự lấy người đang đăng nhập.
@@ -16,6 +16,10 @@
  *   + Thẻ sản phẩm có ẢNH (nếu chủ đã thêm ảnh) – bấm vào ảnh để xem to cho khách, KHÔNG thêm vào giỏ (D24).
  *   + Ô tiền (đơn giá, giảm giá, khách trả) tự chấm hàng nghìn; dòng chữ nhỏ bên dưới đọc số tiền bằng chữ (D26).
  *   + Lưu đơn xong có nút "In hóa đơn" ngay trên dải báo thành công (D25, trang invoice.html).
+ * - (25/12/2026 – sửa sau rà soát, design/NHAT_KY_SUA_LOI.md):
+ *   + Mỗi giỏ hàng có một MÃ LẦN BẤM LƯU (cartRequestId). Mất mạng rồi bấm lưu lại thì gửi đúng mã cũ, máy chủ không tạo đơn trùng.
+ *   + Luôn gửi đơn giá ĐANG HIỆN trên màn hình, nên số tiền khách thấy = số tiền lưu, kể cả khi chủ vừa đổi giá niêm yết.
+ *   + Giá niêm yết đổi trong lúc giỏ đang mở -> báo cho người bán biết (syncCartPrices), không tự đổi giá trong giỏ.
  */
 (() => {
   const DRAFT_KEY = 'qlbh_sale_draft_v1';
@@ -24,6 +28,8 @@
   let selectedCatId = '';
   let searchResults = [];
   let cart = [];
+  // Mã lần bấm lưu của giỏ hiện tại. Giữ nguyên qua mọi lần bấm lưu lại và cả khi F5; chỉ đổi khi bắt đầu giỏ mới.
+  let cartRequestId = Ui.newRequestId();
   let pendingOrderPayload = null;
   let searchTimer = null;
 
@@ -79,6 +85,7 @@
     try {
       localStorage.setItem(DRAFT_KEY, JSON.stringify({
         cart,
+        cartRequestId,   // lưu kèm: F5 sau khi mất mạng rồi bấm lưu lại vẫn là mã cũ -> không trùng đơn
         discount: Ui.parseMoney(elDiscount.value, 0),
         customerName: elCustomerName.value,
         customerPhone: elCustomerPhone.value,
@@ -94,6 +101,8 @@
       if (!raw) return;
       const data = JSON.parse(raw);
       if (Array.isArray(data.cart)) cart = data.cart;
+      // Giỏ nháp lưu từ phiên bản cũ chưa có mã -> giữ mã vừa sinh lúc mở trang.
+      if (data.cartRequestId) cartRequestId = data.cartRequestId;
       elDiscount.value = data.discount ? Ui.formatMoneyInput(data.discount) : '0';
       elCustomerName.value = data.customerName || '';
       elCustomerPhone.value = data.customerPhone || '';
@@ -103,9 +112,10 @@
     }
   }
 
-  /** Xoá sạch giỏ hàng nháp. */
+  /** Xoá sạch giỏ hàng nháp và bắt đầu giỏ mới (mã lần bấm lưu mới). */
   function resetDraft() {
     cart = [];
+    cartRequestId = Ui.newRequestId();
     elDiscount.value = '0';
     elCustomerName.value = '';
     elCustomerPhone.value = '';
@@ -133,9 +143,43 @@
     try {
       searchResults = await Api.get('/api/products' + (params.toString() ? '?' + params : ''));
       renderSearchResults();
+      syncCartPrices();
     } catch (err) {
       elSearchStatus.textContent = 'Lỗi tải sản phẩm';
       Ui.toast(Ui.errorMessage(err), 'danger');
+    }
+  }
+
+  /**
+   * (25/12/2026) So giỏ hàng với danh sách sản phẩm vừa tải: cập nhật tồn, và BÁO nếu giá niêm yết vừa đổi.
+   *
+   * Ví dụ: ấm siêu tốc vào giỏ lúc giá 320.000 đ, sau đó chủ đổi giá thành 350.000 đ. Giỏ vẫn giữ 320.000 đ (giá đã báo khách),
+   *        cạnh ô đơn giá hiện 350.000 đ gạch ngang, và có thông báo để người bán tự quyết định có sửa hay không.
+   * Tại sao không tự đổi giá trong giỏ? Người bán có thể đã nói giá với khách rồi, tự đổi số tiền là nguy hiểm.
+   */
+  function syncCartPrices() {
+    const changed = [];     // tên các món có giá niêm yết vừa đổi
+    let needRender = false; // có gì khác trước thì mới vẽ lại giỏ
+    for (const item of cart) {
+      const p = searchResults.find((x) => x.id === item.productId);
+      if (!p) continue;   // món này không nằm trong kết quả tìm đang hiện -> bỏ qua
+      if (Number(p.stockQty) !== Number(item.stockQty)) {
+        item.stockQty = Number(p.stockQty);
+        item.stockStatus = p.stockStatus;
+        needRender = true;
+      }
+      if (Number(p.salePrice) !== Number(item.listPrice)) {
+        item.listPrice = Number(p.salePrice);
+        needRender = true;
+        // Đơn giá trong giỏ khác giá niêm yết mới thì mới cần báo.
+        if (Number(item.unitPrice) !== item.listPrice) changed.push(`"${item.name}" (giá mới ${Api.money(item.listPrice)})`);
+      }
+    }
+    // Đang gõ dở trong giỏ (con trỏ nằm ở một ô của giỏ) thì KHÔNG vẽ lại, vì vẽ lại sẽ mất chữ đang gõ.
+    if (needRender && !elCartItems.contains(document.activeElement)) renderCart();
+    if (needRender) saveDraft();
+    if (changed.length > 0) {
+      Ui.toast(`Giá niêm yết vừa đổi: ${changed.join(', ')}. Giỏ vẫn để giá cũ, sửa đơn giá nếu cần.`, 'warning', 9000);
     }
   }
 
@@ -297,12 +341,14 @@
       return;
     }
     for (const item of cart) {
+      // NaN = ô số lượng đang gõ sai (chữ, để trống, 3 chữ số lẻ như 0,125…). Lý do cụ thể đã có ở dòng đỏ dưới ô,
+      // nên câu báo ở góc chỉ ghi quy tắc chung (26/12/2026: trước đây gõ 0,125 mà lại báo "phải lớn hơn 0").
       if (!Number.isFinite(item.quantity) || item.quantity <= 0) {
-        Ui.toast(`Số lượng của "${item.name}" phải lớn hơn 0.`, 'warning');
+        Ui.toast(`Số lượng của "${item.name}" chưa đúng: phải lớn hơn 0, tối đa 2 chữ số sau dấu phẩy.`, 'warning');
         return;
       }
       if (!Number.isFinite(item.unitPrice) || item.unitPrice < 0) {
-        Ui.toast(`Đơn giá của "${item.name}" không hợp lệ.`, 'warning');
+        Ui.toast(`Đơn giá của "${item.name}" chưa đúng: chỉ nhập chữ số, không có số lẻ.`, 'warning');
         return;
       }
     }
@@ -342,11 +388,19 @@
   function updatePaymentStatusPreview() {
     const { total } = calcTotals();
     const raw = elPayPaid.value.trim();
-    const paid = raw === '' ? total : Ui.parseMoney(raw, 0);
-
-    elPayPaidPreview.textContent = raw === '' ? `Để trống = Trả đủ (${Api.money(total)})` : Ui.moneyToWords(paid);
     elPayPaid.classList.remove('is-invalid');
     elPayPaidError.textContent = '';
+
+    // (25/12/2026) Ô để trống: KHÔNG tự hiểu là "trả đủ" như trước. Người bán xoá số cũ để gõ số mới (hoặc vì khách chưa trả),
+    // rồi lỡ bấm Lưu thì đơn thành "đã trả đủ" và quán mất dấu khoản nợ. Bắt nhập rõ, hoặc bấm một trong hai nút cạnh ô.
+    if (raw === '') {
+      elPayPaidPreview.textContent = '';
+      elPayStatusBox.className = 'alert alert-secondary fw-bold mb-0';
+      elPayStatusBox.textContent = 'Chưa nhập số tiền khách trả.';
+      return;
+    }
+    const paid = Ui.parseMoney(raw, 0);
+    elPayPaidPreview.textContent = Ui.moneyToWords(paid);
 
     if (paid > total) {
       elPayPaid.classList.add('is-invalid');
@@ -369,6 +423,10 @@
 
   /**
    * Đóng gói body POST /api/orders (D15: KHÔNG gửi sellerId – backend tự lấy người đang đăng nhập).
+   *
+   * unitPrice: LUÔN gửi đơn giá đang hiện (25/12/2026). Trước đây chỉ gửi khi người bán tự sửa giá, còn lại máy chủ tự lấy
+   *   giá niêm yết. Nếu chủ đổi giá đúng lúc giỏ đang mở thì đơn lưu theo giá mới, khác số tiền khách vừa trả.
+   * clientRequestId: mã của giỏ này, bấm lưu lại bao nhiêu lần cũng chỉ thành một đơn.
    */
   function buildOrderPayload(allowNegativeStock = false) {
     const { total } = calcTotals();
@@ -384,24 +442,27 @@
       paidAmount,
       note: elNote.value.trim() || null,
       allowNegativeStock,
-      items: cart.map((item) => {
-        const obj = { productId: item.productId, quantity: Number(item.quantity) };
-        if (Number(item.unitPrice) !== Number(item.listPrice)) {
-          obj.unitPrice = Number(item.unitPrice);
-        }
-        return obj;
-      }),
+      items: cart.map((item) => ({
+        productId: item.productId,
+        quantity: Number(item.quantity),
+        unitPrice: Number(item.unitPrice),
+      })),
+      clientRequestId: cartRequestId,
     };
   }
 
   /** Gửi POST /api/orders để lưu đơn và trừ kho trong cùng 1 transaction. */
   async function submitOrder(payload) {
-    // Tiền khách trả: để trống = trả đủ; gõ sai (chữ, số lẻ…) -> báo lỗi ngay dưới ô, không gửi.
+    // Tiền khách trả: để trống hoặc gõ sai (chữ, số lẻ…) -> báo lỗi ngay dưới ô, không gửi.
     if (!payload.allowNegativeStock) {
-      const paidCheck = Ui.checkMoney(elPayPaid.value, 'Tiền khách trả', { required: false });
+      const isEmpty = elPayPaid.value.trim() === '';
+      const paidCheck = Ui.checkMoney(elPayPaid.value, 'Tiền khách trả');
       if (paidCheck.error) {
         elPayPaid.classList.add('is-invalid');
-        elPayPaidError.textContent = paidCheck.error;
+        elPayPaidError.textContent = isEmpty
+          ? 'Chưa nhập số tiền khách trả. Khách trả hết thì bấm "Trả đủ", chưa trả đồng nào thì bấm "Nợ hết (0 đ)".'
+          : paidCheck.error;
+        elPayPaid.focus();
         return;
       }
     }
@@ -427,15 +488,14 @@
         <div class="d-flex justify-content-between align-items-start gap-2">
           <div>
             <div class="fw-bold fs-5"><i class="bi bi-check-circle-fill me-2"></i>Đã lưu đơn ${Ui.esc(order.code)}</div>
-            <div>Người bán: <strong>${Ui.esc(order.sellerName)}</strong> · Tổng: <strong>${Api.money(order.totalAmount)}</strong>${debtText}</div>
+            <div>Lúc ${Ui.formatDateTime(order.orderDate)} · Người bán: <strong>${Ui.esc(order.sellerName)}</strong> · Tổng: <strong>${Api.money(order.totalAmount)}</strong>${debtText}</div>
             <!-- (21/12/2026 – D25) In hoá đơn ngay sau khi lưu: mở invoice.html trong thẻ mới -->
             <button type="button" class="btn btn-light border fw-bold mt-2" data-print-order="${order.id}">
               <i class="bi bi-printer-fill"></i>
               <span>In hóa đơn</span>
             </button>
           </div>
-          <button type="button" class="btn-close" aria-label="Đóng"
-                  onclick="document.getElementById('order-success-banner').classList.add('d-none')"></button>
+          <button type="button" class="btn-close" aria-label="Đóng" data-close-banner></button>
         </div>`;
       elSuccessBanner.classList.remove('d-none');
 
@@ -469,6 +529,11 @@
       } else if (err.code === 'VALIDATION_ERROR') {
         Ui.applyValidationErrors(document.getElementById('payment-form-body'), err.details);
         Ui.toast(Ui.errorMessage(err), 'danger');
+      } else if (err.code === 'NETWORK_ERROR') {
+        // Đứt mạng giữa chừng: KHÔNG biết máy chủ đã lưu hay chưa. Bấm lại an toàn vì vẫn gửi cùng một mã.
+        Ui.toast('Mất kết nối khi đang lưu đơn. Kiểm tra mạng rồi bấm xác nhận lại – bấm lại không tạo thêm đơn trùng.', 'danger', 9000);
+      } else if (err.code === 'ORDER_ALREADY_SAVED') {
+        await handleAlreadySaved(err, payload);
       } else {
         Ui.toast(Ui.errorMessage(err), 'danger');
       }
@@ -476,6 +541,29 @@
       elBtnSubmitOrder.disabled = false;
       elBtnForceSell.disabled = false;
     }
+  }
+
+  /**
+   * (25/12/2026) Lần bấm trước đơn ĐÃ lưu (chỉ là điện thoại không nhận được trả lời), nhưng sau đó giỏ lại bị sửa.
+   * Máy không tự đoán được nên hỏi người bán:
+   *   - "Đây là đơn khác" -> đổi mã, gửi lại giỏ hiện tại thành một đơn mới;
+   *   - "Để tôi xem lại"  -> giữ nguyên giỏ, người bán mở trang Đơn hàng để kiểm tra đơn đã lưu.
+   */
+  async function handleAlreadySaved(err, payload) {
+    paymentModal.hide();
+    shortageModal.hide();
+    const saveAsNew = await Ui.confirmModal({
+      title: 'Đơn trước đã được lưu',
+      message: `${Ui.errorMessage(err)}\n\nNếu chỉ sửa đơn cũ thì đừng lưu thêm, hãy mở trang Đơn hàng để xem lại đơn đó trước.`,
+      confirmText: 'Đây là đơn khác, lưu thêm',
+      cancelText: 'Để tôi xem lại',
+      confirmClass: 'btn-warning',
+    });
+    if (!saveAsNew) return;
+    cartRequestId = Ui.newRequestId();
+    saveDraft();
+    // "...payload": chép toàn bộ các trường của payload cũ, chỉ thay clientRequestId bằng mã mới.
+    await submitOrder({ ...payload, clientRequestId: cartRequestId });
   }
 
   /** Hỏi xác nhận rồi huỷ giỏ nháp (KHÔNG gọi API). */
@@ -601,10 +689,11 @@
     Ui.setMoneyValue(elPayPaid, calcTotals().total);
     updatePaymentStatusPreview();
   });
-  // (21/12/2026 – D25) Nút "In hóa đơn" trên dải báo lưu đơn thành công.
+  // (21/12/2026 – D25) Nút "In hóa đơn" và nút × trên dải báo lưu đơn thành công.
   elSuccessBanner.addEventListener('click', (e) => {
     const btn = e.target.closest('[data-print-order]');
     if (btn) Ui.openInvoice(Number(btn.dataset.printOrder));
+    if (e.target.closest('[data-close-banner]')) elSuccessBanner.classList.add('d-none');
   });
   document.getElementById('btn-pay-zero').addEventListener('click', () => {
     elPayPaid.value = '0';

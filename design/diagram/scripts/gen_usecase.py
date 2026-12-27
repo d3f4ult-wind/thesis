@@ -1,5 +1,5 @@
 """
-SINH BIỂU ĐỒ USE CASE CHO BÁO CÁO (bản refactor E:\\thesis, cập nhật 22/12/2026)
+SINH BIỂU ĐỒ USE CASE CHO BÁO CÁO (bản refactor E:\\thesis, cập nhật 25/12/2026)
 
 Từ MỘT mô hình duy nhất (phần "TRANG ..." bên dưới), script sinh ra 4 loại file để bạn tự chỉnh:
   1. usecase.drawio          – 6 trang, hình UML chuẩn (người que, elip, khung hệ thống, gói) -> mở bằng draw.io, sửa tay
@@ -18,6 +18,8 @@ Quy ước (giống bản gốc docs/diagram/usecase.drawio của E:\\DoAnTotNgh
   - p.inc(gốc, được_gọi)                   : <<include>>  (luôn thực hiện kèm)
   - p.ext(mở_rộng, gốc[, điều_kiện])       : <<extend>>   (chỉ xảy ra khi có điều kiện / người dùng chọn)
   - p.gen(con, cha[, điểm_gấp])            : tổng quát hoá (tam giác rỗng chỉ vào "cha")
+(25/12/2026) Chữ to hơn để in ra giấy A4 còn đọc được: kéo tác nhân lại gần khung, tăng cỡ chữ, giãn chiều dọc bằng hệ số VS.
+Toạ độ trong phần TRANG vẫn viết như cũ, class Page tự nhân hệ số.
 Nguồn sự thật về quyền: backend/src/main/java/com/thesis/backend/config/SecurityConfig.java + các trang frontend.
 """
 import html
@@ -27,25 +29,28 @@ import re
 import sys
 from xml.sax.saxutils import quoteattr
 
-W, H = 180, 56                  # kích thước elip use case mặc định
-L, M, R = 30, 310, 590          # x của 3 cột use case (tính trong khung hệ thống)
+W, H = 180, 60                  # kích thước elip use case mặc định
+L, M, R = 20, 310, 600          # x của 3 cột use case (tính trong khung hệ thống)
 BW = 800                        # chiều rộng khung hệ thống
 BX, BY = 480, 80                # góc trái trên khung hệ thống trên trang
-GAP = 210                       # khoảng cách tác nhân -> khung
+GAP = 108                       # khoảng cách tác nhân -> khung
 AW, AH = 34, 64                 # kích thước hình người que
+VS = 1.08                       # hệ số giãn chiều dọc (toạ độ y, chiều cao trong phần TRANG được nhân với số này)
+F_UC, F_PKG, F_DEP, F_ACT, F_BOUND = 16, 15, 12.5, 16, 19     # cỡ chữ: use case, gói, <<include>>/<<extend>>, tác nhân, tên khung
 
-ST_BOUND = "swimlane;whiteSpace=wrap;html=1;startSize=34;fontStyle=1;fontSize=17;"
-ST_PKG = "shape=mxgraph.sysml.package;html=1;overflow=fill;whiteSpace=wrap;labelX={lx};fontSize=13;"
-ST_UC = "ellipse;whiteSpace=wrap;html=1;fontSize=14;fillColor=#ffffff;"
-ST_ACT = "shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fontStyle=1;fontSize=14;"
+ST_BOUND = "swimlane;whiteSpace=wrap;html=1;startSize=34;fontStyle=1;fontSize=19;"
+ST_PKG = "shape=mxgraph.sysml.package;html=1;overflow=fill;whiteSpace=wrap;labelX={lx};fontSize=15;"
+ST_UC = "ellipse;whiteSpace=wrap;html=1;fontSize=16;fillColor=#ffffff;"
+ST_ACT = "shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fontStyle=1;fontSize=16;labelBackgroundColor=#ffffff;"
 ST_ASSOC = "endArrow=none;html=1;rounded=0;"
 ST_DEP = ("html=1;verticalAlign=bottom;labelBackgroundColor=#ffffff;endArrow=open;endFill=0;endSize=10;dashed=1;"
-          "rounded=0;fontSize=11;")
+          "rounded=0;fontSize=12;")
 ST_GEN = "endArrow=block;endFill=0;endSize=16;html=1;rounded=0;"
 
 
 class Page:
     def __init__(self, slug, name, bh):
+        bh = round(bh * VS)
         self.slug, self.name, self.bw, self.bh = slug, name, BW, bh
         self.cells, self.ids, self.n = [], {}, 0
         self.pkgs, self.ucs, self.actors, self.edges = [], {}, {}, []
@@ -62,12 +67,16 @@ class Page:
                           f'<mxGeometry x="{x}" y="{y}" width="{w}" height="{h}" as="geometry"/></mxCell>')
 
     def pkg(self, title, x, y, w, h):
+        y, h = round(y * VS), round(h * VS)
         v = f'<p style="margin:0px;margin-top:4px;margin-left:10px;text-align:left;"><b>{html.escape(title)}</b></p>'
-        lx = min(w - 20, int(len(title) * 7.6) + 40)
+        lx = min(w - 20, int(len(title) * 8.8) + 40)
         self._v(self._id(), v, ST_PKG.format(lx=lx), self.bound, x, y, w, h)
         self.pkgs.append((title, BX + x, BY + y, w, h, lx))
 
     def uc(self, key, label, x, y, w=W, h=H):
+        if x in (L, M, R):
+            x = x + (W - w) // 2          # ô rộng hơn mặc định thì vẫn nằm giữa cột
+        y, h = round(y * VS), round(h * VS)
         i = self._id()
         self.ids[key] = i
         self._v(i, label, ST_UC, self.bound, x, y, w, h)
@@ -75,6 +84,7 @@ class Page:
 
     def actor(self, key, label, x, y):
         """x, y: toạ độ trên trang (tuyệt đối)."""
+        y = round(BY + (y - BY) * VS)
         i = self._id()
         self.ids[key] = i
         self._v(i, label, ST_ACT, "1", x, y, AW, AH)
@@ -146,106 +156,109 @@ def below(p):
 pages = []
 
 # ============================================================ 0. TỔNG QUÁT
-p = Page("tong_quat", "Hệ thống quản lý bán hàng và tồn kho", 1150)
-p.pkg("Tài khoản và đăng nhập", 15, 50, 770, 345)
-p.uc("TK1", "Đăng nhập / Đăng xuất", L, 90)
-p.uc("TK2", "Đổi mật khẩu của mình", L, 160)
-p.uc("TK3", "Đổi PIN của mình", L, 240)
-p.uc("TK4", "Đổi người nhanh bằng PIN", L, 315)
-p.uc("TK5", "Quản lý tài khoản", R, 90)
-p.uc("TK6", "Xem nhật ký lỗi hệ thống", R, 165)
-p.pkg("Sản phẩm và danh mục", 15, 410, 770, 160)
-p.uc("SP1", "Xem, tìm kiếm sản phẩm (kèm ảnh)", L, 455, 190, 60)
-p.uc("SP2", "Quản lý sản phẩm, nhóm hàng, nhà phân phối", R - 10, 445, 200, 62)
-p.uc("SP3", "Quản lý ảnh sản phẩm", R, 510)
-p.pkg("Kho hàng", 15, 585, 770, 175)
-p.uc("K1", "Tạo phiếu nhập", L, 625)
-p.uc("K2", "Xem tồn kho, sổ kho, cảnh báo sắp hết", L, 690, 190, 60)
-p.uc("K4", "Kiểm kê, điều chỉnh tồn", R, 655)
-p.pkg("Bán hàng", 15, 775, 770, 175)
-p.uc("B1", "Lập và xác nhận đơn (kèm thanh toán)", L, 810, 190, 60)
-p.uc("B2", "Tra cứu đơn, thu nợ", L, 880)
-p.uc("B3", "In hoá đơn", M, 845)
-p.uc("B4", "Huỷ đơn đã hoàn thành", R, 845)
-p.pkg("Báo cáo", 15, 965, 770, 170)
-p.uc("R1", "Xem doanh thu, lợi nhuận gộp", R, 1000)
-p.uc("R2", "Xem hàng bán chạy / bán chậm", R, 1070)
-p.uc("R3", "Xuất sổ doanh thu Excel (mẫu S1a-HKD)", M - 40, 997, 200, 60)
-p.actor("ND", "Người dùng", p.left(), BY + 115)
-p.actor("NV", "Nhân viên", p.left(), BY + 600)
-p.actor("AD", "Quản trị viên", p.right(), BY + 115)
-p.actor("CHU", "Chủ cửa hàng", p.right(), BY + 700)
+p = Page("tong_quat", "Hệ thống quản lý bán hàng và tồn kho", 1072)
+p.pkg("Tài khoản và đăng nhập", 12, 46, 776, 308)
+p.uc("TK1", "Đăng nhập / Đăng xuất", L, 78)
+p.uc("TK2", "Đổi mật khẩu của mình", L, 146)
+p.uc("TK3", "Đổi PIN của mình", L, 214)
+p.uc("TK4", "Đổi người nhanh bằng PIN", L, 282)
+p.uc("TK5", "Quản lý tài khoản", R, 78)
+p.uc("TK6", "Xem nhật ký lỗi, nhật ký tài khoản", R, 146)
+p.pkg("Sản phẩm và danh mục", 12, 366, 776, 170)
+p.uc("SP1", "Xem, tìm kiếm sản phẩm (kèm ảnh)", L, 412)
+p.uc("SP2", "Quản lý sản phẩm, nhóm hàng, NPP", R, 396)
+p.uc("SP3", "Quản lý ảnh sản phẩm", R, 464)
+p.pkg("Kho hàng", 12, 548, 776, 168)
+p.uc("K1", "Tạo phiếu nhập", L, 578)
+p.uc("K2", "Xem tồn, sổ kho, hàng sắp hết", L, 646)
+p.uc("K4", "Kiểm kê, điều chỉnh tồn", R, 612)
+p.pkg("Bán hàng", 12, 728, 776, 166)
+p.uc("B1", "Lập và xác nhận đơn", L, 756)
+p.uc("B2", "Tra cứu đơn, thu nợ", L, 824)
+p.uc("B3", "In hóa đơn", M, 790)
+p.uc("B4", "Hủy đơn đã hoàn thành", R, 790)
+p.pkg("Báo cáo", 12, 906, 776, 154)
+p.uc("R3", "Xuất sổ doanh thu Excel (S1a-HKD)", M, 924)
+p.uc("R1", "Xem các báo cáo kinh doanh", R, 924)
+p.uc("R4", "Xem nhật ký thao tác", R, 992)
+p.actor("ND", "Người dùng", p.left(), BY + 90)
+p.actor("NV", "Nhân viên", p.left(), BY + 520)
+p.actor("AD", "Quản trị viên", p.right(), BY + 90)
+p.actor("CHU", "Chủ cửa hàng", p.right(), BY + 650)
 p.assoc("ND", "TK1", "TK2")
 p.assoc("NV", "TK3", "TK4", "SP1", "K1", "K2", "B1", "B2")
 p.assoc("AD", "TK5", "TK6")
-p.assoc("CHU", "SP2", "SP3", "K4", "B4", "R1", "R2")
+p.assoc("CHU", "SP2", "SP3", "K4", "B4", "R1", "R4")
 p.ext("B3", "B1")
 p.ext("B3", "B2")
 p.ext("R3", "R1")
 _nd, _nv, _ad = p.actors["ND"], p.actors["NV"], p.actors["AD"]
 p.gen("NV", "ND", [(_nv[1] - 30, _nv[2] + AH / 2), (_nd[1] - 30, _nd[2] + AH / 2)], (0, 0.5), (0, 0.5))
-p.gen("AD", "ND", [(_ad[1] + AW / 2, BY - 40), (_nd[1] + AW / 2, BY - 40)], (0.5, 0), (0.5, 0))
+p.gen("AD", "ND", [(_ad[1] + AW / 2, BY - 30), (_nd[1] + AW / 2, BY - 30)], (0.5, 0), (0.5, 0))
 p.gen_from_right_below("CHU", "NV")
 pages.append(p)
 
 # ============================================================ 1. TÀI KHOẢN
-p = Page("tai_khoan", "Phân hệ Tài khoản và đăng nhập", 840)
-p.pkg("Đăng nhập và đổi người", 15, 50, 770, 365)
-p.uc("DN", "Đăng nhập bằng số điện thoại", L, 85)
-p.uc("DX", "Đăng xuất", L, 150)
-p.uc("DMK", "Đổi mật khẩu của mình", L, 215)
-p.uc("DPIN", "Đổi PIN của mình", L, 280)
-p.uc("DOI", "Đổi người nhanh bằng PIN", L, 345)
-p.uc("XT", "Xác thực số điện thoại và mật khẩu", R, 75)
-p.uc("GN", "Ghi nhớ đăng nhập trên máy (7 ngày, tự gia hạn)", M, 150, 200, 62)
-p.uc("KTPIN", "Kiểm tra PIN", R, 345)
-p.uc("KHOAPIN", "Khoá đổi người 5 phút khi sai PIN 5 lần", R, 245, 190, 62)
-p.pkg("Quản trị hệ thống", 15, 430, 770, 395)
-p.uc("QL", "Quản lý tài khoản (xem danh sách)", R, 560)
-p.uc("TAO", "Tạo tài khoản, chọn vai trò", M, 465)
+p = Page("tai_khoan", "Phân hệ Tài khoản và đăng nhập", 850)
+p.pkg("Đăng nhập và đổi người", 12, 46, 776, 372)
+p.uc("DN", "Đăng nhập bằng số điện thoại", L, 78)
+p.uc("DX", "Đăng xuất", L, 146)
+p.uc("DMK", "Đổi mật khẩu của mình", L, 214)
+p.uc("DPIN", "Đổi PIN của mình", L, 282)
+p.uc("DOI", "Đổi người nhanh bằng PIN", L, 350)
+p.uc("XT", "Xác thực số điện thoại và mật khẩu", R, 78)
+p.uc("GN", "Ghi nhớ đăng nhập trên máy", M, 146)
+p.uc("KHOADN", "Khóa tạm khi sai 5 lần", R, 170)
+p.uc("KTPIN", "Kiểm tra PIN", R, 350)
+p.uc("KHOAPIN", "Khóa đổi người khi sai PIN 5 lần", R, 260)
+p.pkg("Quản trị hệ thống", 12, 430, 776, 408)
+p.uc("TNB", "Tạo người bán cùng tên", L, 462)
+p.uc("TAO", "Tạo tài khoản, chọn vai trò", M, 462)
 p.uc("SUA", "Sửa tên hiển thị / vai trò", M, 530)
-p.uc("KHOA", "Khoá / mở khoá tài khoản", M, 595)
-p.uc("RS", "Đặt lại mật khẩu / PIN", M, 660)
-p.uc("TNB", "Tạo người bán cùng tên", L, 465)
-p.uc("NKL", "Xem nhật ký lỗi hệ thống", R, 750)
-p.uc("DXL", "Đánh dấu lỗi đã xử lý / mở lại", M, 750)
-p.actor("ND", "Người dùng", p.left(), BY + 130)
-p.actor("NV", "Nhân viên", p.left(-110), BY + 300)
-p.actor("AD", "Quản trị viên", p.right(), BY + 600)
+p.uc("KHOA", "Khóa / mở khóa tài khoản", M, 598)
+p.uc("RS", "Đặt lại mật khẩu / PIN", M, 666)
+p.uc("QL", "Quản lý tài khoản (xem danh sách)", R, 560)
+p.uc("DXL", "Đánh dấu lỗi đã xử lý / mở lại", M, 768)
+p.uc("NKL", "Xem nhật ký lỗi hệ thống", R, 768)
+p.uc("NKT", "Xem nhật ký tài khoản", R, 690)
+p.actor("ND", "Người dùng", p.left(), BY + 100)
+p.actor("NV", "Nhân viên", p.left(), BY + 330)
+p.actor("AD", "Quản trị viên", p.right(), BY + 640)
 p.assoc("ND", "DN", "DX", "DMK")
 p.assoc("NV", "DPIN", "DOI")
-p.assoc("AD", "QL", "NKL")
+p.assoc("AD", "QL", "NKL", "NKT")
 _nd, _nv, _ad = p.actors["ND"], p.actors["NV"], p.actors["AD"]
-p.gen("NV", "ND", [(_nv[1] + AW / 2, _nd[2] + AH / 2)], (0.5, 0), (0, 0.5))
-p.gen("AD", "ND", [(_ad[1] + AW / 2, BY - 40), (_nd[1] + AW / 2, BY - 40)], (0.5, 0), (0.5, 0))
+p.gen("NV", "ND", [(_nv[1] - 30, _nv[2] + AH / 2), (_nd[1] - 30, _nd[2] + AH / 2)], (0, 0.5), (0, 0.5))
+p.gen("AD", "ND", [(_ad[1] + AW / 2, BY - 30), (_nd[1] + AW / 2, BY - 30)], (0.5, 0), (0.5, 0))
 p.inc("DN", "XT")
+p.ext("KHOADN", "XT")
 p.ext("GN", "DN")
 p.inc("DOI", "KTPIN")
 p.ext("KHOAPIN", "KTPIN")
 for k in ("TAO", "SUA", "KHOA", "RS"):
     p.ext(k, "QL")
-p.ext("TNB", "TAO", "vai trò Chủ / NV")
+p.ext("TNB", "TAO", "Chủ / NV")
 p.ext("DXL", "NKL")
 pages.append(p)
 
 # ============================================================ 2. SẢN PHẨM
-p = Page("san_pham", "Phân hệ Sản phẩm và danh mục", 845)
+p = Page("san_pham", "Phân hệ Sản phẩm và danh mục", 802)
 p.pkg("Tra cứu sản phẩm", 15, 50, 770, 210)
-p.uc("XDS", "Xem danh sách sản phẩm (kèm tồn kho, còn / sắp hết / hết)", L, 100, 200, 66)
+p.uc("XDS", "Xem danh sách sản phẩm và tồn kho", L, 125)
 p.uc("TK", "Tìm kiếm theo tên, mã", M, 60)
 p.uc("LOC", "Lọc theo nhóm hàng", M, 125)
 p.uc("ANH", "Xem ảnh sản phẩm (phóng to)", M, 190)
-p.uc("GIANHAP", "Xem giá nhập (che sẵn, bấm Hiện để xem)", R, 110, 190, 62)
-p.pkg("Quản lý danh mục (chỉ Chủ cửa hàng)", 15, 275, 770, 555)
-p.uc("EXCEL", "Nhập sản phẩm từ Excel (giai đoạn 2 – tạm hoãn)", L, 315, 200, 66)
-p.uc("THEM", "Thêm sản phẩm", R, 320)
-p.uc("KTTT", "Kiểm tra thông tin sản phẩm", M, 395)
-p.uc("CN", "Cập nhật sản phẩm", R, 400)
-p.uc("NGUNG", "Ngừng kinh doanh sản phẩm", R, 475)
-p.uc("NH", "Quản lý nhóm hàng (thêm, sửa, ngừng dùng)", R - 10, 543, 190, 64)
-p.uc("NPP", "Quản lý nhà phân phối (thêm, sửa, ngừng hợp tác)", R - 10, 612, 190, 66)
-p.uc("KP", "Khôi phục mục đã ẩn (sản phẩm, nhóm hàng, NPP)", R - 10, 685, 190, 64)
-p.uc("ANHSP", "Gắn ảnh sản phẩm (thêm / đổi / xoá)", R, 760)
+p.uc("GIANHAP", "Xem giá nhập (che sẵn)", R, 125)
+p.pkg("Quản lý danh mục (chỉ Chủ cửa hàng)", 15, 275, 770, 513)
+p.uc("EXCEL", "Nhập sản phẩm từ Excel (chưa làm)", L, 318)
+p.uc("THEM", "Thêm sản phẩm", R, 304)
+p.uc("KTTT", "Kiểm tra thông tin sản phẩm", M, 390)
+p.uc("CN", "Cập nhật sản phẩm", R, 372)
+p.uc("NGUNG", "Ngừng kinh doanh sản phẩm", R, 440)
+p.uc("NH", "Quản lý nhóm hàng", R, 508)
+p.uc("NPP", "Quản lý nhà phân phối", R, 576)
+p.uc("KP", "Khôi phục mục đã ẩn", R, 644)
+p.uc("ANHSP", "Gắn ảnh sản phẩm (thêm, đổi, xóa)", R, 712)
 p.actor("NV", "Nhân viên", p.left(), BY + 105)
 p.actor("CHU", "Chủ cửa hàng", p.right(), BY + 450)
 p.assoc("NV", "XDS")
@@ -267,11 +280,11 @@ p.uc("LSPN", "Xem lịch sử nhập hàng", L, 165)
 p.uc("GIA", "Cập nhật giá nhập", M, 90)
 p.pkg("Theo dõi tồn kho", 15, 255, 535, 190)
 p.uc("XTON", "Xem tồn kho", L, 295)
-p.uc("SK", "Xem lịch sử biến động kho (sổ kho)", L, 370)
+p.uc("SK", "Xem sổ kho", L, 370)
 p.uc("CB", "Cảnh báo sắp hết / hết hàng", M, 295)
-p.uc("TON", "Cập nhật tồn kho và ghi sổ kho", R, 380, 190, 60)
+p.uc("TON", "Cập nhật tồn kho và ghi sổ kho", R, 380)
 p.pkg("Kiểm kê (chỉ Chủ cửa hàng)", 250, 460, 535, 185)
-p.uc("DC", "Điều chỉnh tồn theo số đếm thực tế", M, 495, 190, 60)
+p.uc("DC", "Điều chỉnh tồn theo số đếm", M, 495)
 p.uc("KK", "Kiểm kê", R, 495)
 p.uc("NGUONG", "Đặt ngưỡng sắp hết", R, 570)
 p.actor("NV", "Nhân viên", p.left(), BY + 200)
@@ -292,29 +305,29 @@ p.pkg("Lập đơn (đơn nháp – chỉ nằm trên màn hình)", 15, 50, 770,
 p.uc("ANH", "Xem ảnh sản phẩm (phóng to)", L, 80)
 p.uc("LAP", "Lập đơn nháp", L, 195)
 p.uc("THEM", "Thêm sản phẩm vào đơn", M, 85)
-p.uc("SUA", "Sửa số lượng / xoá sản phẩm", M, 160)
+p.uc("SUA", "Sửa số lượng / xóa sản phẩm", M, 160)
 p.uc("TTK", "Nhập thông tin khách, ghi chú", M, 235)
-p.uc("HUYNHAP", "Huỷ đơn nháp", M, 305)
+p.uc("HUYNHAP", "Hủy đơn nháp", M, 305)
 p.uc("XTON", "Xem tồn kho khi thêm", R, 85)
 p.uc("TINH", "Tính tổng tiền", R, 160)
 p.uc("GIAM", "Giảm giá / sửa giá bán", R, 235)
 p.pkg("Xác nhận đơn (một giao dịch CSDL)", 15, 395, 770, 290)
-p.uc("XN", "Xác nhận đơn (người bán = người đang dùng)", L, 470, 200, 66)
-p.uc("THIEU", "Cảnh báo không đủ hàng: sửa đơn hoặc vẫn bán", L, 590, 200, 66)
+p.uc("XN", "Xác nhận đơn", L, 480)
+p.uc("THIEU", "Thiếu hàng: sửa đơn hoặc vẫn bán", L, 605)
 p.uc("KT", "Kiểm tra tồn kho", R, 430)
-p.uc("TT", "Thanh toán: tiền mặt / chuyển khoản, trả đủ / đặt cọc / nợ", R - 20, 510, 210, 70)
+p.uc("TT", "Thanh toán (trả đủ, đặt cọc, nợ)", R, 516)
 p.uc("TRU", "Trừ tồn kho", R, 605)
-p.pkg("In hoá đơn (trên trình duyệt)", 15, 700, 770, 165)
-p.uc("IN", "In hoá đơn (A4, A5 hoặc giấy cuộn 80 / 58 mm)", M - 10, 745, 200, 66)
-p.uc("KHO", "Chọn khổ giấy, cỡ chữ (nhớ cho lần sau)", R, 720, 190, 60)
-p.uc("TAM", "Điền tạm tên, SĐT, địa chỉ khách (không lưu)", R, 792, 190, 62)
+p.pkg("In hóa đơn (trên trình duyệt)", 15, 700, 770, 165)
+p.uc("IN", "In hóa đơn (A4, A5 hoặc giấy cuộn)", M, 748)
+p.uc("KHO", "Chọn khổ giấy, cỡ chữ", R, 716)
+p.uc("TAM", "Điền tạm tên, địa chỉ khách", R, 790)
 p.pkg("Tra cứu đơn và thu nợ", 15, 880, 770, 270)
 p.uc("CT", "Xem chi tiết đơn", L, 915)
 p.uc("DS", "Xem lịch sử đơn", L, 1000)
 p.uc("THUNO", "Thu nợ / thu tiền còn lại", M, 915)
-p.uc("LOC", "Lọc theo ngày, người bán, đơn còn nợ, sản phẩm", M, 990, 200, 66)
-p.uc("GIAMTRA", "Sửa giảm số tiền khách đã trả (khi ghi nhầm)", R, 910, 190, 66)
-p.uc("HUY", "Huỷ đơn đã hoàn thành", R, 1000)
+p.uc("LOC", "Lọc theo ngày, người bán, còn nợ…", M, 1000)
+p.uc("GIAMTRA", "Sửa giảm số đã trả (ghi lý do)", R, 915)
+p.uc("HUY", "Hủy đơn đã hoàn thành", R, 1006)
 p.uc("HOAN", "Hoàn tồn kho", M, 1082)
 p.actor("NV", "Nhân viên", p.left(), BY + 520)
 p.actor("CHU", "Chủ cửa hàng", p.right(), BY + 960)
@@ -344,16 +357,17 @@ p.gen_from_right_below("CHU", "NV")
 pages.append(p)
 
 # ============================================================ 5. BÁO CÁO
-p = Page("bao_cao", "Phân hệ Báo cáo", 440)
-p.pkg("Báo cáo kinh doanh (chỉ Chủ cửa hàng)", 15, 50, 770, 375)
-p.uc("DT", "Xem doanh thu theo ngày / tuần / tháng", L, 90, 200, 60)
-p.uc("BCH", "Xem hàng bán chạy (theo số lượng / doanh thu)", L, 170, 200, 66)
-p.uc("BCM", "Xem hàng bán chậm (mặc định 30 ngày)", L, 255, 200, 60)
-p.uc("LN", "Xem lợi nhuận gộp (mở rộng – SV đề xuất)", L, 340, 200, 60)
+p = Page("bao_cao", "Phân hệ Báo cáo", 500)
+p.pkg("Báo cáo kinh doanh (chỉ Chủ cửa hàng)", 15, 50, 770, 435)
+p.uc("DT", "Xem doanh thu theo ngày, tuần, tháng", L, 90)
+p.uc("BCH", "Xem hàng bán chạy", L, 170)
+p.uc("BCM", "Xem hàng bán chậm (30 ngày)", L, 250)
+p.uc("LN", "Xem lợi nhuận gộp", L, 330)
+p.uc("NK", "Xem nhật ký thao tác", L, 410)
 p.uc("KY", "Chọn kỳ báo cáo", M + 20, 215)
-p.uc("XL", "Xuất sổ doanh thu Excel (mẫu S1a-HKD)", R - 10, 90, 200, 60)
+p.uc("XL", "Xuất sổ doanh thu Excel (S1a-HKD)", R, 90)
 p.actor("CHU", "Chủ cửa hàng", p.left(), BY + 210)
-p.assoc("CHU", "DT", "BCH", "BCM", "LN")
+p.assoc("CHU", "DT", "BCH", "BCM", "LN", "NK")
 p.inc("DT", "KY")
 p.inc("BCH", "KY")
 p.inc("LN", "KY")
@@ -405,7 +419,7 @@ def to_puml(pg):
 
 
 def to_mmd(pg):
-    out = [f"%% USE CASE – {pg.name}. Sinh từ gen_usecase.py (22/12/2026) – bản phụ: Mermaid không có kiểu use case,",
+    out = [f"%% USE CASE – {pg.name}. Sinh từ gen_usecase.py (25/12/2026) – bản phụ: Mermaid không có kiểu use case,",
            "%% nên tác nhân vẽ bằng hình chữ nhật, use case bằng hình viên thuốc. Bản chính: usecase.drawio.",
            "%% Nét liền không mũi tên = tác nhân thực hiện use case; «include»: gốc -> phần luôn làm kèm;",
            "%% «extend»: phần mở rộng -> use case gốc (chỉ xảy ra khi có điều kiện); «tổng quát hoá»: con -> cha.",
@@ -476,6 +490,18 @@ def render_png(pg, path, scale=2.5):
             lines.append(cur)
         return lines
 
+    def wrap_even(s, size, maxw, bold=False):
+        """Ngắt dòng cho các dòng dài gần bằng nhau: thu hẹp dần bề rộng chừng nào số dòng chưa tăng."""
+        best = wrap(s, size, maxw, bold)
+        w = maxw
+        while w > 40:
+            w -= 4
+            t = wrap(s, size, w, bold)
+            if len(t) > len(best) or max(text_w(ln, size, bold) for ln in t) > w:
+                break
+            best = t
+        return best
+
     def draw_text_center(lines, cx, cy, size, bold=False, lh=1.22):
         c.select_font_face(font, cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_BOLD if bold else cairo.FONT_WEIGHT_NORMAL)
         c.set_font_size(size)
@@ -497,7 +523,7 @@ def render_png(pg, path, scale=2.5):
     c.move_to(BX, BY + 34)
     c.line_to(BX + BW, BY + 34)
     c.stroke()
-    draw_text_center([pg.name], BX + BW / 2, BY + 17, 17, bold=True)
+    draw_text_center([pg.name], BX + BW / 2, BY + 17, F_BOUND, bold=True)
 
     # --- gói (dạng SysML package: nhãn trong ô có góc vát)
     for title, px, py, pw, ph, lx in pg.pkgs:
@@ -506,15 +532,15 @@ def render_png(pg, path, scale=2.5):
         c.new_path()
         c.rectangle(px, py, pw, ph)
         c.stroke()
-        tw = text_w(title, 13, True) + 24
-        c.move_to(px, py + 22)
-        c.line_to(px + tw, py + 22)
+        tw = text_w(title, F_PKG, True) + 24
+        c.move_to(px, py + 24)
+        c.line_to(px + tw, py + 24)
         c.line_to(px + tw + 10, py + 12)
         c.line_to(px + tw + 10, py)
         c.stroke()
         c.select_font_face(font, cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_BOLD)
-        c.set_font_size(13)
-        c.move_to(px + 10, py + 16)
+        c.set_font_size(F_PKG)
+        c.move_to(px + 10, py + 17)
         c.show_text(title)
         c.new_path()
 
@@ -582,6 +608,8 @@ def render_png(pg, path, scale=2.5):
             route[0] = fixed(s, exitp)
         else:
             route[0] = clip(s, *route[1])
+            if kind == "assoc" and route[1][1] - sy > 1.6 * abs(route[1][0] - sx):
+                route[0] = (sx + (6 if route[1][0] > sx else -6), sy + AH / 2 + F_ACT * 1.25 + 5)
         if not entryp:
             route[-1] = clip(t, *route[-2])
         c.set_source_rgb(0, 0, 0)
@@ -597,7 +625,8 @@ def render_png(pg, path, scale=2.5):
             arrow_open(*route[-2], *route[-1])
             # nhãn ở giữa đoạn
             mx, my = (route[0][0] + route[-1][0]) / 2, (route[0][1] + route[-1][1]) / 2
-            labels.append((plain(value), mx, my))
+            flat = abs(route[-1][1] - route[0][1]) < 14        # gần nằm ngang -> chữ nằm trên đường, còn thấy mũi tên
+            labels.append((plain(value), mx, my, flat))
         elif kind == "gen":
             arrow_triangle(*route[-2], *route[-1])
 
@@ -614,22 +643,24 @@ def render_png(pg, path, scale=2.5):
         c.set_source_rgb(0, 0, 0)
         c.set_line_width(1.2)
         c.stroke()
-        size = 14
-        lines = wrap(lab, size, w * 0.80)
-        while len(lines) * size * 1.22 > h * 0.86 and size > 9.5:
+        size = F_UC
+        lines = wrap_even(lab, size, w * 0.84)
+        while len(lines) * size * 1.22 > h * 0.90 and size > 9.5:
             size -= 0.5
-            lines = wrap(lab, size, w * 0.84)
-        if size < 14:
+            lines = wrap_even(lab, size, w * 0.86)
+        if size < F_UC:
             print(f"  [{pg.slug}] chữ thu nhỏ còn {size}: {lab!r} ({w}x{h}, {len(lines)} dòng)")
         draw_text_center(lines, x + w / 2, y + h / 2, size)
 
     # --- nhãn quan hệ (nền trắng)
-    for text, mx, my in labels:
+    for text, mx, my, flat in labels:
         parts = text.replace("] ", "]").split(" [")
         lines = [parts[0]] + (["[" + parts[1]] if len(parts) > 1 else [])
-        size = 11
+        size = F_DEP
         wmax = max(text_w(ln, size) for ln in lines)
         hh = len(lines) * size * 1.2
+        if flat:
+            my -= hh / 2 + 3
         c.new_path()
         c.set_source_rgb(1, 1, 1)
         c.rectangle(mx - wmax / 2 - 2, my - hh / 2 - 1, wmax + 4, hh + 2)
@@ -652,7 +683,12 @@ def render_png(pg, path, scale=2.5):
         c.move_to(x + AW / 2, y + AH * 2 / 3)
         c.line_to(x + AW, y + AH)
         c.stroke()
-        draw_text_center([lab], x + AW / 2, y + AH + 12, 14, bold=True)
+        # nền trắng sau tên tác nhân để đường nối đi ngang không cắt qua chữ
+        tw = text_w(lab, F_ACT, True)
+        c.set_source_rgb(1, 1, 1)
+        c.rectangle(x + AW / 2 - tw / 2 - 2, y + AH + 3, tw + 4, F_ACT * 1.25)
+        c.fill()
+        draw_text_center([lab], x + AW / 2, y + AH + 13, F_ACT, bold=True)
 
     surf.write_to_png(path)
 

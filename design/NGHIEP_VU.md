@@ -1,5 +1,8 @@
-> **Bản sao** từ `E:\DoAnTotNghiepWeb\docs\` (commit 88eeccc) – Đặc tả nghiệp vụ của dự án gốc, dùng làm chuẩn khi refactor.
-> Tên lớp / đường dẫn nhắc trong file là của **code cũ**; tra tên mới ở `REFACTOR.md` mục 4. Thay đổi do nền tảng mới (PostgreSQL, JWT…) ghi ở `REFACTOR.md` mục 5.
+> **Mới làm quen dự án?** Đọc `design/GIAI_THICH_NGHIEP_VU.md` trước: file đó kể lại nghiệp vụ bằng lời thường, có ví dụ số thật.
+> File này là bản luật đầy đủ để tra khi sửa code.
+>
+> Bản đầu chép từ dự án gốc `E:\DoAnTotNghiepWeb\docs\` (commit 88eeccc). **26/12/2026: đã sửa lại cho khớp code đang có trong `E:\thesis`**
+> (Spring Boot 4, MySQL 8, đăng nhập bằng JWT) và thêm các luật mới của đợt rà soát 25–26/12.
 
 # ĐẶC TẢ NGHIỆP VỤ CHO NGƯỜI VIẾT LẠI CODE (REFACTOR)
 
@@ -7,7 +10,7 @@
 > Mục tiêu: viết lại code (đổi cấu trúc, đổi tên, tách lớp, đổi framework frontend…) mà **hành vi nghiệp vụ giữ nguyên 100%**.
 > File viết cho cả **người** và **AI (Claude, Codex…)**: mỗi quy tắc có mã số, có nguồn, có ví dụ số, có cách kiểm chứng.
 >
-> Cập nhật: 05/12/2026 – khớp code sau đợt rà soát kịch bản xấu (D22, D23). Code là nguồn sự thật cuối cùng;
+> Cập nhật: 26/12/2026 – khớp code sau đợt rà soát `design/NHAT_KY_SUA_LOI.md`. Code là nguồn sự thật cuối cùng;
 > nếu thấy code và file này lệch nhau → **dừng lại, hỏi người phụ trách**, đừng tự chọn một bên.
 
 ---
@@ -36,10 +39,13 @@
 |---|---|---|
 | **PV-n** | Câu hỏi số *n* trong `docs/survey/tong_hop_phong_van_khach_hang.txt` – khách hàng đã trả lời | Không đổi nếu khách chưa đồng ý |
 | **PGNV** | Phiếu giao nhiệm vụ đồ án (`docs/survey/phieu_giao_nhiem_vu.xlsx`) – đã cam kết với nhà trường | Không đổi |
-| **Dnn** | Quyết định thiết kế số *nn* trong `docs/decisions.md` | Đổi được nhưng phải ghi quyết định mới |
+| **Dnn** | Quyết định thiết kế số *nn* trong `design/decisions.md` | Đổi được nhưng phải ghi quyết định mới |
 | **Fnn / Nnn** | Yêu cầu chức năng / phi chức năng trong `docs/requirements.md` | Như nguồn của yêu cầu đó |
 | **SV** | Sinh viên đề xuất, khách chưa xác nhận | Đổi được, ghi lại lý do |
 | **GY-n** | Góp ý số *n* của chủ cửa hàng sau buổi demo (21/12/2026): GY-1 ảnh sản phẩm, GY-2 in hoá đơn, GY-3 che giá nhập, GY-4 ô tiền + bằng chữ, GY-5 so sánh chi phí cloud / tại quán | Không đổi nếu khách chưa đồng ý |
+
+Tài liệu của dự án này nằm ở thư mục `design/`. Các đường dẫn bắt đầu bằng `docs/…` và các file `PLAN.md`, `AGENTS.md` nằm ở **dự án gốc**
+`E:\DoAnTotNghiepWeb` (phỏng vấn, yêu cầu, kịch bản xấu…), không có trong `E:\thesis`.
 
 ### 0.2. Ký hiệu mức bắt buộc
 - **PHẢI** – sai là lỗi nghiệp vụ (sai tiền, sai kho, lộ dữ liệu). Refactor xong mà vi phạm = **không được merge**.
@@ -48,11 +54,11 @@
 
 ### 0.3. Quy trình cho AI / người refactor
 1. Đọc mục 1, 5, 9 (bắt buộc). Đọc mục 6.x của nghiệp vụ mình sắp sửa.
-2. Trước khi sửa: chạy `cd app; .\mvnw.cmd test` – phải xanh. Ghi lại số test.
+2. Trước khi sửa: chạy `cd backend; .\mvnw.cmd test` – phải xanh. Ghi lại số test (26/12/2026: 117 ca).
 3. Nếu nghiệp vụ sắp sửa **chưa có test** cho quy tắc nào trong mục 6.x → **viết test trước** (test "chụp hành vi" – characterization test), chạy xanh trên code cũ, rồi mới refactor.
 4. Refactor từng bước nhỏ, sau mỗi bước chạy test.
 5. Chạy kịch bản tay ở mục 11 + `docs/review/kich-ban-xau.md` mục 7.
-6. Ghi nhật ký vào `PLAN.md`; quyết định mới vào `docs/decisions.md`; đổi API → cập nhật `docs/frontendInstruction.md` (luật AGENTS.md số 7, 10).
+6. Ghi việc đã làm vào `design/NHAT_KY_SUA_LOI.md`; quyết định mới vào `design/decisions.md`; đổi API → cập nhật `design/frontendInstruction.md`; đổi luật nghiệp vụ → sửa file này và `design/GIAI_THICH_NGHIEP_VU.md`.
 
 ---
 
@@ -75,7 +81,7 @@ Hiểu đúng bối cảnh thì sẽ hiểu vì sao code "phức tạp" ở nh�
 | B11 | Từng bỏ **Sapo vì quá phức tạp**, chỉ 1/3 người dùng được; bố mẹ lớn tuổi | PV-19 | **Ít bước, chữ to, ít tính năng** – không thêm gì khách không cần (mục 10) |
 | B12 | **Bảo mật doanh thu**; không cho chụp sổ | PV-20, 21 | Chỉ CHỦ xem báo cáo; nhân viên không thấy tổng hợp doanh thu |
 | B13 | Kê khai thuế mẫu hộ kinh doanh < 1 tỷ/năm; cần xuất **Excel** (không PDF) | PV-22, 23 | Sổ doanh thu mẫu S1a-HKD (D05, D20) |
-| B14 | **1 máy tính chung** ở quầy, đông khách không thể đăng xuất/đăng nhập liên tục; ai cũng **đi giao hàng** (điện thoại) | Trao đổi SV (requirements §1) | Đổi người bằng PIN 4 số (D15); giao diện responsive (N03) |
+| B14 | **1 máy tính chung** ở quầy, đông khách không thể đăng xuất/đăng nhập liên tục; ai cũng **đi giao hàng** (điện thoại) | Trao đổi SV (requirements §1) | Đổi người bằng PIN 4–6 số (D15); giao diện responsive (N03) |
 
 **Hai câu cần nhớ nhất:**
 1. *"Tồn kho phải đúng"* (B5) – mọi quy tắc về kho, khoá, transaction, sổ kho đều để phục vụ câu này.
@@ -134,15 +140,19 @@ flowchart LR
 4. **Dòng người:** ADMIN tạo tài khoản → tài khoản CHỦ/NHÂN VIÊN tự có *Người bán* cùng tên → ai đang dùng máy (đăng nhập hoặc đổi người bằng PIN) thì đơn ghi người đó.
 
 ### 2.3. Phụ thuộc giữa các module (quy tắc D13 – modular monolith)
+
+Trong `E:\thesis`, mỗi module là một thư mục con trong `service/`, `repository/`, `entity/`, `dto/`:
+
 ```
-auth ──► seller (qua SellerService)
-sales ──► catalog (qua CatalogService: khoá sản phẩm, đọc sản phẩm)
-sales ──► inventory.StockLedger (ghi sổ kho)
-sales ──► seller (SellerRepository – NGOẠI LỆ có chủ đích, chỉ đọc)
-inventory ──► catalog (qua CatalogService)
-report ──► sales (qua OrderService) và catalog (qua CatalogService)
-catalog ──► inventory.StockLedger (tồn đầu kỳ khi tạo sản phẩm)
-common, config, errorlog: dùng chung
+service/auth, service/account ──► seller (qua SellerService)
+service/order ──► catalog (qua CatalogService: khoá sản phẩm, đọc sản phẩm)
+service/order ──► inventory.StockLedger (ghi sổ kho)
+service/order ──► seller (SellerRepository – NGOẠI LỆ có chủ đích, chỉ đọc)
+service/inventory ──► catalog (qua CatalogService)
+service/report ──► order (qua OrderService) và catalog (qua CatalogService)
+service/catalog ──► inventory.StockLedger (tồn đầu kỳ khi tạo sản phẩm)
+order, inventory, catalog, account, auth ──► service/activity (ghi nhật ký thao tác)
+shared, config, middleware, service/errorlog: dùng chung
 ```
 - **PHẢI**: module A chỉ gọi **Service công khai** của module B, không gọi Repository của B (trừ ngoại lệ đã ghi).
 - **PHẢI**: chỉ `StockLedger` được đổi `product.stock_qty` (xem INV-02).
@@ -152,29 +162,34 @@ common, config, errorlog: dùng chung
 
 ## 3. Bảng truy vết
 
+Đường dẫn code tính từ `backend/src/main/java/com/thesis/backend/`.
+
 | Nghiệp vụ (mục 6) | Câu phỏng vấn | Yêu cầu | Quyết định | Code chính | Test hiện có |
 |---|---|---|---|---|---|
-| 6.1 Đăng nhập, tài khoản, vai trò | PV-2, 20 | F01, F02b, N02 | D15 | `auth/*`, `config/SecurityConfig` | `AccountServiceTest` |
-| 6.2 Đổi người bằng PIN | PV-2, 20 (+ ràng buộc 1 PC) | F02 | D15 | `auth/UserSwitchService`, `AuthController` | `UserSwitchServiceTest` |
-| 6.3 Làm mới tài khoản mỗi yêu cầu | – (rà soát) | N02 | D22 | `auth/SessionUserRefreshFilter` | (tay: kich-ban-xau 5.1) |
-| 6.4 Nhóm hàng | PV-1, 5 | F03 | D23 | `catalog/CatalogService` | `CatalogRulesTest` |
-| 6.5 Nhà phân phối | PV-15 | F05 | D17, D23 | `catalog/CatalogService` | `CatalogRulesTest` |
-| 6.6 Sản phẩm + trạng thái tồn | PV-5, 12, 13, 15, 24 | F04, F06 | D07, D16, D23 | `catalog/*` | `CatalogRulesTest` |
-| 6.7 Đơn nháp (giỏ hàng) | PV-8, 9, 13, 24 | F07 | D18 | `static/js/sale.js` | (tay) |
-| 6.8 Xác nhận đơn, thanh toán, trừ kho | PV-8, 9, 10, 11, 13, 14 | F07, F08 | D09, D11, D18 | `sales/OrderService.create` | `SalesOrderPaymentTest` |
+| 6.1 Đăng nhập, tài khoản, vai trò | PV-2, 20 | F01, F02b, N02 | D15 | `service/auth/AuthService`, `service/account/AccountService`, `config/SecurityConfig` | `AuthServiceTest`, `AccountServiceTest`, `SecretRulesTest` |
+| 6.2 Đổi người bằng PIN | PV-2, 20 (+ ràng buộc 1 PC) | F02 | D15 | `AuthService.switchAccount`, `service/auth/AttemptLimiter` | `AuthServiceTest`, `AttemptLimiterTest` |
+| 6.3 Đọc lại tài khoản mỗi yêu cầu | – (rà soát) | N02 | D22 | `middleware/JwtAuthFilter` | `AccountServiceTest` (tăng phiên bản phiên) |
+| 6.4 Nhóm hàng | PV-1, 5 | F03 | D23 | `service/catalog/CatalogService` | `CatalogRulesTest` |
+| 6.5 Nhà phân phối | PV-15 | F05 | D17, D23 | `service/catalog/CatalogService` | `CatalogRulesTest` |
+| 6.6 Sản phẩm + trạng thái tồn | PV-5, 12, 13, 15, 24 | F04, F06 | D07, D16, D23, D24 | `CatalogService`, `ProductImageService` | `CatalogRulesTest`, `ProductImageServiceTest` |
+| 6.7 Đơn nháp (giỏ hàng) | PV-8, 9, 13, 24 | F07 | D18 | `frontend/js/sale.js` | (thử tay) |
+| 6.8 Xác nhận đơn, thanh toán, trừ kho | PV-8, 9, 10, 11, 13, 14 | F07, F08 | D09, D11, D18 | `service/order/OrderService.create` | `OrderServiceTest`, `SalesOrderPaymentTest` |
 | 6.9 Tra cứu đơn | PV-6, 11 | F10, F18 | D21 | `OrderService.search` | `PaymentRulesTest` (khoảng ngày) |
 | 6.10 Thu nợ | PV-11 | F10 | D18, D22 | `OrderService.updatePayment` | `PaymentRulesTest` |
-| 6.11 Huỷ đơn đã hoàn thành | (PGNV) | F10 | D18, D22 | `OrderService.cancel` | (tay: kich-ban-xau 4.1) |
-| 6.12 Nhập hàng | PV-15 | F09 | D17 | `inventory/InventoryService.createReceipt` | (chưa có – nên viết) |
-| 6.13 Kiểm kê | (PGNV) | F17 | D09, D10 | `InventoryService.adjust` | (chưa có – nên viết) |
-| 6.14 Sổ kho | PV-12 | F08 | D10 | `inventory/StockLedger` | (gián tiếp) |
+| 6.11 Huỷ đơn đã hoàn thành | (PGNV) | F10 | D18, D22 | `OrderService.cancel` | `OrderServiceTest` |
+| 6.12 Nhập hàng | PV-15 | F09 | D17 | `service/inventory/InventoryService.createReceipt` | `InventoryServiceTest` |
+| 6.13 Kiểm kê | (PGNV) | F17 | D09, D10 | `InventoryService.adjust` | `InventoryServiceTest` |
+| 6.14 Sổ kho | PV-12 | F08 | D10 | `service/inventory/StockLedger` | `StockLedgerTest`, `InventoryServiceTest` |
 | 6.15 Cảnh báo sắp hết / hết | PV-18 | F12 | D17 | `ProductRepository.findLowStock`, `Product.stockStatus` | (chưa có – nên viết) |
-| 6.16 Doanh thu ngày/tuần/tháng | PV-16, 17 | F11 | – | `report/ReportService.revenue` | `ReportServiceTest` |
+| 6.16 Doanh thu ngày/tuần/tháng | PV-16, 17 | F11 | – | `service/report/ReportService.revenue` | `ReportServiceTest` |
 | 6.17 Bán chạy | PV-17 | F13 | – | `ReportService.bestSellers` | `ReportServiceTest` |
 | 6.18 Bán chậm | PV-18 | F14 | – | `ReportService.slowMoving` | `ReportServiceTest` |
 | 6.19 Lợi nhuận gộp | (PGNV/SV) | F15 | D06 | `ReportService.grossProfit` | `ReportServiceTest` |
-| 6.20 Xuất Excel S1a-HKD | PV-22, 23 | F16 | D05, D20 | `report/ExcelExportService` | `ExcelExportServiceTest` |
-| 6.21 Xử lý lỗi, nhật ký lỗi | – (rà soát) | N01 | D22 | `common/GlobalExceptionHandler`, `errorlog/*` | `FieldLabelsTest` |
+| 6.20 Xuất Excel S1a-HKD | PV-22, 23 | F16 | D05, D20 | `service/report/ExcelExportService` | `ExcelExportServiceTest` |
+| 6.21 Xử lý lỗi, nhật ký lỗi | – (rà soát) | N01 | D22 | `middleware/GlobalExceptionHandler`, `service/errorlog/ErrorLogService` | `GlobalExceptionHandlerTest`, `FieldLabelsTest` |
+| 6.23 In hoá đơn | GY-2 | – | D25 | `frontend/js/invoice.js`, `controller/ShopController` | (thử tay) |
+| 6.24 Ô tiền, tiền bằng chữ | GY-4 | – | D26 | `frontend/js/ui.js` | (thử tay) |
+| 6.25 Nhật ký thao tác | – (rà soát) | N02 | NHAT_KY_SUA_LOI | `service/activity/ActivityLogService` | `ActivityLogServiceTest` |
 
 ---
 
@@ -182,7 +197,7 @@ common, config, errorlog: dùng chung
 
 | Thuật ngữ | Nghĩa nghiệp vụ | Bảng / class |
 |---|---|---|
-| **Người dùng / tài khoản** | Một người đăng nhập được. Có vai trò ADMIN / OWNER (CHỦ) / STAFF (NHÂN VIÊN) | `app_user` / `AppUser` |
+| **Người dùng / tài khoản** | Một người đăng nhập được, bằng SĐT + mật khẩu. Có vai trò ADMIN / OWNER (CHỦ) / STAFF (NHÂN VIÊN) | `account` / `Account` |
 | **Người bán** | Tên ghi trên đơn ("Mẹ", "Bố"). Mỗi tài khoản CHỦ/NV nối đúng 1 người bán | `seller` / `Seller` |
 | **Nhóm hàng** | Phân loại tự đặt (Gạch, Lọc nước…) | `category` |
 | **Nhà phân phối (NPP)** | Nơi cung cấp hàng | `supplier` |
@@ -203,9 +218,13 @@ common, config, errorlog: dùng chung
 | **Phiếu nhập** | Một lần nhập hàng, nhiều dòng | `stock_receipt(_item)` |
 | **Kiểm kê** | Đếm thực tế rồi chỉnh tồn theo số đếm | `stock_movement` loại `ADJUSTMENT` |
 | **Ẩn / ngừng** | Xoá mềm (`active = false`). Không bao giờ xoá thật dữ liệu nghiệp vụ | |
+| **Mã lần bấm lưu** | Mã ngẫu nhiên của một giỏ hàng / một phiếu nhập đang gõ. Bấm lưu lại bao nhiêu lần vẫn là mã đó, nên không sinh đơn trùng | `sales_order.client_request_id`, `stock_receipt.client_request_id` |
+| **Nhật ký thao tác** | Ai đã làm việc gì nhạy cảm (tiền, kho, giá, tài khoản), lúc nào, từ bao nhiêu thành bao nhiêu | `activity_log` |
+| **Vé vào cửa (access token)** | Chuỗi gửi kèm mỗi yêu cầu, sống 15 phút, chỉ chứa id tài khoản và phiên bản phiên | – |
+| **Thẻ dài ngày (refresh token)** | Mã ngẫu nhiên trong cookie, chỉ dùng để đổi vé mới; mỗi lần đổi được thêm 7 ngày, tối đa 30 ngày | bộ nhớ của máy chủ (`CacheService`) |
 | **Mã lỗi hệ thống** | `E-XXXXXX` – mã ngắn người dùng báo cho quản trị viên | `error_log` |
 
-Sơ đồ ERD đầy đủ: `docs/diagram/erd.mmd`. Đặc tả bảng: `docs/design/database.md`. Nguồn sự thật schema: `app/src/main/resources/db/migration/V*.sql`.
+Sơ đồ ERD đầy đủ (13 bảng): `design/diagram/erd.mmd`. Nguồn sự thật về bảng và cột: `backend/src/main/resources/db/migration/V0001…V0008__*.sql`.
 
 ---
 
@@ -222,16 +241,19 @@ Sơ đồ ERD đầy đủ: `docs/diagram/erd.mmd`. Đặc tả bảng: `docs/de
 | **INV-05** | Trước khi đọc/sửa tồn để bán/huỷ/nhập/kiểm kê, **khoá dòng sản phẩm** (`SELECT … FOR UPDATE`) **theo thứ tự id tăng dần** | D09 (chống bán quá món cuối, chống deadlock) | Code: mọi luồng đổi tồn đi qua `CatalogService.lockProductsForUpdate` |
 | **INV-06** | Huỷ đơn và thu nợ **khoá dòng đơn** trước khi kiểm tra trạng thái | D22 (chống hoàn kho 2 lần, ghi đè tiền) | `OrderService.findForUpdate` |
 | **INV-07** | Dòng đơn lưu **bản chụp** tên, đơn vị, giá niêm yết, giá bán thật, giá nhập **tại thời điểm bán**. Báo cáo chỉ dùng bản chụp, không join ngược sang `product` để lấy giá | D11 | Sửa giá sản phẩm → báo cáo kỳ cũ không đổi |
-| **INV-08** | `total_amount = subtotal − discount_amount`; `0 ≤ discount ≤ subtotal`; `0 ≤ paid ≤ total`; `subtotal = Σ line_total`; `line_total = round(unit_price × quantity)` | D18, CHECK trong V1 | `SalesOrderPaymentTest` + CHECK của CSDL |
+| **INV-08** | `total_amount = subtotal − discount_amount`; `0 ≤ discount ≤ subtotal`; `0 ≤ paid ≤ total`; `subtotal = Σ line_total`; `line_total = round(unit_price × quantity)` | D18, CHECK trong V0002 và V0008 | `OrderServiceTest`, `SalesOrderPaymentTest` + CHECK của CSDL |
 | **INV-09** | `payment_status` **suy ra** từ `paid` và `total`: `paid ≥ total` → PAID; `paid = 0` → UNPAID; còn lại → PARTIAL. Không bao giờ set tay | D18 | `SalesOrder.applyPayment` là chỗ duy nhất |
 | **INV-10** | Doanh thu, bán chạy, bán chậm, lợi nhuận **chỉ tính đơn `COMPLETED`**. Đơn huỷ không tính. Đơn còn nợ **vẫn tính** (doanh thu là tổng đơn, không phải số đã thu) | PV-17, D20 | `ReportServiceTest` |
 | **INV-11** | Không xoá thật nhóm hàng, NPP, sản phẩm, người bán, tài khoản, đơn, phiếu nhập, sổ kho. Chỉ ẩn / khoá / huỷ (trạng thái) | D10, D11, D15, D23 | Không có `deleteById` trên các repository này trong luồng nghiệp vụ |
-| **INV-12** | Mọi thời gian theo **Asia/Ho_Chi_Minh** (JVM, Hibernate, Jackson, MySQL URL). "Ngày" của đơn = ngày theo giờ VN | B3, D22 | `QlbhApplication.main`, `application.yml` |
+| **INV-12** | Mọi thời gian theo **Asia/Ho_Chi_Minh** (JVM, Hibernate, Jackson, MySQL URL). "Ngày" của đơn = ngày theo giờ VN | B3, D22 | `BackendApplication.main`, `application.properties` |
 | **INV-13** | Số lượng: `> 0` ở dòng đơn / phiếu nhập; tối đa **2 chữ số thập phân** (`DECIMAL(12,2)`); ≤ 1.000.000 mỗi dòng | B2, D22 | `@Digits(7,2)` + `Limits.MAX_QTY` |
 | **INV-14** | Phân quyền đặt **một chỗ** (`SecurityConfig`) và kiểm tra ở **backend**. Frontend ẩn nút chỉ để đẹp, không phải để bảo mật | D15, N02 | Gọi API trực tiếp bằng tài khoản NV → 403 |
 | **INV-15** | Lỗi luôn trả JSON `{code, message, details}` với `message` tiếng Việt người thường đọc được; lỗi bất ngờ không lộ chi tiết kỹ thuật, có mã `E-XXXXXX` và được ghi `error_log` | D22, N01 | Mục 6.21 |
-| **INV-16** | Dữ liệu demo chỉ nạp ở profile `demo` (`db/demo/V9xx`). CSDL thật của quán **trống** | D08, N06 | `application.yml` chỉ có `db/migration` |
+| **INV-16** | Dữ liệu demo chỉ nạp ở profile `demo` (`db/demo/V9xx`). CSDL thật của quán **trống** | D08, N06 | `application.properties` chỉ có `db/migration` |
 | **INV-17** | Migration Flyway đã chạy **không bao giờ sửa**; thay đổi schema = file `V{n+1}__*.sql` mới | D12 | So sánh checksum Flyway |
+| **INV-18** | Một mã lần bấm lưu sinh ra **nhiều nhất một** đơn / một phiếu nhập, dù bấm lưu bao nhiêu lần, kể cả bấm cùng lúc | Rà soát 25/12 | Cột `client_request_id` UNIQUE; `OrderServiceTest.pressingSaveTwiceCreatesOneOrder`, `InventoryServiceTest.pressingSaveTwiceAddsStockOnce` |
+| **INV-19** | Thu nợ, kiểm kê, sửa giá sản phẩm: số cũ mà người bấm nhìn thấy phải **bằng** số trong CSDL lúc lưu; khác thì từ chối `CONCURRENT_UPDATE (409)`, không ghi đè | Rà soát 25/12 | `PaymentRulesTest`, `InventoryServiceTest`, `CatalogRulesTest` |
+| **INV-20** | Việc nhạy cảm về tiền, kho, giá, tài khoản ghi một dòng `activity_log` **trong cùng transaction** với việc đó; nhật ký không có API sửa / xoá | Rà soát 25/12 | `ActivityLogServiceTest` |
 
 ---
 
@@ -243,44 +265,51 @@ Sơ đồ ERD đầy đủ: `docs/diagram/erd.mmd`. Đặc tả bảng: `docs/de
 ### 6.1. Đăng nhập, tài khoản, vai trò
 - **Mục đích & nguồn:** mỗi người một tài khoản để biết ai bán (PV-2) và để giấu doanh thu với người không phải chủ (PV-20). PGNV ban đầu ghi "một tài khoản chung" – đã thay bằng D15.
 - **Ba vai trò (D15):**
-  - **ADMIN** (sinh viên / người kỹ thuật): **chỉ** quản lý tài khoản và xem nhật ký lỗi. Không bán, không xem kho, không xem doanh thu trong ứng dụng.
+  - **ADMIN** (sinh viên / người kỹ thuật): **chỉ** quản lý tài khoản, xem nhật ký tài khoản và nhật ký lỗi. Không bán, không xem kho, không xem doanh thu trong ứng dụng.
   - **OWNER – CHỦ** (bố, mẹ, con gái): toàn quyền nghiệp vụ + báo cáo + huỷ đơn + kiểm kê + sửa danh mục.
   - **STAFF – NHÂN VIÊN** (nếu thuê): bán, thu nợ (chỉ tăng), nhập hàng, xem kho. Không báo cáo, không sửa danh mục, không huỷ đơn, không kiểm kê.
-- **Đăng nhập:** form `POST /login` (Spring Security), cookie phiên, phiên sống **12 giờ**; "Ghi nhớ đăng nhập" **30 ngày** (remember-me). CSRF bật.
+- **Đăng nhập:** `POST /api/auth/login {phone, password, rememberMe}`. Đúng thì máy chủ trả:
+  - **access token** (JWT, sống **15 phút**, chỉ chứa id tài khoản + phiên bản phiên) trong JSON; giao diện gửi kèm mỗi yêu cầu ở header `Authorization`;
+  - **refresh token** trong cookie `HttpOnly`, `SameSite=Strict`, chỉ gửi tới `/api/auth/…`; giao diện tự gọi `POST /api/auth/refresh` khi access token hết hạn.
+  - Mỗi lần làm mới được thêm **7 ngày**; quá **30 ngày** kể từ lần đăng nhập thì phải đăng nhập lại. Không chọn "Ghi nhớ đăng nhập" → đóng trình duyệt là mất phiên.
+- **Giới hạn số lần sai:** 5 lần sai cho cặp SĐT + máy → `LOGIN_BLOCKED (429)`; khoá tăng dần 5 phút → 15 phút → 1 giờ → 24 giờ. Có thêm trần chung theo máy và theo SĐT để chặn dò rải. Sai SĐT hay sai mật khẩu báo **cùng một câu**.
 - **Quản lý tài khoản (ADMIN) – quy tắc:**
-  1. Tên đăng nhập duy nhất → `USERNAME_TAKEN (400)`.
-  2. Tạo CHỦ/NV **bắt buộc có PIN** (4–6 chữ số) → `PIN_REQUIRED (400)`. ADMIN không có PIN.
-  3. Tạo CHỦ/NV **tự tạo Người bán cùng tên hiển thị** (tên người bán duy nhất → `SELLER_NAME_TAKEN`).
-  4. Chỉ đổi vai trò **OWNER ↔ STAFF**. Không đổi sang/khỏi ADMIN → `ROLE_CHANGE_NOT_ALLOWED`.
-  5. Không tự khoá mình → `CANNOT_DEACTIVATE_SELF`. Không khoá ADMIN cuối cùng → `LAST_ADMIN`.
-  6. Đổi tên hiển thị → đổi luôn tên Người bán tương ứng (đơn cũ hiển thị tên mới vì nối theo id).
-  7. Khoá = `active=false`, **không xoá** (đơn cũ vẫn giữ người bán – INV-11).
-  8. Tự đổi mật khẩu / PIN phải nhập mật khẩu hiện tại → `WRONG_PASSWORD`. ADMIN không đặt PIN → `PIN_NOT_ALLOWED`.
-- **Tài khoản ADMIN đầu tiên:** tạo lúc khởi động nếu bảng `app_user` trống, từ `APP_USERNAME` / `APP_PASSWORD` (`InitialDataRunner`).
+  1. SĐT đăng nhập (9–11 chữ số) duy nhất → `PHONE_TAKEN (400)`.
+  2. Mật khẩu ≥ 8 ký tự, không thuộc danh sách dễ đoán, không chứa SĐT → `PASSWORD_WEAK (400)`.
+  3. Tạo CHỦ/NV **bắt buộc có PIN** (4–6 chữ số) → `PIN_REQUIRED (400)`; PIN kiểu 1111, 1234 → `PIN_WEAK (400)`. ADMIN không có PIN.
+  4. Tạo CHỦ/NV **tự tạo Người bán cùng tên hiển thị** (tên người bán duy nhất → `SELLER_NAME_TAKEN`).
+  5. Chỉ đổi vai trò **OWNER ↔ STAFF**. Không đổi sang/khỏi ADMIN → `ROLE_CHANGE_NOT_ALLOWED`.
+  6. Không tự khoá mình → `CANNOT_DEACTIVATE_SELF`. Không khoá ADMIN cuối cùng → `LAST_ADMIN`.
+  7. Đổi tên hiển thị → đổi luôn tên Người bán tương ứng (đơn cũ hiển thị tên mới vì nối theo id).
+  8. Khoá = `is_active = false`, **không xoá** (đơn cũ vẫn giữ người bán – INV-11).
+  9. Tự đổi mật khẩu / PIN phải nhập mật khẩu hiện tại → `WRONG_PASSWORD`. ADMIN không đặt PIN → `PIN_NOT_ALLOWED`.
+  10. Đổi / đặt lại mật khẩu, đổi / đặt lại PIN, khoá tài khoản → `session_version + 1`: mọi máy đang đăng nhập tài khoản đó bị thoát. Tự đổi thì riêng máy đang dùng được cấp phiên mới.
+- **Tài khoản ADMIN đầu tiên:** tạo lúc khởi động nếu bảng `account` trống, từ `APP_ADMIN_PHONE` / `APP_ADMIN_PASSWORD` trong `backend/.env` (`InitialDataRunner`). Chạy thật (`APP_ENV=production`) mà mật khẩu này yếu thì app không khởi động.
 - **⚠️ Lưu ý:**
-  - Mật khẩu và PIN **băm bcrypt** (`{bcrypt}…`), không bao giờ lưu / log bản rõ.
-  - `/api/me` trả thông tin người đang dùng (kể cả sau khi đổi người) – frontend dựa vào `role` để ẩn chức năng.
-  - Cookie "ghi nhớ" thuộc **người đăng nhập bằng mật khẩu**, không phải người được đổi sang.
-- **Test nên có:** đủ 8 quy tắc trên (đã có phần lớn trong `AccountServiceTest`).
+  - Mật khẩu và PIN **băm BCrypt** (`Encrypt`), không bao giờ lưu / log bản rõ.
+  - `GET /api/auth/me` trả thông tin người đang dùng (kể cả sau khi đổi người) – frontend dựa vào `role` để ẩn chức năng.
+  - Không đặt `@Transactional` trên hàm đăng nhập và đổi người: so mật khẩu mất khoảng 0,3 giây, giữ kết nối CSDL suốt lúc đó thì bị gửi dồn dập là hết kết nối.
+- **Test:** `AuthServiceTest`, `AccountServiceTest`, `AttemptLimiterTest`, `SecretRulesTest`.
 
 ### 6.2. Đổi người bằng PIN trên máy chung
-- **Mục đích & nguồn:** 3 người dùng **1 PC**, đông khách không thể đăng xuất/nhập (B14); bố mẹ lớn tuổi → gõ 4 số thay vì mật khẩu. Giống máy POS siêu thị.
-- **Luồng:** `GET /api/session/users` (danh sách người có thể đổi sang: đang hoạt động, không phải ADMIN, có PIN) → người dùng chọn tên, gõ PIN → `POST /api/session/switch {userId, pin}` → server thay "người đang đăng nhập" trong phiên.
+- **Mục đích & nguồn:** 3 người dùng **1 PC**, đông khách không thể đăng xuất/nhập (B14); bố mẹ lớn tuổi → gõ vài số thay vì mật khẩu. Giống máy POS siêu thị.
+- **Luồng:** `GET /api/auth/switchable-users` (danh sách người có thể đổi sang: đang hoạt động, không phải ADMIN, có PIN) → người dùng chọn tên, gõ PIN → `POST /api/auth/switch {userId, pin}` → máy chủ cấp access token của người mới và chuyển refresh token của máy này sang người mới. Phải **đang đăng nhập** mới gọi được.
 - **Quy tắc:**
   1. Sai PIN, hoặc người đích bị khoá / là ADMIN / không có PIN → **cùng một lỗi** `PIN_INVALID (403)` "PIN không đúng" (không tiết lộ lý do – tránh dò tài khoản).
-  2. Sai **5 lần liên tiếp** (cấu hình `app.pin.max-attempts`) → khoá đổi người **5 phút** (`block-minutes`) **theo phiên trình duyệt** → `PIN_BLOCKED (429)`. Đúng 1 lần → đếm lại từ 0.
+  2. Sai **5 lần** (cấu hình `app.pin.max-attempts`) → khoá PIN **của người bị thử** 5 phút, sai tiếp thì 15 phút, 1 giờ, 24 giờ → `PIN_BLOCKED (429)`. Đúng PIN của chính người đó → đếm lại từ 0. Người đó đăng nhập đúng bằng mật khẩu → mở khoá PIN.
   3. Không đổi sang ADMIN được bằng PIN.
 - **⚠️ Lưu ý:**
-  - Bộ đếm sai nằm trong **session**, không phải CSDL (đơn giản, đủ cho quán). Nếu refactor sang JWT/stateless phải chuyển bộ đếm sang chỗ khác – **đừng làm mất giới hạn này**.
-  - Đổi người xong **mọi đơn sau đó** ghi người mới (6.8 bước 1).
-- **Test:** `UserSwitchServiceTest` (đúng PIN, sai PIN, khoá sau 5 lần, không đổi sang ADMIN).
+  - Đếm theo **người bị thử**, không theo máy hay theo cookie: trước 25/12 đếm theo phiên nên chỉ cần đổi cookie là được thử lại từ đầu.
+  - Đổi người xong **mọi đơn sau đó** ghi người mới (6.8 bước 1). Giỏ hàng đang gõ dở vẫn còn.
+- **Test:** `AuthServiceTest` (đúng PIN, sai PIN, khoá sau 5 lần, đổi cookie không được đếm lại, không đổi sang ADMIN).
 
-### 6.3. Làm mới tài khoản ở mỗi yêu cầu
-- **Mục đích:** ADMIN khoá một người đang dùng → người đó phải **bị đăng xuất ngay**, không phải 12 giờ sau (kịch bản xấu 5.1). Đổi vai trò có hiệu lực ngay (5.2).
-- **Cài đặt:** `SessionUserRefreshFilter` (đặt trước `AuthorizationFilter`) đọc lại `AppUser` theo id mỗi yêu cầu (trừ file tĩnh):
-  - Không còn / bị khoá → huỷ phiên, xoá cookie remember-me, API trả `ACCOUNT_DISABLED (401)`, trang HTML chuyển `/login.html?disabled`.
-  - Thông tin thay đổi (vai trò, tên…) → thay principal trong phiên.
-- **⚠️ Lưu ý:** tốn 1 truy vấn theo khoá chính mỗi yêu cầu – chấp nhận được. Nếu refactor muốn bỏ để "tối ưu" → phải có cơ chế thay thế (ví dụ huỷ phiên chủ động khi ADMIN khoá).
+### 6.3. Đọc lại tài khoản ở mỗi yêu cầu
+- **Mục đích:** ADMIN khoá một người đang dùng → người đó phải **bị đăng xuất ngay** (kịch bản xấu 5.1). Đổi vai trò có hiệu lực ngay (5.2). Đổi mật khẩu thì máy bị mất cắp không dùng được nữa.
+- **Cài đặt:** `middleware/JwtAuthFilter` đọc lại `Account` theo id trong token ở mỗi yêu cầu có token:
+  - Không còn / bị khoá → API trả `ACCOUNT_DISABLED (401)`, giao diện chuyển `/login.html?disabled`.
+  - `session_version` trong token khác trong CSDL → coi như chưa đăng nhập.
+  - Vai trò lấy từ CSDL, không lấy từ token.
+- **⚠️ Lưu ý:** tốn 1 truy vấn theo khoá chính mỗi yêu cầu – chấp nhận được. Nếu refactor muốn bỏ để "tối ưu" → phải có cơ chế thay thế.
 
 ### 6.4. Nhóm hàng
 - **Mục đích & nguồn:** quán có 7+ nhóm hàng rất khác nhau (PV-1), đang ghi mỗi nhóm một quyển sổ (PV-5) → cần nhóm để lọc nhanh. **Nhóm do quán tự đặt**, không gắn cứng.
@@ -307,7 +336,7 @@ Sơ đồ ERD đầy đủ: `docs/diagram/erd.mmd`. Đặc tả bảng: `docs/de
 
 ### 6.6. Sản phẩm và trạng thái tồn
 - **Mục đích & nguồn:** thay sổ tay (PV-5); thêm giá nhập + NPP (PV-15); thấy còn / hết hàng để không bắt khách chờ (PV-13, 24 – **ưu tiên số 1**, PV-14).
-- **Ai:** xem / tìm – mọi vai trò nghiệp vụ (NV **vẫn thấy giá nhập** vì họ nhập hàng – D15); thêm / sửa / ngừng / kinh doanh lại – **CHỦ**.
+- **Ai:** xem / tìm – mọi vai trò nghiệp vụ (ở trang Sản phẩm, NV **không** có cột giá nhập; họ chỉ thấy giá nhập khi lập phiếu nhập vì chính họ gõ số đó – D15, D26, chi tiết ở mục 7); thêm / sửa / ngừng / kinh doanh lại – **CHỦ**.
 - **Thông tin:** mã (tuỳ chọn, duy nhất), tên, nhóm (bắt buộc), NPP (tuỳ chọn), đơn vị tính (bắt buộc, ví dụ "cái", "bộ", "m²", "m"), giá bán, giá nhập, ngưỡng sắp hết, tồn đầu kỳ (chỉ khi tạo).
 - **Quy tắc:**
   1. Mã trùng (kể cả với sản phẩm đã ngừng) → `PRODUCT_CODE_TAKEN (409)` nêu tên sản phẩm đang giữ mã.
@@ -318,6 +347,9 @@ Sơ đồ ERD đầy đủ: `docs/diagram/erd.mmd`. Đặc tả bảng: `docs/de
   6. Chọn nhóm / NPP đã ẩn → `CATEGORY_INACTIVE` / `SUPPLIER_INACTIVE`, **trừ khi** giữ nguyên nhóm / NPP hiện tại của sản phẩm.
   7. Ngừng kinh doanh = ẩn. Kinh doanh lại khi nhóm đang ẩn → `CATEGORY_INACTIVE` "Khôi phục nhóm hàng trước".
   8. Sản phẩm đã ngừng: không bán (`PRODUCT_INACTIVE` – 6.8), không nhập (6.12), không hiện trong bán chậm; đơn cũ, sổ kho cũ giữ nguyên.
+  9. *(25/12/2026)* Sửa sản phẩm gửi kèm `expectedSalePrice`, `expectedCostPrice` (giá đang hiện lúc mở form). Khác giá trong CSDL → `CONCURRENT_UPDATE (409)` (INV-19). Lý do: form mở từ trước lúc nhập hàng sẽ ghi đè giá nhập cũ lên giá mới.
+  10. *(25/12/2026)* Sửa thì **khoá dòng sản phẩm** trước (INV-05): JPA UPDATE mọi cột, không khoá thì có thể ghi đè mất số tồn vừa bán xong.
+  11. *(25/12/2026)* Đổi giá → nhật ký `PRICE_CHANGE`; ngừng / kinh doanh lại → `PRODUCT_HIDE` / `PRODUCT_RESTORE` (6.25).
 - **Trạng thái tồn (`stockStatus`) – PHẢI giữ đúng thứ tự kiểm tra:**
   ```
   nếu tồn ≤ 0                → OUT     (Hết hàng – đỏ)
@@ -325,7 +357,7 @@ Sơ đồ ERD đầy đủ: `docs/diagram/erd.mmd`. Đặc tả bảng: `docs/de
   còn lại                    → IN_STOCK(Còn hàng – xanh)
   ```
   Ví dụ: ngưỡng 5 → tồn 6: còn hàng; tồn 5: sắp hết; tồn 0 hoặc −1: hết hàng. Ngưỡng 0 → chỉ có "còn" và "hết".
-- **Tìm kiếm:** theo tên **hoặc** mã, không phân biệt hoa thường, chứa chuỗi; lọc theo nhóm; mặc định chỉ sản phẩm đang kinh doanh; kết quả xếp đang kinh doanh trước rồi theo tên.
+- **Tìm kiếm:** theo tên **hoặc** mã, không phân biệt hoa thường, dấu, và "đ" với "d" (V0006 đổi bảng mã hai cột này); chứa chuỗi; lọc theo nhóm; mặc định chỉ sản phẩm đang kinh doanh; kết quả xếp đang kinh doanh trước rồi theo tên.
 - **⚠️ Lưu ý:**
   - Đơn vị tính **cố định 1 đơn vị / sản phẩm, không quy đổi** (D07). "Gạch hộp" và "gạch m²" muốn bán cả hai thì là 2 sản phẩm.
   - Biến thể (màu, kích thước, công suất) = sản phẩm riêng (D16). **Không** tự thêm bảng biến thể.
@@ -334,7 +366,8 @@ Sơ đồ ERD đầy đủ: `docs/diagram/erd.mmd`. Đặc tả bảng: `docs/de
   lưu ở bảng `product_image`. Thêm / đổi / xoá: CHỦ; xem: CHỦ + NV. API `GET|POST|DELETE /api/products/{id}/image`; sản phẩm trả về có `imageVersion`
   (null = chưa có ảnh). Lưu thông tin sản phẩm trước, gửi ảnh sau: ảnh lỗi (quá lớn, sai định dạng) **không** làm mất thông tin vừa lưu.
   Lỗi: `IMAGE_EMPTY`, `IMAGE_INVALID` (400), `IMAGE_TOO_LARGE` (413), sản phẩm không có → `NOT_FOUND` (404).
-- **(21/12/2026) Che giá nhập trên màn hình** (GY-3, D26): bảng hiện `••••••`, bấm "Hiện" (tự che sau 30 giây); form sửa làm nhoè ô giá nhập.
+- **(21/12/2026) Che giá nhập trên màn hình** (GY-3, D26): bảng hiện `••••••`. Bấm vào ô của **một món** thì chỉ món đó hiện (thêm 26/12/2026); bấm
+  "Hiện hết" trên đầu cột thì hiện cả cột. Cả hai tự che sau 30 giây. Form sửa làm nhoè ô giá nhập.
   Chỉ chống khách nhìn trộm, **không** đổi phân quyền.
 
 ### 6.7. Lập đơn nháp (giỏ hàng)
@@ -351,9 +384,10 @@ Sơ đồ ERD đầy đủ: `docs/diagram/erd.mmd`. Đặc tả bảng: `docs/de
 ### 6.8. Xác nhận đơn, thanh toán, trừ kho ⭐ (nghiệp vụ quan trọng nhất)
 - **Mục đích & nguồn:** tự tính tiền (PV-14), ghi thanh toán tiền mặt/CK, cọc, nợ (PV-10, 11), trừ kho để tồn luôn đúng (PV-12, 13), không bán quá số đang có (PGNV, D09).
 - **Ai:** CHỦ, NHÂN VIÊN. (ADMIN không – 403.)
-- **API:** `POST /api/orders`. Dữ liệu vào: danh sách dòng `{productId, quantity, unitPrice?}` (1–200 dòng), `discountAmount?`, `paymentMethod` (`CASH`/`TRANSFER`), `paidAmount?`, `customerName?`, `customerPhone?`, `note?`, `allowNegativeStock` (mặc định false).
+- **API:** `POST /api/orders`. Dữ liệu vào: danh sách dòng `{productId, quantity, unitPrice?}` (1–200 dòng), `discountAmount?`, `paymentMethod` (`CASH`/`TRANSFER`), `paidAmount?`, `customerName?`, `customerPhone?`, `note?`, `allowNegativeStock` (mặc định false), `clientRequestId?` (mã lần bấm lưu).
 - **Các bước – THỨ TỰ LÀ MỘT PHẦN CỦA NGHIỆP VỤ, KHÔNG ĐẢO:**
-  1. **Người bán = người đang dùng phiên** (sau đổi người PIN). Client **không** được gửi sellerId (đã bỏ 03/12). Tài khoản không gắn người bán → `NO_SELLER`.
+  0. *(25/12/2026)* `clientRequestId` đã có trong CSDL → **trả lại đơn đã lưu**, không tạo đơn, không trừ kho (INV-18). Cùng mã nhưng nội dung khác, hoặc đơn đó đã huỷ → `ORDER_ALREADY_SAVED (409)`, giao diện hỏi người bán đây là đơn khác hay muốn xem lại.
+  1. **Người bán = người đang đăng nhập** (sau đổi người PIN). Client **không** được gửi sellerId (đã bỏ 03/12). Tài khoản không gắn người bán → `NO_SELLER`.
   2. **Gộp số lượng theo sản phẩm** (cùng sản phẩm xuất hiện 2 dòng → cộng lại) để kiểm tra tồn đúng tổng.
   3. **Khoá các dòng sản phẩm** (`FOR UPDATE`, thứ tự id tăng – INV-05). Sản phẩm không tồn tại → `NOT_FOUND`.
   4. Với từng sản phẩm (sau khi khoá): đã ngừng kinh doanh → `PRODUCT_INACTIVE (400)` (dừng ngay); tồn < tổng số lượng → ghi vào danh sách thiếu.
@@ -371,17 +405,19 @@ Sơ đồ ERD đầy đủ: `docs/diagram/erd.mmd`. Đặc tả bảng: `docs/de
 - **⚠️ Lưu ý / bẫy:**
   - **Không** kiểm tra tồn trước khi khoá rồi mới khoá (race condition: 2 máy cùng bán món cuối đều thấy "còn 1"). Phải **khoá rồi mới đọc tồn**.
   - **Không** tính giá theo giá do client gửi cho trường `list_price` / `cost_price` – hai trường này luôn lấy từ CSDL.
-  - "Không gửi paidAmount = trả đủ" là **hành vi hợp đồng** – giao diện cũ dựa vào nó. Đừng đổi thành "không gửi = 0".
+  - Ở **API**, không gửi `paidAmount` = trả đủ. Đừng đổi thành "không gửi = 0". Riêng **giao diện** *(25/12/2026)* thì bắt nhập: ô "Khách trả" để trống → báo lỗi, không tự hiểu là trả đủ (người bán xoá số cũ rồi lỡ bấm lưu là mất dấu khoản nợ).
+  - *(25/12/2026)* Giao diện **luôn gửi `unitPrice`** đang hiện, kể cả khi người bán không sửa giá: chủ đổi giá niêm yết đúng lúc giỏ đang mở thì đơn vẫn lưu đúng số tiền khách thấy.
+  - Bán hàng **không** ghi `activity_log`: bản thân đơn đã có người bán và giờ bán.
   - Giảm giá là **trên cả đơn**, không phân bổ xuống từng dòng. Báo cáo bán chạy theo doanh thu dùng `line_total` (trước giảm giá đơn) – xem 6.17.
   - Huỷ đơn **không** phải xoá đơn (INV-11).
-- **Test nên có:** đủ/thiếu hàng; "vẫn bán" → tồn âm; sản phẩm ngừng; gộp 2 dòng cùng sản phẩm; giảm giá > tổng; trả > tổng; không gửi paid → PAID; tồn sau = tồn trước − số bán; số dòng sổ kho = số sản phẩm; rollback khi lỗi giữa chừng.
+- **Test (`OrderServiceTest`, đã có):** đủ/thiếu hàng; "vẫn bán" → tồn âm; sản phẩm ngừng; gộp 2 dòng cùng sản phẩm; giảm giá > tổng; trả > tổng; làm tròn; bấm lưu 2 lần → 1 đơn; sửa giỏ sau lần lưu đầu; huỷ hoàn kho đúng 1 lần.
 
 ### 6.9. Tra cứu đơn (lịch sử đơn)
 - **Mục đích & nguồn:** thay việc lật nhiều quyển sổ (PV-6); xem khách nào còn nợ (PV-11); tra "lần trước mua món X ngày nào, giá bao nhiêu" (F18 – D21).
 - **Ai:** CHỦ, NHÂN VIÊN.
 - **Bộ lọc** (`GET /api/orders`): `from`, `to` (mặc định hôm nay; chỉ có `from` thì `to = from`), `sellerId`, `paymentStatus`, `unpaidOnly`, `productId`.
 - **Quy tắc:**
-  1. `to < from` → `INVALID_RANGE`; khoảng > 366 ngày → `RANGE_TOO_LARGE`.
+  1. `to < from` → `INVALID_RANGE`; khoảng > 366 ngày → `RANGE_TOO_LARGE`. Riêng `unpaidOnly=true` không giới hạn số ngày (25/12/2026: nợ càng cũ càng phải thấy; nút "Đơn còn nợ" lấy 5 năm gần nhất).
   2. Khoảng ngày tính **cả ngày cuối** (`order_date < to + 1 ngày`).
   3. `unpaidOnly=true` = trạng thái ≠ PAID **và** đơn chưa huỷ (đơn huỷ không còn "nợ").
   4. `productId` = đơn có **ít nhất một dòng** là sản phẩm đó; mỗi đơn chỉ hiện **1 lần** (dùng `exists`, không `join` – nếu join, đơn có 2 dòng cùng sản phẩm sẽ hiện 2 lần).
@@ -391,40 +427,40 @@ Sơ đồ ERD đầy đủ: `docs/diagram/erd.mmd`. Đặc tả bảng: `docs/de
 ### 6.10. Thu nợ / thu tiền còn lại
 - **Mục đích & nguồn:** khách đặt cọc / mua chịu rồi trả sau (PV-11).
 - **Ai:** CHỦ, NHÂN VIÊN (NV chỉ được **tăng**).
-- **API:** `PATCH /api/orders/{id}/payment {paidAmount, note?}` – `paidAmount` là **TỔNG đã trả sau lần thu này**, **không** phải số tiền thu thêm.
-  - Ví dụ: đơn 1.390.000, đã trả 1.000.000, khách đưa thêm 390.000 → gửi `paidAmount = 1.390.000`.
-- **Các bước:** khoá dòng đơn (INV-06) → đơn đã huỷ → `ORDER_CANCELLED` → `paid > total` → `INVALID_PAYMENT` → `paid < đã trả` mà **không phải CHỦ** → `PAYMENT_DECREASE_FORBIDDEN (403)` → cập nhật trạng thái (INV-09) → có `note` thì ghi đè ghi chú.
+- **API:** `PATCH /api/orders/{id}/payment {paidAmount, expectedPaidAmount, note?}` – `paidAmount` là **TỔNG đã trả sau lần thu này**, **không** phải số tiền thu thêm. `expectedPaidAmount` (bắt buộc, 25/12/2026) là số "đã trả" đang hiện trên màn hình lúc bấm.
+  - Ví dụ: đơn 1.390.000, đã trả 1.000.000, khách đưa thêm 390.000 → gửi `paidAmount = 1.390.000`, `expectedPaidAmount = 1.000.000`.
+- **Các bước:** khoá dòng đơn (INV-06) → đơn đã huỷ → `ORDER_CANCELLED` → `expectedPaidAmount` khác số trong CSDL → `CONCURRENT_UPDATE (409)` (INV-19) → `paid > total` → `INVALID_PAYMENT` → `paid < đã trả` mà **không phải CHỦ** → `PAYMENT_DECREASE_FORBIDDEN (403)` → CHỦ giảm mà không ghi lý do → `REASON_REQUIRED (400)` → cập nhật trạng thái (INV-09) → ghi chú: thu thêm thì ghi chú mới thay ghi chú cũ; giảm thì **nối thêm** "Sửa số đã trả … thành …, lý do: …" → nhật ký `PAYMENT_COLLECT` / `PAYMENT_REDUCE`.
 - **⚠️ Lưu ý:**
   - **Chỉ CHỦ được giảm** số đã trả (sửa khi ghi nhầm). NV giảm được = xoá được tiền đã thu → lỗi nghiêm trọng (kịch bản xấu 5.3).
-  - Không có bảng lịch sử từng lần thu (requirements §4: "không làm sổ công nợ đầy đủ"). Thu nợ **không** đổi doanh thu (doanh thu = tổng đơn).
+  - Không có bảng riêng cho từng lần thu (requirements §4: "không làm sổ công nợ đầy đủ"); xem lại được ở nhật ký thao tác của đơn (6.25). Thu nợ **không** đổi doanh thu (doanh thu = tổng đơn). Hình thức thanh toán của lần thu nợ không được ghi riêng.
   - Đổi hợp đồng "tổng đã trả" sang "số thu thêm" = **đổi API** → phải sửa frontend và tài liệu; khuyến nghị **không đổi**.
 
 ### 6.11. Huỷ đơn đã hoàn thành (hoàn kho)
 - **Mục đích:** khách trả hàng / lập nhầm đơn → huỷ và **hoàn lại tồn** (PGNV, D18).
 - **Ai:** **chỉ CHỦ** (`POST /api/orders/{id}/cancel`).
-- **Các bước:** **khoá dòng đơn** → đã huỷ → `ORDER_CANCELLED` "Đơn đã huỷ trước đó" → khoá các sản phẩm trong đơn (thứ tự id) → mỗi dòng ghi sổ kho `CANCEL_SALE`, thay đổi **+số lượng**, ghi chú "Huỷ HD…" → `status = CANCELLED`, `cancelled_at = bây giờ`.
+- **Các bước:** **khoá dòng đơn** → đã huỷ → `ORDER_CANCELLED` "Đơn đã huỷ trước đó" → khoá các sản phẩm trong đơn (thứ tự id) → mỗi dòng ghi sổ kho `CANCEL_SALE`, thay đổi **+số lượng**, ghi chú "Huỷ HD…" → `status = CANCELLED`, `cancelled_at = bây giờ` → nhật ký `ORDER_CANCEL` kèm tổng đơn và số khách đã trả.
 - **⚠️ Lưu ý:**
   - Thứ tự "khoá đơn **rồi** kiểm tra đã huỷ chưa" là bắt buộc – đây là chỗ đã sửa lỗi **hoàn kho 2 lần** (kịch bản xấu 4.1).
   - Huỷ **không** đổi `paid_amount`; giao diện nhắc "Khách đã trả … – nhớ hoàn tiền". Không ghi sổ khoản hoàn tiền (hạn chế đã biết).
-  - Đơn huỷ biến mất khỏi mọi báo cáo (INV-10) và khỏi "còn nợ".
+  - Đơn huỷ biến mất khỏi mọi báo cáo (INV-10) và khỏi "còn nợ". Doanh thu bị trừ ở **ngày bán**, không phải ngày huỷ: huỷ đơn của tháng trước thì phải tải lại sổ Excel tháng trước.
   - Hoàn kho cả sản phẩm **đã ngừng kinh doanh** (không chặn) – hàng thật đã về kho.
   - Không có "huỷ một phần đơn". Trả 1 món trong đơn 3 món = huỷ cả đơn rồi lập đơn mới (hạn chế, chấp nhận).
 
 ### 6.12. Nhập hàng (phiếu nhập)
 - **Mục đích & nguồn:** cộng tồn khi NPP giao hàng; cập nhật giá nhập (PV-15, PGNV, D17).
 - **Ai:** CHỦ, NHÂN VIÊN.
-- **API:** `POST /api/inventory/receipts {supplierId?, note?, updateCostPrice?, items:[{productId, quantity, costPrice}]}`.
-- **Các bước:** khoá các sản phẩm → NPP (nếu có) phải **đang hợp tác** → `SUPPLIER_INACTIVE` → từng dòng: sản phẩm đã ngừng → `PRODUCT_INACTIVE`; `line_total = round(giá nhập × SL)` → tổng > 1.000 tỷ → `RECEIPT_TOO_LARGE` → lưu, mã **`PNyyMMdd-xxxxx`** → mỗi dòng ghi sổ kho `RECEIPT` **+SL** → nếu `updateCostPrice` (mặc định **true** khi không gửi) thì `product.cost_price = giá nhập dòng này`.
+- **API:** `POST /api/inventory/receipts {supplierId?, note?, updateCostPrice?, clientRequestId?, items:[{productId, quantity, costPrice}]}`.
+- **Các bước:** `clientRequestId` đã lưu → trả lại phiếu cũ, cùng mã mà khác nội dung → `RECEIPT_ALREADY_SAVED (409)` (INV-18) → khoá các sản phẩm → NPP (nếu có) phải **đang hợp tác** → `SUPPLIER_INACTIVE` → từng dòng: sản phẩm đã ngừng → `PRODUCT_INACTIVE`; `line_total = round(giá nhập × SL)` → tổng > 1.000 tỷ → `RECEIPT_TOO_LARGE` → lưu, mã **`PNyyMMdd-xxxxx`** → mỗi dòng ghi sổ kho `RECEIPT` **+SL** → nếu `updateCostPrice` (mặc định **true** khi không gửi) thì `product.cost_price = giá nhập dòng này` → nhật ký `STOCK_RECEIPT`.
 - **⚠️ Lưu ý:**
   - Giá nhập sản phẩm = giá **của lần nhập gần nhất** (ghi đè), không tính bình quân. Cùng một phiếu có 2 dòng cùng sản phẩm → dòng **sau** thắng.
   - Phiếu nhập **không huỷ được** (hạn chế đã biết – nhập sai thì CHỦ dùng kiểm kê). Muốn thêm "huỷ phiếu nhập" → loại sổ kho mới (ví dụ `CANCEL_RECEIPT`) qua migration sửa CHECK, khoá phiếu, chống huỷ 2 lần như 6.11.
   - NPP trên phiếu **không bắt buộc** trùng NPP gắn trên sản phẩm.
-- **Test nên có (chưa có):** cộng tồn đúng; cập nhật / không cập nhật giá nhập; NPP ngừng; sản phẩm ngừng; tổng quá lớn.
+- **Test (`InventoryServiceTest`):** cộng tồn đúng; cập nhật / không cập nhật giá nhập; sản phẩm ngừng; bấm lưu 2 lần.
 
 ### 6.13. Kiểm kê (điều chỉnh tồn)
 - **Mục đích:** đếm thực tế rồi sửa tồn hệ thống cho khớp (PGNV, F17); cũng là cách sửa tồn âm sau "vẫn bán" và sửa phiếu nhập sai.
-- **Ai:** **chỉ CHỦ** (`POST /api/inventory/adjustments {productId, actualQty, note?}`).
-- **Các bước:** khoá sản phẩm → `chênh = số thực tế − tồn hệ thống` → chênh = 0 → `NO_CHANGE (400)` → ghi sổ kho `ADJUSTMENT` với thay đổi = chênh (âm hoặc dương), ghi chú mặc định "Kiểm kê".
+- **Ai:** **chỉ CHỦ** (`POST /api/inventory/adjustments {productId, actualQty, expectedStockQty?, note?}`).
+- **Các bước:** khoá sản phẩm → `expectedStockQty` (tồn đang hiện lúc đếm) khác tồn trong CSDL → `CONCURRENT_UPDATE (409)` (INV-19) → `chênh = số thực tế − tồn hệ thống` → chênh = 0 → `NO_CHANGE (400)` → ghi sổ kho `ADJUSTMENT` với thay đổi = chênh (âm hoặc dương), ghi chú mặc định "Kiểm kê" → nhật ký `STOCK_ADJUST`.
 - **⚠️ Lưu ý:** người dùng nhập **số thực tế**, không nhập số chênh. Không đổi giá nhập. Số thực tế ≥ 0.
 
 ### 6.14. Sổ kho (lịch sử biến động)
@@ -482,7 +518,7 @@ Sơ đồ ERD đầy đủ: `docs/diagram/erd.mmd`. Đặc tả bảng: `docs/de
 - **Mục đích:** người dùng lớn tuổi phải hiểu thông báo (N01); lỗi bất ngờ không được "im lặng" (kịch bản xấu nhóm 3); quản trị viên tra được lỗi theo mã (D22).
 - **Quy tắc:**
   1. Lỗi nghiệp vụ: code nghiệp vụ ném `ApiException(status, CODE, "câu tiếng Việt", details?)` – **không** tự bắt rồi trả 500 trong controller.
-  2. `GlobalExceptionHandler` đổi mọi loại lỗi thành `{code, message, details}` – bảng đầy đủ ở `frontendInstruction.md` §3.2. Tên trường kỹ thuật đổi sang tiếng Việt qua `FieldLabels` ("items[0].quantity" → "Dòng 1 – Số lượng").
+  2. `GlobalExceptionHandler` đổi mọi loại lỗi thành `{code, message, details}` – bảng đầy đủ ở `design/frontendInstruction.md` §3.2. Tên trường kỹ thuật đổi sang tiếng Việt qua `FieldLabels` ("items[0].quantity" → "Dòng 1 – Số lượng").
   3. Lỗi bất ngờ → `INTERNAL_ERROR (500)`, message chứa mã `E-XXXXXX`, `details.errorCode`; ghi bảng `error_log` bằng **transaction riêng** (`REQUIRES_NEW`) để không bị rollback cùng nghiệp vụ; ghi thất bại thì vẫn trả mã và ghi file log. Client ngắt kết nối giữa chừng → bỏ qua, không ghi.
   4. ADMIN: `GET /api/admin/errors?unresolvedOnly=`, `GET /api/admin/errors/{id}` (kèm stack trace), `POST /api/admin/errors/{id}/resolve {resolved}`.
 - **⚠️ Lưu ý:** mã `E-XXXXXX` dùng bộ ký tự **không có ký tự dễ nhầm** (0/O, 1/I/L) vì người dùng đọc qua điện thoại. Giữ khi refactor.
@@ -493,10 +529,14 @@ Sơ đồ ERD đầy đủ: `docs/diagram/erd.mmd`. Đặc tả bảng: `docs/de
 | Tiền (giá, giảm giá, đã trả, đơn giá) | Số nguyên, 0 … 10.000.000.000 | `Limits.MAX_MONEY`, `@Digits(11,0)` | Quán nhỏ; chặn gõ thừa số 0; vừa `DECIMAL(15,0)` |
 | Số lượng | > 0 (dòng đơn / phiếu), ≤ 1.000.000, ≤ 2 số lẻ | `Limits.MAX_QTY`, `@Digits(7,2)` | Gạch m², ống mét; khớp `DECIMAL(12,2)`, không để CSDL tự làm tròn |
 | Tổng một đơn / phiếu | ≤ 1.000 tỷ | `Limits.MAX_DOCUMENT_TOTAL` | Phát hiện nhập nhầm |
-| Tồn | |tồn| ≤ 1 tỷ | `Limits.MAX_STOCK` | Vừa cột, phát hiện nhập nhầm |
+| Tồn | trong khoảng −1 tỷ tới 1 tỷ | `Limits.MAX_STOCK` | Vừa cột, phát hiện nhập nhầm |
 | Số dòng một đơn | ≤ 200 | `@Size(max=200)` | Chống request khổng lồ |
 | Khoảng tra cứu đơn | ≤ 366 ngày | `Limits.MAX_SEARCH_DAYS` | Hiệu năng |
-| SĐT | chữ số, khoảng trắng, `+ - . ( )` | `Limits.PHONE_REGEX` | |
+| SĐT khách, NPP | chữ số, khoảng trắng, `+ - . ( )` | `Limits.PHONE_REGEX` | |
+| SĐT đăng nhập | 9–11 chữ số | `Limits.LOGIN_PHONE_REGEX` | Là tên đăng nhập nên phải một kiểu duy nhất |
+| Mật khẩu | 8 ký tự trở lên, ≤ 72 byte, không dễ đoán | `SecretRules` | BCrypt chỉ dùng 72 byte đầu |
+| PIN | 4–6 chữ số, không lặp / liên tiếp | `Limits.PIN_REGEX`, `SecretRules` | |
+| Kích thước một yêu cầu | ≤ 1 MB (ảnh: ≤ 2 MB mỗi file, lưu ≤ 1 MB) | `RequestSizeFilter`, `application.properties` | Chống gửi gói khổng lồ |
 
 Kiểm tra ở **cả hai phía** (frontend để báo sớm, backend để không tin client). Thêm trường số mới → dùng lại hằng số trong `Limits`, thêm nhãn vào `FieldLabels`.
 
@@ -515,6 +555,16 @@ Kiểm tra ở **cả hai phía** (frontend để báo sớm, backend để khô
 ### 6.24. Ô nhập tiền và số tiền bằng chữ (GY-4, D26 – thêm 21/12/2026)
 - Ô tiền tự chấm hàng nghìn khi gõ (80000 → 80.000); dòng chữ nhỏ dưới ô là số tiền bằng chữ ("Tám mươi nghìn đồng").
 - Quy tắc kiểm tra số **không đổi** (6.22): giao diện vẫn dùng `checkMoney` (chấp nhận "80.000"), backend nhận số nguyên như cũ.
+- Chữ **không lưu** vào CSDL, luôn đọc lại từ con số.
+
+### 6.25. Nhật ký thao tác (thêm 25/12/2026)
+- **Mục đích:** thiếu tiền, lệch kho thì biết ai đã làm gì. Trước đây sửa giảm tiền khách trả, huỷ đơn, đổi giá, kiểm kê đều không để lại tên người làm.
+- **Ghi những gì** (`entity/activity/ActivityAction`):
+  - Nhóm tiền và kho: thu thêm tiền, sửa giảm số đã trả, huỷ đơn, đổi giá, nhập hàng, kiểm kê, ngừng / kinh doanh lại sản phẩm.
+  - Nhóm tài khoản: tạo, sửa, đặt lại mật khẩu / PIN, tự đổi mật khẩu / PIN, bị khoá vì sai nhiều lần.
+- **Mỗi dòng:** giờ, người làm (id + **tên lúc đó**), việc, đối tượng (loại, id, mã đơn / tên sản phẩm), chi tiết "từ … thành …", địa chỉ mạng của máy.
+- **Ai xem:** CHỦ xem hết (`GET /api/activity?from=&to=`, mặc định 7 ngày gần nhất, tối đa 200 dòng); ADMIN chỉ xem nhóm tài khoản; CHỦ xem lịch sử của một đơn (`GET /api/activity/orders/{id}`). NHÂN VIÊN không xem.
+- **⚠️ Lưu ý:** ghi trong **cùng transaction** với việc chính (INV-20): việc hỏng thì nhật ký cũng không có. Riêng ghi "bị khoá vì gõ sai" thì ghi riêng vì lúc đó không có việc nào thành công. Không ghi mật khẩu, PIN, kể cả bản băm.
 
 ---
 
@@ -535,7 +585,12 @@ Kiểm tra ở **cả hai phía** (frontend để báo sớm, backend để khô
 | Báo cáo, xuất Excel | ❌ | ✅ | ❌ | `/api/reports/**` → OWNER |
 | (21/12) Thêm / đổi / xoá ảnh sản phẩm | ❌ | ✅ | ❌ | `POST/DELETE /api/products/**` → OWNER (luật sẵn có) |
 | (21/12) Xem ảnh sản phẩm, in hoá đơn, đọc thông tin cửa hàng | ❌ | ✅ | ✅ | `/api/**` OWNER, STAFF |
-| Đổi người bằng PIN, đổi mật khẩu / PIN của mình | – (không PIN) | ✅ | ✅ | `/api/session/**`, `/api/me/**` |
+| (25/12) Nhật ký thao tác về tiền, kho, giá | ❌ | ✅ | ❌ | `/api/activity/**` + lọc nhóm trong `ActivityLogService` |
+| (25/12) Nhật ký tài khoản, đăng nhập | ✅ | ✅ | ❌ | `/api/activity` |
+| Đổi mật khẩu của mình | ✅ | ✅ | ✅ | `/api/auth/me/password` |
+| Đổi người bằng PIN, đổi PIN của mình | – (không PIN) | ✅ | ✅ | `/api/auth/switch`, `/api/auth/me/pin` |
+
+**Giá nhập với NHÂN VIÊN:** giao diện không hiện cột giá nhập ở trang Sản phẩm, nhưng API vẫn trả `costPrice` vì nhân viên lập phiếu nhập và phải gõ giá nhập (D15). Cái được giấu thật sự là doanh thu và lợi nhuận.
 
 **⚠️ Thứ tự các dòng `requestMatchers` trong `SecurityConfig` có ý nghĩa** (luật cụ thể đứng trước luật chung `/api/**`). Refactor đảo thứ tự = có thể mở quyền cho NV.
 
@@ -543,8 +598,10 @@ Kiểm tra ở **cả hai phía** (frontend để báo sớm, backend để khô
 
 ## 8. Hợp đồng API phải giữ nguyên
 
-- Danh sách endpoint, JSON mẫu, mã lỗi: **`docs/frontendInstruction.md` mục 3–4 và 8** là hợp đồng. Frontend hiện tại phụ thuộc vào đúng tên trường, mã lỗi và các hành vi mặc định sau:
-  - `paidAmount` không gửi = trả đủ (6.8); `paidAmount` khi thu nợ = **tổng** đã trả (6.10).
+- Danh sách endpoint, JSON mẫu, mã lỗi: **`design/frontendInstruction.md` mục 3–4 và 8** là hợp đồng. Frontend hiện tại phụ thuộc vào đúng tên trường, mã lỗi và các hành vi mặc định sau:
+  - `paidAmount` không gửi = trả đủ (6.8); `paidAmount` khi thu nợ = **tổng** đã trả, kèm `expectedPaidAmount` bắt buộc (6.10).
+  - `clientRequestId` khi lưu đơn / phiếu nhập: gửi lại đúng mã cũ khi bấm lưu lại, đổi mã khi bắt đầu giỏ mới (6.8, 6.12).
+  - `409 CONCURRENT_UPDATE` → tải lại số mới cho người dùng xem, **không** tự gửi lại.
   - Lỗi `INSUFFICIENT_STOCK` có `details` là danh sách thiếu hàng; gửi lại với `allowNegativeStock=true` để "vẫn bán".
   - `DELETE /api/suppliers/{id}` trả `{productCount}`.
   - Ngày giờ dạng ISO không múi giờ (`2026-12-05T20:15:03`), hiểu là giờ VN; tiền là số (không phải chuỗi).
@@ -558,7 +615,7 @@ Kiểm tra ở **cả hai phía** (frontend để báo sớm, backend để khô
 ### 9.1. Nguyên tắc
 1. **Hành vi trước, cấu trúc sau.** Viết / bổ sung test chụp hành vi (mục 3 cột "Test hiện có" – những chỗ ghi "chưa có" là ưu tiên) **trước** khi đụng code.
 2. **Từng bước nhỏ, luôn chạy được** (AGENTS luật 8). Mỗi bước: build + test xanh + commit.
-3. **Không sửa migration cũ** (INV-17). Đổi schema = migration mới; nhớ profile demo có V9xx nên cần `out-of-order: true` ở `application-demo.yml` (đã bật).
+3. **Không sửa migration cũ** (INV-17). Đổi schema = migration mới; nhớ profile demo có V9xxx nên cần `out-of-order` ở `application-demo.properties` (đã bật).
 4. **Giữ ranh giới module** (mục 2.3). Nếu tách thành nhiều Maven module / microservice: đọc lại D13 – **lưu đơn + trừ kho phải cùng transaction**, nên `sales` và kho lõi phải ở cùng một service/CSDL.
 5. **Giữ comment tiếng Việt chi tiết** theo AGENTS luật 9 (phong cách B + C). Code refactor xong mà mất comment = chưa xong.
 6. **Mọi thay đổi tồn đi qua một cửa** (`StockLedger`); **mọi thay đổi trạng thái thanh toán đi qua một cửa** (`applyPayment`). Đừng "tiện tay" set trực tiếp.
@@ -567,9 +624,9 @@ Kiểm tra ở **cả hai phía** (frontend để báo sớm, backend để khô
 1. `common`, `errorlog`, DTO, đổi tên biến / tách hàm nhỏ – rủi ro thấp.
 2. `report` (chỉ đọc) – có test tốt (`ReportServiceTest`, `ExcelExportServiceTest`).
 3. `catalog` – có `CatalogRulesTest`; nhớ bẫy NPP (6.5) ở cả frontend.
-4. `auth` – cẩn thận `SecurityConfig` (thứ tự luật), filter làm mới tài khoản, bộ đếm PIN trong session.
-5. `inventory` – **viết test trước** (6.12, 6.13 chưa có test).
-6. `sales` – cuối cùng, cẩn thận nhất (6.8, 6.10, 6.11): khoá, thứ tự bước, transaction.
+4. `auth` – cẩn thận `SecurityConfig` (thứ tự luật), `JwtAuthFilter`, bộ đếm số lần sai `AttemptLimiter`.
+5. `inventory` – đã có `InventoryServiceTest`, `StockLedgerTest`; chạy trước và sau khi sửa.
+6. `order` – cuối cùng, cẩn thận nhất (6.8, 6.10, 6.11): khoá, thứ tự bước, transaction.
 7. Frontend – có thể làm song song bất kỳ lúc nào **nếu không đổi API**; giữ đủ mục 8 của `frontendInstruction.md`.
 
 ### 9.3. Những chỗ "trông thừa" nhưng KHÔNG được bỏ
@@ -582,8 +639,10 @@ Kiểm tra ở **cả hai phía** (frontend để báo sớm, backend để khô
 | Sổ kho có cả `stock_after` | tính lại được | xem nhanh lịch sử, phát hiện lệch (INV-03) |
 | `sameSupplier` / `sameCategory` trong `apply()` | rắc rối | cho sửa sản phẩm đang gắn NPP/nhóm đã ẩn mà không mất liên kết |
 | `REQUIRES_NEW` khi ghi `error_log` | thừa | nếu dùng chung transaction, lỗi rollback sẽ xoá luôn nhật ký lỗi |
-| `SessionUserRefreshFilter` | tốn 1 truy vấn | khoá tài khoản có hiệu lực ngay |
-| `TimeZone.setDefault("Asia/Ho_Chi_Minh")` | đã có trong yml | máy chủ cloud để UTC → đơn 6h sáng vào ngày hôm trước |
+| `JwtAuthFilter` đọc lại tài khoản mỗi yêu cầu | tốn 1 truy vấn | khoá tài khoản, đổi mật khẩu có hiệu lực ngay |
+| `clientRequestId` khi lưu đơn / phiếu | thừa vì đã khoá nút lúc gửi | mất mạng rồi bấm lại, F5 rồi bấm lại vẫn không trùng đơn |
+| `expected…` khi thu nợ, kiểm kê, sửa giá | đã khoá dòng rồi mà | khoá chỉ bắt hai người đi lần lượt, không biết người sau đang nhìn số cũ |
+| `TimeZone.setDefault("Asia/Ho_Chi_Minh")` | đã có trong `application.properties` | máy chủ cloud để UTC → đơn 6h sáng vào ngày hôm trước |
 | `Money.round` ở mọi chỗ nhận tiền | thừa vì đã `@Digits` | gọi nội bộ / test có thể truyền số lẻ |
 | `Limits` + `@Digits` + kiểm tra frontend | 3 lớp trùng | frontend để báo sớm, backend để không tin client, CSDL CHECK là lớp cuối |
 
@@ -592,7 +651,7 @@ Kiểm tra ở **cả hai phía** (frontend để báo sớm, backend để khô
 - `ReportService.checkRange` chưa giới hạn độ dài khoảng như tra cứu đơn → có thể thêm (ví dụ 3 năm).
 - Logic `stockStatus` (6.6) và `findLowStock` (6.15) là 2 chỗ định nghĩa "sắp hết" → gom về một chỗ.
 - Báo cáo bán chạy theo doanh thu dùng giá trước giảm giá đơn (6.17) → có thể phân bổ giảm giá, nhưng phải ghi rõ.
-- Chưa có test cho nhập hàng, kiểm kê, cảnh báo sắp hết, huỷ đơn (ở mức service) → nên viết.
+- Chưa có test cho cảnh báo sắp hết (6.15) → nên viết.
 - Kiểm tra tiền / số lượng ở frontend lặp lại ở nhiều file → đã gom vào `Ui.checkMoney / checkQty`; framework mới nên giữ 1 hàm dùng chung.
 
 ### 9.5. Checklist trước khi merge
@@ -600,9 +659,9 @@ Kiểm tra ở **cả hai phía** (frontend để báo sớm, backend để khô
 - [ ] Chạy demo, thử tay mục 11.
 - [ ] INV-03 (SQL kiểm tra sổ kho) trả rỗng trên CSDL demo sau khi bán / huỷ / nhập / kiểm kê thử.
 - [ ] Không còn `double`/`float` cho tiền; `setStockQty` chỉ trong `StockLedger`.
-- [ ] Đăng nhập bằng `nhanvien` gọi API báo cáo / huỷ đơn / kiểm kê / sửa sản phẩm → 403.
+- [ ] Đăng nhập bằng tài khoản nhân viên gọi API báo cáo / huỷ đơn / kiểm kê / sửa sản phẩm → 403.
 - [ ] Không sửa file migration cũ.
-- [ ] Comment tiếng Việt đầy đủ; cập nhật `PLAN.md`, `decisions.md`, `frontendInstruction.md` nếu có đổi.
+- [ ] Comment tiếng Việt đầy đủ; cập nhật `NHAT_KY_SUA_LOI.md`, `decisions.md`, `frontendInstruction.md`, `GIAI_THICH_NGHIEP_VU.md` nếu có đổi.
 
 ---
 
@@ -622,7 +681,7 @@ Khách đã bỏ Sapo vì "nhiều chức năng, phức tạp" (PV-19). Các m�
 
 ## 11. Bộ kiểm thử hồi quy tối thiểu
 
-Chạy trên profile demo (`.\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=demo"`), tài khoản `me/me123` (CHỦ), `nhanvien` (NV), `admin` – mật khẩu / PIN xem `scripts/gen_demo_users.py`.
+Chạy trên profile demo (`cd backend; .\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=demo"`). Tài khoản dùng thử (chỉ có ở chế độ demo, trang đăng nhập cũng có nút hiện sẵn): 0900000002 / `me123` (CHỦ, PIN 2222), 0900000004 / `nhanvien123` (NV, PIN 4444), 0900000000 / `admin123` (ADMIN).
 
 | # | Kịch bản | Kết quả đúng | Quy tắc |
 |---|---|---|---|
@@ -639,15 +698,22 @@ Chạy trên profile demo (`.\mvnw.cmd spring-boot:run "-Dspring-boot.run.profil
 | R11 | Sửa giá bán sản phẩm sau khi đã bán | Báo cáo kỳ cũ không đổi | INV-07 |
 | R12 | NV gọi `/api/reports/revenue` | 403 | 7 |
 | R13 | ADMIN khoá NV đang đăng nhập | NV bị đăng xuất ở thao tác tiếp theo | 6.3 |
-| R14 | Đổi người: sai PIN 5 lần | Khoá đổi người 5 phút | 6.2 |
+| R14 | Đổi người: sai PIN 5 lần | Khoá PIN của người đó 5 phút; sang máy khác thử cũng vẫn khoá | 6.2 |
 | R15 | Xuất Excel tháng | Mỗi ngày có bán 1 dòng; tổng = báo cáo doanh thu tháng đó | 6.20 |
 | R16 | SQL INV-03 | Rỗng | INV-03 |
 | R17 | (21/12) CHỦ thêm ảnh chụp điện thoại 5–10 MB cho 1 sản phẩm | Ảnh được thu nhỏ < 1 MB và lưu; thẻ sản phẩm ở trang Bán hàng có ảnh; bấm ảnh không thêm vào giỏ | 6.6, D24 |
 | R18 | (21/12) Gửi file chữ đổi đuôi `.jpg` thẳng vào API ảnh | 400 `IMAGE_INVALID`, không có dòng nào trong `product_image` | 6.6, D24 |
 | R19 | (21/12) Lưu đơn 3 món có giảm giá, trả một phần → In hóa đơn khổ A5 | 1 trang; Cộng tiền hàng − Giảm giá = Tổng cộng = tổng đơn; bằng chữ đúng; có dòng còn nợ | 6.23 |
 | R20 | (21/12) Gõ 80000 vào ô giảm giá | Ô hiện 80.000; dòng dưới "Tám mươi nghìn đồng"; tổng đơn giảm 80.000 | 6.24 |
+| R21 | (25/12) Bấm lưu đơn, ngắt mạng ngay, có mạng lại bấm lưu lần nữa | Đúng 1 đơn, kho trừ 1 lần | 6.8, INV-18 |
+| R22 | (25/12) Hai máy cùng mở một đơn còn nợ, cả hai cùng thu | Máy thứ hai bị từ chối, hiện số mới; không mất lần thu nào | 6.10, INV-19 |
+| R23 | (25/12) Mở form sửa sản phẩm, máy khác nhập hàng đổi giá nhập, rồi mới lưu form | Bị từ chối, giá nhập mới không bị ghi đè | 6.6, INV-19 |
+| R24 | (25/12) Để trống ô "Khách trả" rồi bấm lưu | Báo lỗi dưới ô, không lưu | 6.8 |
+| R25 | (25/12) Tự đổi mật khẩu trên máy A khi máy B đang đăng nhập cùng tài khoản | Máy B bị thoát ở thao tác tiếp theo, máy A dùng tiếp | 6.1 |
+| R26 | (26/12) Huỷ đơn: bấm qua hai bước xác nhận | Đơn đổi thành đã huỷ, tồn cộng lại; nhật ký có tên người huỷ | 6.11, 6.25 |
+| R27 | (26/12) Bấm ô giá nhập bị che của một món, rồi bấm món khác | Chỉ món vừa bấm hiện giá, món trước tự che | 6.6, D26 |
 
-Kịch bản xấu đầy đủ (~45 trường hợp): `docs/review/kich-ban-xau.md`.
+Kịch bản xấu đầy đủ (~45 trường hợp): `docs/review/kich-ban-xau.md` (dự án gốc).
 
 ---
 

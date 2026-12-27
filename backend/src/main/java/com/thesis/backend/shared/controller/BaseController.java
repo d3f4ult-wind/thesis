@@ -2,9 +2,7 @@ package com.thesis.backend.shared.controller;
 
 import java.util.UUID;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
@@ -17,10 +15,9 @@ import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 import org.springframework.web.server.ResponseStatusException;
 
-import com.thesis.backend.service.auth.JWTService;
 import com.thesis.backend.shared.exception.ApiException;
+import com.thesis.backend.shared.util.ClientIp;
 
-import io.jsonwebtoken.Claims;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
 
@@ -28,8 +25,8 @@ import lombok.extern.slf4j.Slf4j;
  * LỚP CHA CỦA MỌI CONTROLLER (bộ khung): lấy người đang đăng nhập + dựng phản hồi lỗi ProblemDetail (RFC 7807).
  *
  * Sửa khi refactor (REFACTOR.md R13, R16) – các chỗ sửa đều ghi chú "(refactor)":
- *   1. getUserHeader(): ưu tiên người đăng nhập do middleware/JwtAuthFilter đặt vào SecurityContext
- *      (dữ liệu đọc lại từ CSDL – luôn mới nhất); không có mới tự giải mã JWT như bộ khung.
+ *   1. getUserHeader(): lấy người đăng nhập do middleware/JwtAuthFilter đặt vào SecurityContext (dữ liệu đọc lại từ CSDL,
+ *      luôn mới nhất). (25/12/2026: bỏ phần tự giải mã JWT của bộ khung, vì token giờ không còn chứa SĐT, vai trò.)
  *   2. handleException(): với ApiException thì thêm "code" (mã lỗi cố định cho frontend, ví dụ INSUFFICIENT_STOCK)
  *      và "details" (chi tiết, ví dụ danh sách hàng thiếu) vào JSON – frontend của dự án gốc dựa vào hai trường này.
  *      Lỗi nào không có code riêng thì code = tên mã HTTP (ví dụ "NOT_FOUND").
@@ -40,9 +37,6 @@ import lombok.extern.slf4j.Slf4j;
 public abstract class BaseController {
     @Value("${app.env}")
     private String _env;
-
-    @Autowired
-    protected JWTService _jwtService;
 
     protected HttpServletRequest getCurrentRequest() {
         ServletRequestAttributes attrs = (ServletRequestAttributes) RequestContextHolder.getRequestAttributes();
@@ -56,25 +50,8 @@ public abstract class BaseController {
         if (auth != null && auth.getPrincipal() instanceof UserHeader me) {
             return me;
         }
-        HttpServletRequest request = getCurrentRequest();
-        if (request == null) {
-            return new UserHeader();
-        }
-        String authHeader = request.getHeader(HttpHeaders.AUTHORIZATION);
-        if (authHeader == null || !authHeader.startsWith("Bearer "))
-            return new UserHeader();
-        try {
-            String token = authHeader.substring(7);
-            Claims claims = _jwtService.extractAllClaims(token);
-            return UserHeader.builder()
-                    .id(claims.get("id", String.class) != null ? claims.get("id", String.class) : "")
-                    .phone(claims.get("phone", String.class) != null ? claims.get("phone", String.class) : "")
-                    .roleCode(claims.get("roleCode", String.class) != null ? claims.get("roleCode", String.class) : "")
-                    .isActive(Boolean.TRUE.equals(claims.get("isActive", Boolean.class)))
-                    .build();
-        } catch (Exception e) {
-            return new UserHeader();
-        }
+        // Chưa đăng nhập (hoặc đang gọi /api/auth/login) -> người dùng rỗng, id = "".
+        return new UserHeader();
     }
 
     protected ResponseEntity<ProblemDetail> handleException(Exception ex) {
@@ -85,9 +62,12 @@ public abstract class BaseController {
         String phone = user.getPhone();
         String method = request != null ? request.getMethod() : "UNKNOWN";
         String path = request != null ? request.getRequestURI() : "UNKNOWN";
-        String ipAddress = getClientIp(request);
-        String traceId = (request != null && request.getHeader("X-Trace-Id") != null)
-                ? request.getHeader("X-Trace-Id")
+        String ipAddress = ClientIp.of(request);
+        // Mã để tìm lại dòng log của đúng yêu cầu này. Người gửi được tự đặt mã qua header X-Trace-Id, nhưng chỉ nhận chữ, số và
+        // dấu gạch nối, tối đa 36 ký tự – không cho chèn chữ lạ vào file log (25/12/2026).
+        String sent = request == null ? null : request.getHeader("X-Trace-Id");
+        String traceId = sent != null && sent.matches("[A-Za-z0-9-]{1,36}")
+                ? sent
                 : UUID.randomUUID().toString().substring(0, 8);
 
         HttpStatusCode status = HttpStatus.INTERNAL_SERVER_ERROR;
@@ -150,14 +130,5 @@ public abstract class BaseController {
         // HttpStatus.resolve: đổi số sang hằng HttpStatus; mã lạ thì null.
         HttpStatus known = HttpStatus.resolve(status.value());
         return known != null ? known.name() : "ERROR";
-    }
-
-    private String getClientIp(HttpServletRequest request) {
-        if (request == null)
-            return "unknown";
-        String xff = request.getHeader("X-Forwarded-For");
-        if (xff != null && !xff.isBlank())
-            return xff.split(",")[0].trim();
-        return request.getRemoteAddr();
     }
 }

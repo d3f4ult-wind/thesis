@@ -1,25 +1,25 @@
-%% KIẾN TRÚC TỔNG THỂ (Chương 4, mục 4.1.1 – Hình "kien_truc.png"). Cập nhật 22/12/2026 theo bản refactor E:\thesis:
-%% đăng nhập JWT (không còn phiên + CSRF), mã nguồn chia theo tầng, lỗi trả về dạng ProblemDetail.
+%%{init: {"theme":"neutral","themeVariables":{"fontSize":"17px","primaryColor":"#ffffff","primaryBorderColor":"#333333","primaryTextColor":"#000000","lineColor":"#333333","clusterBkg":"#ffffff","clusterBorder":"#555555","edgeLabelBackground":"#ffffff"},"flowchart":{"nodeSpacing":30,"rankSpacing":32,"padding":9,"wrappingWidth":460,"curve":"linear"}}}%%
+%% KIẾN TRÚC TỔNG THỂ (Chương 4, mục 4.1.1 – Hình "kien_truc.png"). Cập nhật 25/12/2026.
+%% Mũi tên liền = đường đi của một yêu cầu; nét đứt = gọi phụ (bộ nhớ đệm, xử lý lỗi).
 flowchart TB
-    subgraph Client[Thiết bị người dùng]
-        PC[Trình duyệt máy tính tại quầy]
-        MB["Trình duyệt điện thoại<br/>(có thể cài như app – PWA)"]
+    PC["Trình duyệt trên máy tính ở quầy, trên điện thoại"]
+    subgraph App[" "]
+        ST["Trang tĩnh HTML, CSS, JavaScript"]
+        FIL["Bộ lọc: chặn yêu cầu quá lớn,<br/>kiểm tra access token (JWT), phân quyền theo vai trò"]
+        CTRL["controller: nhận JSON, kiểm tra dữ liệu"]
+        SVC["service: xử lý nghiệp vụ trong giao dịch,<br/>ghi nhật ký thao tác"]
+        REPO["repository: Spring Data JPA"]
+        CACHE[("Bộ nhớ đệm Caffeine:<br/>refresh token,<br/>bộ đếm gõ sai")]
+        TEN["Ứng dụng Spring Boot,<br/>đóng gói thành một tệp JAR"]
+        GEH["Xử lý lỗi chung:<br/>câu báo lỗi, mã lỗi,<br/>ghi nhật ký lỗi"]
     end
-    subgraph App["Một ứng dụng Spring Boot duy nhất (tệp JAR)"]
-        direction TB
-        ST["Trang tĩnh HTML/CSS/JS – View<br/>bán hàng, sản phẩm, kho, đơn hàng,<br/>báo cáo, quản trị, in hoá đơn"]
-        SEC["Spring Security + JwtAuthFilter<br/>kiểm tra access token, đọc lại tài khoản,<br/>phân quyền theo vai trò"]
-        CTRL["controller – REST API<br/>nhận JSON, kiểm tra dữ liệu"]
-        SVC["service – nghiệp vụ, @Transactional<br/>auth · account · catalog · inventory · order · report"]
-        REPO[repository – Spring Data JPA]
-        GEH["GlobalExceptionHandler<br/>lỗi dạng ProblemDetail + ErrorLogService"]
-        CACHE[("Bộ nhớ đệm Caffeine<br/>refresh token, bộ đếm sai PIN")]
-    end
-    DB[("MySQL 8 – InnoDB<br/>cấu trúc do Flyway quản lý (V0001–V0005)")]
-    PC & MB -- "HTTP(S): trang tĩnh" --> ST
-    PC & MB -- "HTTP(S): JSON, header Authorization: Bearer" --> SEC --> CTRL --> SVC --> REPO --> DB
+    DB[("MySQL 8<br/>cấu trúc do Flyway quản lý, V0001 đến V0008")]
+    PC -- "tải trang" --> ST
+    PC -- "gọi API (JSON)" --> FIL
+    ST ~~~ TEN
+    FIL --> CTRL --> SVC --> REPO --> DB
     SVC -.- CACHE
-    ST ~~~ CTRL
-    CTRL -. lỗi .-> GEH
-    SVC -. lỗi .-> GEH
-    GEH -. ghi nhật ký lỗi .-> DB
+    CTRL -. "lỗi" .-> GEH
+    GEH -.-> DB
+    %% TEN chỉ là dòng chữ ghi tên khung, không phải một khối của hệ thống
+    style TEN fill:none,stroke:none,font-weight:bold

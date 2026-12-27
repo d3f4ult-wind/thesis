@@ -1,5 +1,7 @@
 package com.thesis.backend.service.account;
 
+import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
@@ -12,10 +14,14 @@ import com.thesis.backend.dto.account.request.UpdateAccountRequest;
 import com.thesis.backend.dto.account.response.AccountResponse;
 import com.thesis.backend.entity.account.Account;
 import com.thesis.backend.entity.account.Role;
+import com.thesis.backend.entity.activity.ActivityAction;
 import com.thesis.backend.repository.account.AccountRepository;
+import com.thesis.backend.service.activity.ActivityLogService;
+import com.thesis.backend.service.auth.AttemptLimiter;
 import com.thesis.backend.service.seller.SellerService;
 import com.thesis.backend.shared.constant.ErrorMessage;
 import com.thesis.backend.shared.encrypt.Encrypt;
+import com.thesis.backend.shared.encrypt.SecretRules;
 import com.thesis.backend.shared.exception.ApiException;
 
 import lombok.RequiredArgsConstructor;
@@ -34,6 +40,9 @@ import lombok.RequiredArgsConstructor;
  *   4. Không tự khoá chính mình; không khoá ADMIN cuối cùng (kẻo không ai quản trị được nữa).
  *   5. Đổi tên / khoá tài khoản -> đồng bộ tên / trạng thái của người bán tương ứng.
  *   6. Tự đổi mật khẩu / PIN phải nhập đúng mật khẩu hiện tại.
+ *   7. (25/12/2026) Mật khẩu / PIN mới phải qua shared/encrypt/SecretRules (đủ dài, không quá dễ đoán).
+ *   8. (25/12/2026) Đổi / đặt lại mật khẩu, PIN và khoá tài khoản -> tài khoản đó bị đăng xuất khỏi mọi máy.
+ *   9. (25/12/2026) Mọi thay đổi đều ghi vào nhật ký thao tác (ActivityLogService). Không bao giờ ghi mật khẩu / PIN vào nhật ký.
  */
 // @Service: đánh dấu đây là lớp nghiệp vụ, Spring tự tạo một đối tượng và "tiêm" vào nơi cần.
 // @RequiredArgsConstructor (Lombok): sinh constructor nhận mọi trường "final" -> Spring truyền phụ thuộc vào đó.
@@ -44,6 +53,12 @@ public class AccountService {
     // Quy ước bộ khung: trường được tiêm đặt tên bắt đầu bằng "_".
     private final AccountRepository _accountRepository;
     private final SellerService _sellerService;
+    private final AttemptLimiter _limiter;
+    private final ActivityLogService _activityLog;
+
+    /** Luật cho ô "mật khẩu hiện tại": sai 5 lần thì khoá 5 phút. Chặn người mượn máy đang mở rồi ngồi dò để đổi mật khẩu của chủ. */
+    private static final AttemptLimiter.Rule PASSWORD_CHECK = new AttemptLimiter.Rule("password_check", 5,
+            Duration.ofHours(24), 5, "PASSWORD_CHECK_BLOCKED", ErrorMessage.PASSWORD_CHECK_BLOCKED);
 
     /**
      * Danh sách mọi tài khoản cho màn hình quản trị, cũ trước mới sau.
@@ -61,14 +76,15 @@ public class AccountService {
     /**
      * Tạo tài khoản mới.
      *
-     * Ví dụ: createAccount({phone 0900000005, "Nhân viên B", STAFF, "nhanvienb", PIN "5555"})
+     * Ví dụ: createAccount({phone 0900000005, "Nhân viên B", STAFF, "meo muop 1970", PIN "2580"})
      *   -> tạo người bán "Nhân viên B" + tài khoản gắn với người bán đó.
      *
      * @param req dữ liệu đã kiểm tra định dạng (@Valid ở controller)
      * @return tài khoản vừa tạo
      * @throws ApiException 400 PHONE_TAKEN nếu SĐT đã có người dùng;
+     *                      400 PASSWORD_WEAK / PIN_WEAK nếu mật khẩu / PIN quá ngắn hoặc quá dễ đoán;
      *                      400 PIN_REQUIRED nếu OWNER / STAFF không có PIN;
-     *                      400 DUPLICATE_SELLER (từ SellerService) nếu tên trùng người bán đã có
+     *                      400 SELLER_NAME_TAKEN (từ SellerService) nếu tên trùng người bán đã có
      */
     @Transactional
     public AccountResponse createAccount(CreateAccountRequest req) {
@@ -76,6 +92,7 @@ public class AccountService {
         if (_accountRepository.existsByPhone(req.phone())) {
             throw ApiException.badRequest("PHONE_TAKEN", String.format(ErrorMessage.ACCOUNT_PHONE_TAKEN, req.phone()));
         }
+        SecretRules.requireGoodPassword(req.password(), req.phone());   // mật khẩu đủ dài, không quá dễ đoán
         String displayName = req.displayName().trim();
 
         // Bước 2: dựng entity. Account.builder() do @Builder (Lombok) sinh ra: gọi lần lượt từng trường rồi build().
@@ -93,13 +110,16 @@ public class AccountService {
             if (!StringUtils.hasText(req.pin())) {
                 throw ApiException.badRequest("PIN_REQUIRED", ErrorMessage.ACCOUNT_PIN_REQUIRED);
             }
+            SecretRules.requireGoodPin(req.pin());
             account.setPinHashed(Encrypt.encode(req.pin()));
             account.setSellerId(_sellerService.createSeller(displayName));
         }
         // ADMIN: không PIN, không người bán (quy tắc 2) – req.pin() bị bỏ qua.
 
-        // Bước 4: lưu. save() trả về entity đã có id (UUID do Hibernate sinh).
-        return AccountResponse.from(_accountRepository.save(account));
+        // Bước 4: lưu. save() trả về entity đã có id (UUID do Hibernate sinh). Ghi nhật ký rồi trả kết quả.
+        Account saved = _accountRepository.save(account);
+        log(ActivityAction.ACCOUNT_CREATE, saved, "SĐT " + saved.getPhone() + ", vai trò " + roleName(req.role()));
+        return AccountResponse.from(saved);
     }
 
     /**
@@ -117,6 +137,7 @@ public class AccountService {
     public AccountResponse updateAccount(UUID id, UpdateAccountRequest req, UUID currentAdminId) {
         Account account = findAccount(id);
         Role currentRole = account.role();
+        List<String> changes = new ArrayList<>();   // gom các thay đổi thành câu để ghi nhật ký ở bước 5
 
         // Bước 1: đổi vai trò – chỉ OWNER <-> STAFF (quy tắc 3).
         if (req.role() != null && req.role() != currentRole) {
@@ -124,6 +145,7 @@ public class AccountService {
                 throw ApiException.badRequest("ROLE_CHANGE_NOT_ALLOWED", ErrorMessage.ACCOUNT_ROLE_CHANGE_NOT_ALLOWED);
             }
             account.changeRole(req.role());
+            changes.add("vai trò " + roleName(currentRole) + " → " + roleName(req.role()));
         }
 
         // Bước 2: khoá / mở khoá (quy tắc 4). req.active() là Boolean (có thể null) nên kiểm tra null trước;
@@ -139,10 +161,15 @@ public class AccountService {
                 }
             }
             account.setIsActive(req.active());
+            if (!req.active()) {
+                account.revokeSessions();   // khoá -> đăng xuất khỏi mọi máy; sau này mở khoá thì phiên cũ cũng không dùng lại được
+            }
+            changes.add(req.active() ? "mở khoá" : "khoá tài khoản");
         }
 
         // Bước 3: đổi tên hiển thị (bỏ khoảng trắng thừa hai đầu).
-        if (StringUtils.hasText(req.displayName())) {
+        if (StringUtils.hasText(req.displayName()) && !req.displayName().trim().equals(account.getDisplayName())) {
+            changes.add("tên \"" + account.getDisplayName() + "\" → \"" + req.displayName().trim() + "\"");
             account.setDisplayName(req.displayName().trim());
         }
 
@@ -152,55 +179,79 @@ public class AccountService {
                     StringUtils.hasText(req.displayName()) ? account.getDisplayName() : null, req.active());
         }
 
+        // Bước 5: ghi nhật ký nếu có thay đổi thật. String.join(", ", ...): nối các câu bằng dấu phẩy.
+        if (!changes.isEmpty()) {
+            log(ActivityAction.ACCOUNT_UPDATE, account, String.join(", ", changes));
+        }
         // Không cần gọi save(): entity đang được Hibernate theo dõi trong giao dịch, tự UPDATE khi kết thúc.
         return AccountResponse.from(account);
     }
 
     /**
-     * ADMIN đặt lại mật khẩu cho người quên mật khẩu.
+     * ADMIN đặt lại mật khẩu cho người quên mật khẩu. Người đó bị đăng xuất khỏi mọi máy.
      *
-     * @throws ApiException 404 nếu không có tài khoản
+     * @return tài khoản vừa đặt lại (controller cần SĐT để bỏ khoá đăng nhập)
+     * @throws ApiException 404 nếu không có tài khoản; 400 PASSWORD_WEAK
      */
     @Transactional
-    public void resetPassword(UUID id, String newPassword) {
-        findAccount(id).setPwHashed(Encrypt.encode(newPassword));
+    public AccountResponse resetPassword(UUID id, String newPassword) {
+        Account account = findAccount(id);
+        SecretRules.requireGoodPassword(newPassword, account.getPhone());
+        account.setPwHashed(Encrypt.encode(newPassword));
+        account.revokeSessions();
+        log(ActivityAction.PASSWORD_RESET, account, null);
+        return AccountResponse.from(account);
     }
 
     /**
-     * ADMIN đặt lại PIN cho người quên PIN.
+     * ADMIN đặt lại PIN cho người quên PIN. Người đó bị đăng xuất khỏi mọi máy.
      *
-     * @throws ApiException 404 nếu không có tài khoản; 400 PIN_NOT_ALLOWED nếu là ADMIN
+     * @throws ApiException 404 nếu không có tài khoản; 400 PIN_NOT_ALLOWED nếu là ADMIN; 400 PIN_WEAK
      */
     @Transactional
     public void resetPin(UUID id, String newPin) {
         Account account = findAccount(id);
         requirePinAllowed(account);
+        SecretRules.requireGoodPin(newPin);
         account.setPinHashed(Encrypt.encode(newPin));
+        account.revokeSessions();
+        log(ActivityAction.PIN_RESET, account, null);
     }
 
     /**
-     * Người dùng tự đổi mật khẩu (quy tắc 6).
+     * Người dùng tự đổi mật khẩu (quy tắc 6). Mọi máy bị đăng xuất; máy đang dùng được AuthController mở lại phiên ngay sau đó.
      *
-     * @throws ApiException 400 WRONG_PASSWORD nếu mật khẩu hiện tại sai
+     * @throws ApiException 400 WRONG_PASSWORD nếu mật khẩu hiện tại sai; 400 PASSWORD_WEAK;
+     *                      429 PASSWORD_CHECK_BLOCKED nếu nhập sai mật khẩu hiện tại 5 lần
      */
     @Transactional
     public void changeOwnPassword(UUID accountId, String currentPassword, String newPassword) {
         Account account = findAccount(accountId);
         requireCurrentPassword(account, currentPassword);
+        SecretRules.requireGoodPassword(newPassword, account.getPhone());
+        if (newPassword.equals(currentPassword)) {
+            throw ApiException.badRequest("PASSWORD_WEAK", "Mật khẩu mới phải khác mật khẩu hiện tại.");
+        }
         account.setPwHashed(Encrypt.encode(newPassword));
+        account.revokeSessions();
+        log(ActivityAction.PASSWORD_CHANGE, account, null);
     }
 
     /**
      * Người dùng tự đổi PIN (quy tắc 6). ADMIN không dùng PIN.
+     * Đổi PIN cũng đăng xuất mọi máy: nếu lộ PIN thì người biết PIN có thể đang mở sẵn tài khoản này ở một máy khác.
      *
-     * @throws ApiException 400 PIN_NOT_ALLOWED (ADMIN) hoặc WRONG_PASSWORD
+     * @throws ApiException 400 PIN_NOT_ALLOWED (ADMIN), WRONG_PASSWORD, PIN_WEAK; 429 PASSWORD_CHECK_BLOCKED
      */
     @Transactional
     public void changeOwnPin(UUID accountId, String currentPassword, String newPin) {
         Account account = findAccount(accountId);
         requirePinAllowed(account);
         requireCurrentPassword(account, currentPassword);
+        SecretRules.requireGoodPin(newPin);
         account.setPinHashed(Encrypt.encode(newPin));
+        account.revokeSessions();
+        log(ActivityAction.PIN_CHANGE, account, null);
     }
 
     // ===================== hàm phụ =====================
@@ -211,11 +262,30 @@ public class AccountService {
         return _accountRepository.findById(id).orElseThrow(() -> ApiException.notFound("Tài khoản", id));
     }
 
-    /** Mật khẩu hiện tại phải đúng (so với bản băm trong CSDL). */
-    private static void requireCurrentPassword(Account account, String currentPassword) {
+    /** Mật khẩu hiện tại phải đúng (so với bản băm trong CSDL). Sai 5 lần liên tiếp thì khoá 5 phút. */
+    private void requireCurrentPassword(Account account, String currentPassword) {
+        AttemptLimiter.Counter counter = new AttemptLimiter.Counter(PASSWORD_CHECK, account.getId().toString());
+        _limiter.begin(counter);
         if (!Encrypt.matches(currentPassword, account.getPwHashed())) {
+            _limiter.failed(counter);
             throw ApiException.badRequest("WRONG_PASSWORD", ErrorMessage.ACCOUNT_WRONG_PASSWORD);
         }
+        _limiter.clear(counter);
+    }
+
+    /** Ghi một dòng nhật ký về tài khoản. Người làm = người đang đăng nhập, ActivityLogService tự lấy. */
+    private void log(ActivityAction action, Account account, String detail) {
+        _activityLog.record(action, ActivityLogService.REF_ACCOUNT, account.getId(), account.getDisplayName(), detail);
+    }
+
+    /** Tên tiếng Việt của vai trò để ghi vào nhật ký. */
+    private static String roleName(Role role) {
+        // switch dạng mũi tên (Java 14+): mỗi trường hợp trả về một giá trị.
+        return switch (role) {
+            case ADMIN -> "Quản trị";
+            case OWNER -> "Chủ";
+            case STAFF -> "Nhân viên";
+        };
     }
 
     /** ADMIN không dùng PIN (quy tắc 2). */

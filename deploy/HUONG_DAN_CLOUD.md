@@ -41,7 +41,7 @@ Máy quán (Windows) ◀──SFTP chỉ đọc── /srv/qlbh-sftp/sao-luu  �
 ## 0. Chuẩn bị trên máy dev
 
 1. **Chạy test** (PowerShell, trong `E:\thesis\backend`, cần MySQL của máy dev đang chạy như mọi lần):
-   `.\mvnw.cmd test` → phải `BUILD SUCCESS`, `Tests run: 39, Failures: 0, Errors: 0`.
+   `.\mvnw.cmd test` → phải `BUILD SUCCESS`, dòng `Tests run: ...` có `Failures: 0, Errors: 0`.
    Docker trên máy chủ build với `-DskipTests` nên test phải chạy ở đây.
 2. **Commit** các thư mục `backend\`, `frontend\`, `deploy\` (mọi thay đổi muốn đưa lên). Lệnh đóng gói ở bước 6 chỉ lấy file **đã commit**
    – nhờ vậy `backend\.env` (đã nằm trong `.gitignore`) **không bao giờ** bị gửi lên máy chủ.
@@ -225,11 +225,11 @@ docker compose exec app ls -a /app      # chỉ thấy app.jar và frontend – 
 
 1. Đăng nhập bằng **số điện thoại** `APP_ADMIN_PHONE` + `APP_ADMIN_PASSWORD` → menu tài khoản → **Đổi mật khẩu** ngay.
 2. ADMIN tạo tài khoản cho bố, mẹ, con gái (CHỦ) và nhân viên (nếu có): mỗi người đăng nhập bằng **SĐT của mình**, **mật khẩu riêng ≥ 12 ký tự**
-   (ứng dụng chỉ chặn dưới 6 – quy định khi bàn giao phải chặt hơn) + **PIN riêng** (dùng khi đổi người trên cùng máy).
+   (ứng dụng chặn dưới 8 ký tự và các mật khẩu dễ đoán – quy định khi bàn giao nên chặt hơn) + **PIN riêng** (dùng khi đổi người trên cùng máy).
 3. Xoá giá trị `APP_ADMIN_PASSWORD` trong `.env` (để trống) – không còn dùng tới: `nano .env` rồi `docker compose up -d`
    (tạo lại container app với cấu hình mới; dữ liệu nằm trong volume MySQL nên không mất).
 4. CSDL thật **trống** (không bật profile `demo`): nhập danh mục, nhà cung cấp, sản phẩm, tồn đầu kỳ.
-5. Cài "app" lên điện thoại từng người: `HUONG_DAN_APP_VA_TU_XA.md` mục 5.
+5. Cài "app" lên điện thoại từng người: `HUONG_DAN_APP_VA_TU_XA.md` mục 6.
 
 ## 8. Sao lưu hằng đêm + khôi phục thử
 
@@ -367,14 +367,14 @@ bash ~/qlbh/deploy/cloud/sao-luu.sh
 cp ~/qlbh.tar.gz ~/qlbh-$(date +%F).tar.gz          # giữ bản để quay lui
 tar -xzf ~/qlbh.tar.gz -C ~/qlbh
 cd ~/qlbh/deploy/cloud && docker compose up -d --build
-docker compose logs -f app                           # Flyway tự chạy migration mới (V0005, V0006...)
+docker compose logs -f app                           # Flyway tự chạy các migration mới
 docker image prune -f                                # dọn image cũ không dùng
 ```
 Giao diện (`frontend/`) nằm trong image nên cập nhật cùng lúc. Sau khi cập nhật, mọi người **tải lại trang** (vuốt xuống trên điện thoại)
 để nhận file JS/CSS mới.
 Quay lui: giải nén lại bản `qlbh-<ngày>.tar.gz` cũ rồi `docker compose up -d --build`. Nếu bản mới đã chạy migration
 thay đổi bảng thì phải khôi phục cả CSDL từ bản sao lưu vừa tạo (mục 8.6) – Flyway không tự "lùi" migration.
-**Không bao giờ sửa file migration đã chạy** (V0001–V0004): Flyway so checksum và sẽ từ chối khởi động.
+**Không bao giờ sửa file migration đã chạy** (các file `V000x` có sẵn): Flyway so checksum và sẽ từ chối khởi động.
 
 ## 12. Lệnh vận hành hay dùng
 
@@ -394,13 +394,14 @@ thay đổi bảng thì phải khôi phục cả CSDL từ bản sao lưu vừa 
 |---|---|
 | Caddy không lấy được chứng chỉ (`docker compose logs caddy` báo lỗi ACME/timeout) | DNS chưa trỏ đúng IP (mục 5) · cổng 80 bị chặn ở Security List hoặc iptables (mục 3) · gõ sai `DOMAIN` trong `.env` |
 | `app` khởi động lại liên tục | `docker compose logs app`: sai `MYSQL_PASSWORD` (đã đổi `.env` SAU lần chạy đầu – biến MySQL chỉ có tác dụng lần đầu) · `IllegalStateException` = CSDL còn trống mà thiếu `APP_ADMIN_PHONE`/`APP_ADMIN_PASSWORD` |
-| Đăng nhập báo lỗi hệ thống (mã E-…) ngay lần đầu | `docker compose logs app | grep -i WeakKey`: `JWT_SECRET` ngắn hơn 32 ký tự → tạo lại bằng `openssl rand -hex 32` rồi `docker compose up -d` |
+| Đăng nhập báo lỗi hệ thống (mã E-…) ngay lần đầu | `docker compose logs app \| grep -i WeakKey`: `JWT_SECRET` ngắn hơn 32 ký tự → tạo lại bằng `openssl rand -hex 32` rồi `docker compose up -d` |
 | Trang trắng / 404 ở mọi trang HTML | Image thiếu giao diện: `docker compose exec app ls /app/frontend` phải thấy `index.html`. Nếu trống → build context sai (phải giải nén đủ `frontend/` cạnh `backend/`) |
 | Báo *Public Key Retrieval is not allowed* | Kết nối JDBC không dùng được TLS. Thêm vào khóa `command:` của app: `--spring.datasource.url=jdbc:mysql://mysql:3306/qlbh?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Ho_Chi_Minh&allowPublicKeyRetrieval=true` (chấp nhận được vì kết nối nằm trong mạng nội bộ Docker) |
 | Cứ khoảng 15 phút lại bị đá về trang đăng nhập | Truy cập bằng `http://IP` thay vì `https://tên-miền`: cookie `refresh_token` có cờ Secure nên chỉ đi qua HTTPS |
 | Sau khi bỏ chọn "Ghi nhớ đăng nhập", đóng trình duyệt là phải đăng nhập lại | Đúng thiết kế (cookie phiên); tích "Ghi nhớ" thì giữ 7 ngày kể từ lần dùng gần nhất |
 | `docker compose up` báo *required variable … is missing* | Điền biến đó trong `.env` |
 | Ổ đĩa đầy | `docker system df`, `docker image prune -f`; kiểm tra `BACKUP_KEEP_DAYS` |
+| `docker compose logs app` báo `Cấu hình chưa an toàn` rồi thoát | Ứng dụng từ chối chạy thật với khoá JWT mẫu / ngắn, MySQL root, mật khẩu mẫu hoặc chế độ demo. Đọc các dòng ngay dưới câu đó, sửa `.env` rồi `docker compose up -d` |
 | Quên mật khẩu ADMIN (không còn ADMIN nào đăng nhập được) | Ghi một mã băm bcrypt của mật khẩu TẠM thẳng vào CSDL – xem khung ngay dưới bảng |
 
 **Đặt lại mật khẩu ADMIN bằng tay.** Mật khẩu tạm `DoiMatKhauNgay2026` – công khai trong tài liệu này nên **đăng nhập xong phải đổi ngay**.
@@ -408,7 +409,7 @@ Chuỗi `$2b$12$…` dưới đây là mã băm bcrypt (cost 12) của đúng m�
 (dữ liệu demo cũng dùng `$2b$`). Vào MySQL: `docker compose exec mysql mysql -uroot -p qlbh`, rồi **tại dấu nhắc `mysql>`** dán
 (thay số điện thoại ADMIN; gõ ở dấu nhắc để shell không hiểu nhầm các ký tự `$`):
 ```sql
-UPDATE account SET pw_hashed = '$2b$12$CmWEA/bgHMPmtydZle.jZu0HDbLIGquAFavT6SpOaDmKlHWCqKCoW' WHERE phone = '0900000000';
+UPDATE account SET pw_hashed = '$2b$12$CmWEA/bgHMPmtydZle.jZu0HDbLIGquAFavT6SpOaDmKlHWCqKCoW', session_version = session_version + 1 WHERE phone = '0900000000';
 SELECT phone, LEFT(pw_hashed, 7) AS kieu_bam, is_active FROM account WHERE phone = '0900000000';
 exit
 ```
@@ -426,7 +427,7 @@ Phải thấy `Query OK, 1 row affected` (0 row = sai số điện thoại). R�
 4. **Phương án dự phòng:** thuê VPS Ubuntu trả phí (~100–200 nghìn đ/tháng, đúng D02) – làm lại từ mục 3.2 với cùng các file
    `deploy/cloud/`, khôi phục dữ liệu từ bản sao lưu ở máy quán (mục 8.6). Hoặc chuyển sang Cách 1 (`HUONG_DAN_WINDOWS.md`) +
    truy cập từ xa (`HUONG_DAN_APP_VA_TU_XA.md`).
-5. **Trang đăng nhập mở ra Internet**: ứng dụng chưa giới hạn số lần đăng nhập sai (`design/BAO_MAT.md` mục 4) → bắt buộc mật khẩu dài,
+5. **Trang đăng nhập mở ra Internet**: ứng dụng khoá sau 5 lần sai (`design/BAO_MAT.md`), nhưng vẫn nên đặt mật khẩu dài,
    theo dõi Nhật ký lỗi/nhật ký truy cập Caddy. Nếu sau này có tên miền đưa về Cloudflare, có thể đặt thêm Cloudflare Access (OTP email)
    trước trang như Cách 1.
 

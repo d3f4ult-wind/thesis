@@ -58,7 +58,7 @@ if not exist "%~dp0frontend\index.html" (
 
 echo Dang chay QLBH... Mo trinh duyet tren may nay: http://localhost:8080  - Dong cua so nay de tat ung dung.
 REM Tham so sau ten file jar giong the arguments trong qlbh-service.xml (giai thich chi tiet o do).
-"%~dp0jre\bin\java.exe" -Xmx768m -jar "%~dp0qlbh.jar" --server.address=127.0.0.1 --spring.jpa.show-sql=false --springdoc.api-docs.enabled=false --springdoc.swagger-ui.enabled=false
+"%~dp0jre\bin\java.exe" -Xmx768m -jar "%~dp0qlbh.jar" --server.address=127.0.0.1 --server.forward-headers-strategy=native --spring.jpa.show-sql=false --springdoc.api-docs.enabled=false --springdoc.swagger-ui.enabled=false
 
 REM Ung dung dung (vi loi hoac Ctrl+C) thi giu cua so lai de doc thong bao loi.
 pause

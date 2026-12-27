@@ -13,22 +13,22 @@ skinparam actorStyle stick
 actor "Nhân viên" as NV
 rectangle "Phân hệ Sản phẩm và danh mục" {
   package "Tra cứu sản phẩm" {
-    usecase "Xem danh sách sản phẩm (kèm tồn kho, còn / sắp hết / hết)" as XDS
+    usecase "Xem danh sách sản phẩm và tồn kho" as XDS
     usecase "Tìm kiếm theo tên, mã" as TK
     usecase "Lọc theo nhóm hàng" as LOC
     usecase "Xem ảnh sản phẩm (phóng to)" as ANH
-    usecase "Xem giá nhập (che sẵn, bấm Hiện để xem)" as GIANHAP
+    usecase "Xem giá nhập (che sẵn)" as GIANHAP
   }
   package "Quản lý danh mục (chỉ Chủ cửa hàng)" {
-    usecase "Nhập sản phẩm từ Excel (giai đoạn 2 – tạm hoãn)" as EXCEL
+    usecase "Nhập sản phẩm từ Excel (chưa làm)" as EXCEL
     usecase "Thêm sản phẩm" as THEM
     usecase "Kiểm tra thông tin sản phẩm" as KTTT
     usecase "Cập nhật sản phẩm" as CN
     usecase "Ngừng kinh doanh sản phẩm" as NGUNG
-    usecase "Quản lý nhóm hàng (thêm, sửa, ngừng dùng)" as NH
-    usecase "Quản lý nhà phân phối (thêm, sửa, ngừng hợp tác)" as NPP
-    usecase "Khôi phục mục đã ẩn (sản phẩm, nhóm hàng, NPP)" as KP
-    usecase "Gắn ảnh sản phẩm (thêm / đổi / xoá)" as ANHSP
+    usecase "Quản lý nhóm hàng" as NH
+    usecase "Quản lý nhà phân phối" as NPP
+    usecase "Khôi phục mục đã ẩn" as KP
+    usecase "Gắn ảnh sản phẩm (thêm, đổi, xóa)" as ANHSP
   }
 }
 actor "Chủ cửa hàng" as CHU

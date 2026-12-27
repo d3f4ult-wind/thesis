@@ -1,9 +1,9 @@
 /**
- * FILE: static/js/orders.js
+ * FILE: frontend/js/orders.js
  * THUỘC MODULE: Đơn hàng (lịch sử đơn, chi tiết đơn, thu nợ, huỷ đơn).
- * AI GỌI NÓ: static/orders.html.
+ * AI GỌI NÓ: frontend/orders.html.
  *
- * CÔNG DỤNG (cập nhật D15 – mục 4.6, 4.7, 5.3 & mục 7 #3):
+ * CÔNG DỤNG (cập nhật D15 – mục 4.6, 4.7, 5.3 & mục 7):
  * - Lọc đơn theo ngày, người bán (GET /api/sellers), trạng thái thanh toán, và nút nhanh "Đơn còn nợ" (unpaidOnly=true).
  * - F18 (03/12/2026): lọc theo SẢN PHẨM – ô gợi ý lấy từ GET /api/products, gửi productId cho GET /api/orders.
  *   Khi chọn sản phẩm mà khoảng ngày chỉ có 1 ngày, tự mở rộng "Từ ngày" về 3 tháng trước (tra lịch sử thường cần dài).
@@ -11,6 +11,11 @@
  * - Nút "Huỷ đơn" CHỈ hiện với vai trò OWNER; hỏi xác nhận 2 lần ghi rõ hàng sẽ được trả lại kho.
  * - (21/12/2026 – góp ý của chủ cửa hàng) Nút "In hóa đơn" trong chi tiết đơn (đơn chưa huỷ) -> invoice.html (D25);
  *   ô "Số tiền khách trả thêm" tự chấm hàng nghìn, có dòng số tiền bằng chữ (D26).
+ * - (25/12/2026 – sửa sau rà soát, design/NHAT_KY_SUA_LOI.md):
+ *   + Thu nợ gửi kèm số "Khách đã trả" đang hiện trên màn hình. Máy khác vừa thu thì máy chủ từ chối, trang tải lại đơn.
+ *   + CHỦ có nút "Sửa số đã trả" để giảm số tiền lỡ ghi nhầm, bắt buộc ghi lý do.
+ *   + "Đơn còn nợ" tìm trong 5 năm (trước đây chỉ 3 tháng nên nợ cũ bị khuất).
+ *   + CHỦ thấy "Lịch sử thao tác" của đơn: ai thu thêm tiền, ai sửa, ai huỷ, lúc nào (GET /api/activity/orders/{id}).
  */
 (() => {
   let isOwner = false;
@@ -283,16 +288,22 @@
       </div>
       ${collectFormHtml}`;
 
+    if (isOwner) loadOrderHistory(o.id);
+
     if (isCancelled) {
       elDetailFooter.innerHTML = '<button type="button" class="btn btn-outline-secondary ms-auto" data-bs-dismiss="modal">Đóng</button>';
       return;
     }
 
-    // D15: chỉ OWNER thấy nút Huỷ đơn (mục 7 #3)
+    // (25/12/2026) Chỉ CHỦ, và chỉ khi đơn đang ghi khách có trả tiền, thì mới có gì để sửa giảm.
+    const canFixPaid = isOwner && Number(o.paidAmount) > 0;
+
+    // D15: chỉ OWNER thấy nút Huỷ đơn (mục 7)
     elDetailFooter.innerHTML = `
       ${isOwner ? '<button type="button" class="btn btn-outline-danger" id="btn-cancel-order"><i class="bi bi-x-octagon"></i><span>Huỷ đơn</span></button>' : ''}
       <div class="d-flex gap-2 ms-auto flex-wrap justify-content-end">
         <button type="button" class="btn btn-outline-primary" id="btn-print-invoice"><i class="bi bi-printer"></i><span>In hóa đơn</span></button>
+        ${canFixPaid ? '<button type="button" class="btn btn-outline-warning text-dark" id="btn-open-fix-paid"><i class="bi bi-pencil-square"></i><span>Sửa số đã trả</span></button>' : ''}
         ${remaining > 0 ? '<button type="button" class="btn btn-success fw-bold" id="btn-open-collect"><i class="bi bi-cash-coin"></i><span>Thu tiền</span></button>' : ''}
         <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Đóng</button>
       </div>`;
@@ -300,6 +311,7 @@
     document.getElementById('btn-cancel-order')?.addEventListener('click', handleCancelOrder);
     // (D25) In hoá đơn của đơn đang xem (mở invoice.html trong thẻ mới).
     document.getElementById('btn-print-invoice').addEventListener('click', () => Ui.openInvoice(o.id));
+    if (canFixPaid) setupFixPaidBox(o);
 
     if (remaining > 0) {
       const box = document.getElementById('collect-debt-box');
@@ -340,7 +352,153 @@
     }
   }
 
-  /** Gửi PATCH /api/orders/{id}/payment với paidAmount = TỔNG đã trả (mục 4.7). */
+  /**
+   * (25/12/2026) Hiện lịch sử thao tác ở cuối chi tiết đơn – CHỈ CHỦ. Đơn chưa ai đụng vào sau khi bán thì không hiện gì.
+   * Tải riêng, không chờ: lỗi ở đây không ảnh hưởng việc xem đơn.
+   */
+  async function loadOrderHistory(orderId) {
+    try {
+      const rows = await Api.get(`/api/activity/orders/${orderId}`);
+      // Trong lúc chờ, người dùng có thể đã mở đơn khác -> kết quả này không còn đúng chỗ, bỏ qua.
+      if (rows.length === 0 || !currentOrder || currentOrder.id !== orderId) return;
+      document.getElementById('order-history')?.remove();   // vẽ lại đơn sau khi thu tiền: bỏ khối cũ (nếu còn)
+      elDetailBody.insertAdjacentHTML('beforeend', `
+        <div id="order-history" class="mt-3">
+          <h6 class="fw-bold mb-1"><i class="bi bi-clock-history me-1"></i>Lịch sử thao tác</h6>
+          ${rows.map((r) => `
+            <div class="small border-top py-1">
+              <span class="text-muted">${Ui.formatDateTime(r.createdAt)}</span> ·
+              <strong>${Ui.esc(r.actorName)}</strong> – ${Ui.esc(r.actionLabel)}${r.detail ? `: ${Ui.esc(r.detail)}` : ''}
+            </div>`).join('')}
+        </div>`);
+    } catch (err) {
+      /* không tải được lịch sử thì thôi, chi tiết đơn vẫn xem bình thường */
+    }
+  }
+
+  /**
+   * (25/12/2026) Ô "Sửa số đã trả" – CHỈ CHỦ. Dùng khi lỡ ghi khách trả nhiều hơn thực tế.
+   *
+   * Ví dụ: khách trả 300.000 đ nhưng gõ nhầm 3.000.000 đ -> chủ mở đơn, nhập lại 300.000, ghi lý do "gõ thừa số 0".
+   * Chỉ cho nhập số NHỎ HƠN số đang ghi; muốn ghi thêm tiền thì dùng nút "Thu tiền" như bình thường.
+   * Máy chủ tự nối vào ghi chú đơn: "Sửa số đã trả 3.000.000 đ thành 300.000 đ, lý do: gõ thừa số 0".
+   */
+  function setupFixPaidBox(o) {
+    // Bước 1: tạo khung nhập (ẩn sẵn) ở cuối phần chi tiết đơn. insertAdjacentHTML('beforeend'): chèn vào cuối phần tử.
+    elDetailBody.insertAdjacentHTML('beforeend', `
+      <div id="fix-paid-box" class="card border-warning mt-3 d-none">
+        <div class="card-body bg-warning-subtle">
+          <h6 class="fw-bold mb-2"><i class="bi bi-pencil-square me-1"></i>Sửa số tiền khách đã trả – ${Ui.esc(o.code)}</h6>
+          <div class="small mb-2">Đang ghi: <strong>${Api.money(o.paidAmount)}</strong>. Chỉ dùng khi lỡ ghi nhiều hơn số tiền khách trả thật.</div>
+          <div class="mb-2">
+            <label class="form-label fw-semibold mb-1" for="fix-paid-amount">Số tiền khách đã trả thật (đ)</label>
+            <input type="text" inputmode="numeric" data-money class="form-control form-control-lg text-end fw-bold" id="fix-paid-amount" placeholder="Nhập số đúng, 0 = chưa trả đồng nào">
+            <div class="form-text text-end money-words" id="fix-paid-words"></div>
+            <div class="form-text text-end fw-semibold" id="fix-paid-preview"></div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold mb-1" for="fix-paid-reason">Lý do sửa (bắt buộc)</label>
+            <input type="text" class="form-control" id="fix-paid-reason" maxlength="200" placeholder="Ví dụ: gõ thừa một số 0">
+          </div>
+          <div class="d-flex gap-2">
+            <button type="button" class="btn btn-outline-secondary flex-fill" id="btn-cancel-fix-paid">Đóng ô sửa</button>
+            <button type="button" class="btn btn-warning fw-bold flex-fill" id="btn-confirm-fix-paid">Lưu số đúng</button>
+          </div>
+        </div>
+      </div>`);
+
+    // Bước 2: lấy các phần tử vừa tạo để gắn sự kiện.
+    const box = document.getElementById('fix-paid-box');
+    const elAmount = document.getElementById('fix-paid-amount');
+    const elWords = document.getElementById('fix-paid-words');
+    const elPreview = document.getElementById('fix-paid-preview');
+
+    // Bước 3: gõ tới đâu báo trước kết quả tới đó, để chủ thấy khách sẽ còn nợ bao nhiêu trước khi lưu.
+    elAmount.addEventListener('input', () => {
+      const check = Ui.checkMoney(elAmount.value, 'Số tiền khách đã trả');
+      elWords.textContent = check.error ? '' : Ui.moneyToWords(check.value);
+      if (check.error) {
+        elPreview.className = 'form-text text-end text-danger fw-semibold';
+        elPreview.textContent = check.error;
+      } else if (check.value >= Number(o.paidAmount)) {
+        elPreview.className = 'form-text text-end text-danger fw-semibold';
+        elPreview.textContent = `Phải nhỏ hơn số đang ghi (${Api.money(o.paidAmount)}).`;
+      } else {
+        elPreview.className = 'form-text text-end text-dark fw-semibold';
+        elPreview.textContent = `Sau khi sửa khách còn nợ ${Api.money(Number(o.totalAmount) - check.value)}`;
+      }
+    });
+
+    // Bước 4: mở / đóng khung và nút lưu.
+    document.getElementById('btn-open-fix-paid').addEventListener('click', () => {
+      document.getElementById('collect-debt-box')?.classList.add('d-none');   // đóng ô "Thu tiền" cho khỏi nhầm
+      box.classList.remove('d-none');
+      box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      elAmount.focus();
+    });
+    document.getElementById('btn-cancel-fix-paid').addEventListener('click', () => box.classList.add('d-none'));
+    document.getElementById('btn-confirm-fix-paid').addEventListener('click', submitFixPaid);
+  }
+
+  /** Gửi số đã trả đúng (nhỏ hơn số đang ghi) kèm lý do – cùng API với thu nợ. */
+  async function submitFixPaid() {
+    if (!currentOrder || !isOwner) return;
+    // Bước 1: kiểm tra số tiền và lý do ngay trên màn hình.
+    const elAmount = document.getElementById('fix-paid-amount');
+    const elReason = document.getElementById('fix-paid-reason');
+    const check = Ui.checkMoney(elAmount.value, 'Số tiền khách đã trả');
+    if (check.error || check.value >= Number(currentOrder.paidAmount)) {
+      Ui.toast(check.error || 'Số mới phải nhỏ hơn số đang ghi. Muốn ghi thêm tiền thì dùng nút "Thu tiền".', 'warning');
+      elAmount.focus();
+      return;
+    }
+    const reason = elReason.value.trim();
+    if (!reason) {
+      Ui.toast('Nhập lý do sửa để sau này xem lại còn hiểu.', 'warning');
+      elReason.focus();
+      return;
+    }
+    // Bước 2: hỏi lại một lần vì đây là thao tác giảm tiền.
+    const ok = await Ui.confirmModal({
+      title: `Sửa số đã trả của đơn ${currentOrder.code}?`,
+      message: `Từ ${Api.money(currentOrder.paidAmount)} thành ${Api.money(check.value)}.\nLý do: ${reason}\n\nLần sửa này được ghi vào ghi chú của đơn.`,
+      confirmText: 'Đúng, sửa lại',
+      confirmClass: 'btn-warning',
+    });
+    if (!ok) return;
+    // Bước 3: gửi đi, thành công thì vẽ lại đơn và danh sách.
+    await sendPayment(check.value, reason, `Đã sửa số đã trả của đơn ${currentOrder.code}.`);
+  }
+
+  /**
+   * (25/12/2026) Gửi PATCH /api/orders/{id}/payment – dùng chung cho thu nợ và sửa số đã trả.
+   *
+   * @param newPaidTotal TỔNG tiền khách đã trả sau lần này
+   * @param note         ghi chú (thu nợ) hoặc lý do (sửa giảm)
+   * @param successText  câu báo khi xong
+   */
+  async function sendPayment(newPaidTotal, note, successText) {
+    try {
+      currentOrder = await Api.patch(`/api/orders/${currentOrder.id}/payment`, {
+        paidAmount: newPaidTotal,
+        // Số đã trả mà màn hình NÀY đang hiện. Khác với số trong CSDL nghĩa là máy khác vừa thu -> máy chủ từ chối.
+        expectedPaidAmount: Number(currentOrder.paidAmount),
+        note,
+      });
+      Ui.toast(successText, 'success');
+      renderOrderDetail(currentOrder);
+      await loadOrders();
+    } catch (err) {
+      Ui.toast(Ui.errorMessage(err), 'danger', 8000);
+      // Các lỗi nghĩa là "đơn đã khác màn hình của bạn" -> tải lại đơn cho đúng, người dùng nhập lại.
+      if (['ORDER_CANCELLED', 'INVALID_PAYMENT', 'CONCURRENT_UPDATE', 'PAYMENT_DECREASE_FORBIDDEN'].includes(err.code)) {
+        await openOrderDetail(currentOrder.id);
+        await loadOrders();
+      }
+    }
+  }
+
+  /** Thu nợ: số khách trả THÊM + số đã trả -> gửi TỔNG đã trả (mục 4.7). */
   async function submitCollectDebt() {
     if (!currentOrder) return;
     const inputExtra = document.getElementById('collect-extra-amount');
@@ -361,23 +519,12 @@
     }
 
     const newTotalPaid = Number(currentOrder.paidAmount) + extra;
+    // Khoá nút trong lúc gửi để không bấm được hai lần liên tiếp.
     const btn = document.getElementById('btn-confirm-collect');
     btn.disabled = true;
     try {
-      currentOrder = await Api.patch(`/api/orders/${currentOrder.id}/payment`, {
-        paidAmount: newTotalPaid,
-        note: inputNote.value.trim() || null,
-      });
-      Ui.toast(`Đã thu thêm ${Api.money(extra)} cho đơn ${currentOrder.code}.`, 'success');
-      renderOrderDetail(currentOrder);
-      await loadOrders();
-    } catch (err) {
-      Ui.toast(Ui.errorMessage(err), 'danger');
-      // Đơn vừa bị huỷ / vừa được máy khác thu tiền -> tải lại để thấy số mới nhất.
-      if (['ORDER_CANCELLED', 'INVALID_PAYMENT', 'CONCURRENT_UPDATE'].includes(err.code)) {
-        await openOrderDetail(currentOrder.id);
-        await loadOrders();
-      }
+      await sendPayment(newTotalPaid, inputNote.value.trim() || null,
+        `Đã thu thêm ${Api.money(extra)} cho đơn ${currentOrder.code}.`);
     } finally {
       btn.disabled = false;
     }
@@ -451,7 +598,7 @@
 
   elBtnQuickUnpaid.addEventListener('click', () => {
     unpaidOnlyMode = true;
-    elFrom.value = monthsAgoIso(3);
+    elFrom.value = monthsAgoIso(60);   // 5 năm: nợ càng cũ càng cần thấy (máy chủ không giới hạn số ngày cho đơn còn nợ)
     elTo.value = Ui.toIsoDate();
     elPayStatus.value = '';
     syncUnpaidUi();

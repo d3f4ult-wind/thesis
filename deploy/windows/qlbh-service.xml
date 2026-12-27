@@ -45,7 +45,7 @@ BẢO MẬT: file này chứa mật khẩu CSDL + khoá ký JWT -> chỉ cho Adm
                                          (cloudflared chạy trên chính máy này gọi vào localhost:8080).
       server.forward-headers-strategy=native : tin header X-Forwarded-* do cloudflared gửi (đến từ 127.0.0.1 – nằm trong
                                          dải proxy tin cậy mặc định của Tomcat) -> ghi đúng IP người dùng.
-      spring.jpa.show-sql=false        : tắt in từng câu SQL ra log (đang bật cho lúc lập trình).
+      spring.jpa.show-sql=false        : tắt in từng câu SQL ra log (application.properties đã tắt sẵn, ghi lại cho chắc).
       springdoc.api-docs.enabled=false, springdoc.swagger-ui.enabled=false
                                        : tắt trang tài liệu API (Swagger) – lúc lập trình SecurityConfig cho xem tự do.
   -->

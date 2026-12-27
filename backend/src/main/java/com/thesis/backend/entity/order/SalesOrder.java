@@ -92,6 +92,14 @@ public class SalesOrder {
     /** Thời điểm huỷ (null nếu chưa huỷ). */
     private LocalDateTime cancelledAt;
 
+    /**
+     * Mã lần bấm lưu do trình duyệt sinh (25/12/2026 – migration V0006), null với đơn cũ.
+     * Dùng để nhận ra "đơn này đã lưu rồi" khi người bán bấm lưu lại vì mất mạng (OrderService.create, bước 0).
+     * updatable = false: chỉ ghi lúc tạo đơn, sau đó không câu UPDATE nào đổi được.
+     */
+    @Column(unique = true, length = 36, updatable = false)
+    private String clientRequestId;
+
     /** Các món trong đơn (cascade: lưu đơn là lưu luôn các món). */
     @OneToMany(mappedBy = "order", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("id")

@@ -1,9 +1,9 @@
 /**
- * FILE: static/js/products.js
+ * FILE: frontend/js/products.js
  * THUỘC MODULE: Danh mục (Sản phẩm, Nhóm hàng, Nhà phân phối).
- * AI GỌI NÓ: static/products.html.
+ * AI GỌI NÓ: frontend/products.html.
  *
- * CÔNG DỤNG (cập nhật phân quyền D15 – mục 4.3, 4.4, 4.5, 5.5 & mục 7 #3):
+ * CÔNG DỤNG (cập nhật phân quyền D15 – mục 4.3, 4.4, 4.5, 5.5 & mục 7):
  * - OWNER: đầy đủ tìm kiếm, thêm, sửa, ngừng kinh doanh sản phẩm; thêm/sửa/ẩn nhóm hàng & NPP; xem giá nhập.
  * - STAFF: chỉ xem và tìm kiếm; mọi nút thêm/sửa/ẩn và cột giá nhập được ẩn (backend cũng chặn 403).
  *
@@ -21,6 +21,8 @@
  *   -> bấm "Lưu sản phẩm" thì lưu sản phẩm trước rồi mới gửi ảnh (POST /api/products/{id}/image) hoặc xoá ảnh
  *   (DELETE .../image). Ảnh lỗi KHÔNG làm mất thông tin sản phẩm vừa lưu – chỉ báo để chủ thử lại.
  * - Ô giá tự chấm hàng nghìn; dòng chữ nhỏ dưới ô đọc số tiền bằng chữ (D26).
+ * - (25/12/2026) Bấm sửa sản phẩm thì tải lại sản phẩm mới nhất từ máy chủ rồi mới mở form; lúc lưu gửi kèm hai giá đã thấy
+ *   lúc mở form, để không ghi đè giá mà người khác (hoặc phiếu nhập) vừa đổi. Xem design/NHAT_KY_SUA_LOI.md, lỗi số 5.
  */
 (() => {
   let isOwner = false;
@@ -29,6 +31,8 @@
   let suppliers = [];       // TẤT CẢ nhà phân phối (kể cả đã ngừng hợp tác)
   let showHidden = false;   // công tắc "Hiện cả mục đã ẩn" (chỉ CHỦ)
   let searchTimer = null;
+  // Giá bán / giá nhập lúc MỞ form sửa (null khi thêm mới) – gửi lại cho máy chủ để kiểm tra có ai vừa đổi giá không.
+  let editBase = null;
 
   const elQ = document.getElementById('q');
   const elFilterCat = document.getElementById('category');
@@ -413,8 +417,11 @@
         <td>${Ui.esc(p.unit)}</td>
         <td class="money fw-bold text-primary">${Api.money(p.salePrice)}</td>
         <td class="money text-muted owner-only-col cost-cell">
-          <span class="cost-mask" title="Giá nhập đang được che">••••••</span>
-          <span class="cost-value">${Api.money(p.costPrice)}</span>
+          <button type="button" class="btn-cost-one" aria-pressed="false"
+                  data-cost-one="${p.id /* (26/12/2026) bấm: chỉ hiện giá nhập của RIÊNG sản phẩm này – xem toggleOneCost() */}"
+                  title="Bấm để xem / che riêng giá nhập của sản phẩm này" aria-label="Xem giá nhập của ${Ui.esc(p.name)}">
+            <span class="cost-mask">••••••<i class="bi bi-eye"></i></span><span class="cost-value">${Api.money(p.costPrice)}</span>
+          </button>
         </td>
         <td class="money fw-bold">${Api.qty(p.stockQty)}</td>
         <td>${Ui.stockBadge(p.stockStatus)}</td>
@@ -452,18 +459,50 @@
   // ==================== (21/12/2026 – D26) CHE GIÁ NHẬP ====================
   // Chủ cửa hàng: "giá nhập phải được ẩn đi (có nút hiện lên) vì đề phòng khách hàng tò mò nhìn lén".
   // Che bằng giao diện (khách đứng cạnh không đọc được); NHÂN VIÊN thì không bao giờ thấy cột này (CSS role-staff).
+  //
+  // Có HAI cách xem (cách 2 thêm ngày 26/12/2026):
+  //   1. Nút "Hiện hết" trên đầu cột: hiện giá nhập của MỌI sản phẩm. Dùng lúc quầy vắng khách, cần so nhiều món.
+  //   2. Bấm vào ô "••••••" của một dòng: chỉ hiện sản phẩm đó. Dùng lúc khách đang đứng cạnh hỏi bớt giá, chủ chỉ cần liếc
+  //      giá nhập của đúng một món, không để lộ giá các món khác.
+  // Cả hai cách đều tự che lại sau 30 giây, hoặc khi rời trang.
   const COST_AUTO_HIDE_MS = 30000;   // hiện xong 30 giây thì tự che lại
-  let costHideTimer = null;
+  let costHideTimer = null;          // đồng hồ của cách 1 (cả cột)
+  let costOneTimer = null;           // đồng hồ của cách 2 (một dòng)
 
   /** Hiện (true) / che (false) cả cột Giá nhập trong bảng sản phẩm. */
   function setCostRevealed(revealed) {
     clearTimeout(costHideTimer);
+    hideOneCost();   // đổi sang xem cả cột (hoặc che cả cột) thì bỏ trạng thái "đang xem riêng một dòng"
     elProductTable.classList.toggle('cost-revealed', revealed);
     elBtnToggleCost.setAttribute('aria-pressed', String(revealed));
     elBtnToggleCost.innerHTML = revealed
-      ? '<i class="bi bi-eye-slash"></i><span>Che</span>'
-      : '<i class="bi bi-eye"></i><span>Hiện</span>';
+      ? '<i class="bi bi-eye-slash"></i><span>Che hết</span>'
+      : '<i class="bi bi-eye"></i><span>Hiện hết</span>';
     if (revealed) costHideTimer = setTimeout(() => setCostRevealed(false), COST_AUTO_HIDE_MS);
+  }
+
+  /** Che lại ô đang được xem riêng (nếu có). Gọi thừa cũng không sao. */
+  function hideOneCost() {
+    clearTimeout(costOneTimer);
+    const opened = elProductRows.querySelector('.btn-cost-one.is-open');
+    if (!opened) return;
+    opened.classList.remove('is-open');
+    opened.setAttribute('aria-pressed', 'false');
+  }
+
+  /**
+   * Bấm vào ô giá nhập của MỘT dòng: đang che thì hiện, đang hiện thì che lại.
+   *
+   * Mỗi lúc chỉ hiện một dòng: bấm sang dòng khác thì dòng trước tự che. Ví dụ đang xem giá nhập của ấm siêu tốc (272.000 đ),
+   * bấm sang nồi cơm thì ấm siêu tốc lại thành "••••••".
+   */
+  function toggleOneCost(btn) {
+    const wasOpen = btn.classList.contains('is-open');
+    hideOneCost();
+    if (wasOpen) return;   // bấm lần hai vào chính ô đó -> chỉ che lại
+    btn.classList.add('is-open');
+    btn.setAttribute('aria-pressed', 'true');
+    costOneTimer = setTimeout(hideOneCost, COST_AUTO_HIDE_MS);
   }
 
   /**
@@ -656,10 +695,26 @@
     elProdCostPreview.textContent = Ui.moneyToWords(Ui.parseMoney(elProdCostPrice.value, 0));
   }
 
+  /**
+   * (25/12/2026) Bấm vào một sản phẩm để sửa: tải lại sản phẩm đó từ máy chủ RỒI mới mở form.
+   * Tại sao? Danh sách trên màn hình có thể đã mở từ sáng. Trong lúc đó giá nhập đã đổi theo phiếu nhập mới;
+   * mở form bằng số cũ rồi bấm lưu là ghi đè mất giá mới.
+   */
+  async function openProductForEdit(id) {
+    if (!isOwner) return;
+    try {
+      openProductModal(await Api.get(`/api/products/${id}`));
+    } catch (err) {
+      Ui.toast(Ui.errorMessage(err), 'danger');
+    }
+  }
+
   function openProductModal(prod = null) {
     if (!isOwner) return;
     Ui.clearFieldErrors(elProductForm);
     const isEdit = Boolean(prod);
+
+    editBase = isEdit ? { salePrice: Number(prod.salePrice), costPrice: Number(prod.costPrice) } : null;
 
     document.getElementById('productModalTitle').textContent = isEdit ? 'Sửa thông tin sản phẩm' : 'Thêm sản phẩm mới';
     elProdId.value = isEdit ? String(prod.id) : '';
@@ -754,6 +809,11 @@
       lowStockThreshold: threshold.value ?? 0,
     };
     if (!isEdit) body.initialStock = initial.value ?? 0;
+    if (isEdit && editBase) {
+      // Giá đã thấy lúc mở form. Lệch với CSDL -> máy chủ trả 409 CONCURRENT_UPDATE, không ghi đè.
+      body.expectedSalePrice = editBase.salePrice;
+      body.expectedCostPrice = editBase.costPrice;
+    }
 
     const btn = document.getElementById('btn-save-product');
     btn.disabled = true;
@@ -813,10 +873,16 @@
         restoreProduct(Number(restoreBtn.dataset.prodRestore));
         return;
       }
+      // (26/12/2026) Ô giá nhập cũng nằm trong dòng -> xử lý trước và dừng, để bấm xem giá nhập KHÔNG mở form sửa.
+      // Đang hiện cả cột thì ô này không có gì để hiện thêm, coi như bấm vào dòng bình thường.
+      const costBtn = e.target.closest('[data-cost-one]');
+      if (costBtn && !elProductTable.classList.contains('cost-revealed')) {
+        toggleOneCost(costBtn);
+        return;
+      }
       const target = e.target.closest('[data-prod-edit]');
       if (!target) return;
-      const prod = products.find((p) => p.id === Number(target.dataset.prodEdit));
-      if (prod) openProductModal(prod);
+      openProductForEdit(Number(target.dataset.prodEdit));
     });
   });
 
@@ -825,7 +891,7 @@
 
   // (D26) Che / hiện giá nhập
   elBtnToggleCost.addEventListener('click', () => setCostRevealed(!elProductTable.classList.contains('cost-revealed')));
-  // Rời trang (chuyển thẻ, tắt màn hình điện thoại) -> che lại ngay.
+  // Rời trang (chuyển thẻ, tắt màn hình điện thoại) -> che lại ngay, cả cách xem một dòng lẫn cả cột.
   document.addEventListener('visibilitychange', () => { if (document.hidden) setCostRevealed(false); });
   // "pointerdown" + preventDefault: bấm nút KHÔNG làm ô giá nhập mất focus (nếu không, rời ô sẽ đổi trạng thái trước khi bấm).
   elBtnPeekCost.addEventListener('pointerdown', (e) => e.preventDefault());

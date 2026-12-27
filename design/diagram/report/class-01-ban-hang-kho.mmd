@@ -1,88 +1,70 @@
-%% THIẾT KẾ CHI TIẾT GÓI – bán hàng, kho, danh mục (Chương 4, mục 4.1.3 – Hình "class_goi_ban_hang_kho.png").
-%% Cập nhật 22/12/2026 theo bản refactor: tên gói là gói Java thật (com.thesis.backend.<gói>), thêm phần ảnh sản phẩm.
-%% *-- hợp thành (dòng không tồn tại nếu không có chứng từ) · --> liên kết · ..> phụ thuộc (gọi tới) · --|> kế thừa
+%%{init: {"theme":"neutral","themeVariables":{"fontSize":"16px","primaryColor":"#ffffff","mainBkg":"#ffffff","primaryBorderColor":"#333333","classText":"#000000","primaryTextColor":"#000000","lineColor":"#333333"},"class":{"nodeSpacing":20,"rankSpacing":40,"padding":6,"hideEmptyMembersBox":true}}}%%
+%% THIẾT KẾ CHI TIẾT GÓI – bán hàng, kho, danh mục (Chương 4, mục 4.1.3 – Hình "class_goi_ban_hang_kho.png"). Cập nhật 25/12/2026.
+%% Cùng nội dung với class-01-ban-hang-kho.puml (bản PlantUML, hình trong báo cáo xuất từ bản đó).
+%% Mermaid không vẽ được gói lồng gói nên tên gói ghi liền: service_order = gói service, gói con order.
 classDiagram
     direction TB
     namespace controller {
-        class OrderController
-        class InventoryController
         class CatalogController
+        class InventoryController
+        class OrderController
     }
-    namespace service.order {
+    namespace service_order {
         class OrderService
     }
-    namespace service.inventory {
+    namespace service_inventory {
         class InventoryService
         class StockLedger
     }
-    namespace service.catalog {
+    namespace service_catalog {
         class CatalogService
         class ProductImageService
     }
-    namespace repository.order {
+    namespace repository {
         class SalesOrderRepository
-    }
-    namespace repository.catalog {
         class ProductRepository
         class ProductImageRepository
     }
-    namespace entity.order {
+    namespace entity_order {
         class SalesOrder
         class SalesOrderItem
-        class PaymentStatus
-        class OrderStatus
     }
-    namespace entity.inventory {
+    namespace entity_inventory {
         class StockReceipt
         class StockReceiptItem
         class StockMovement
-        class MovementType
     }
-    namespace entity.catalog {
+    namespace entity_catalog {
         class Product
         class Category
         class Supplier
         class ProductImage
     }
-    namespace shared.exception {
+    namespace shared_exception {
         class ApiException
         class InsufficientStockException
     }
-    class JpaRepository~T,ID~
-    <<interface>> JpaRepository
-    <<interface>> SalesOrderRepository
-    <<interface>> ProductRepository
-    <<interface>> ProductImageRepository
-    <<enumeration>> PaymentStatus
-    <<enumeration>> OrderStatus
-    <<enumeration>> MovementType
-
-    OrderController ..> OrderService : gọi
-    OrderService ..> CatalogService : khoá sản phẩm
-    OrderService ..> StockLedger : ghi sổ kho
-    OrderService --> SalesOrderRepository
-    SalesOrderRepository --|> JpaRepository
-    ProductRepository --|> JpaRepository
-    ProductImageRepository --|> JpaRepository
-    SalesOrder *-- "1..*" SalesOrderItem : gồm
-    SalesOrderItem --> Product : tham chiếu
-    SalesOrder --> PaymentStatus
-    SalesOrder --> OrderStatus
-    InsufficientStockException --|> ApiException
+    OrderController ..> OrderService
     InventoryController ..> InventoryService
+    CatalogController ..> CatalogService
+    CatalogController ..> ProductImageService
+    OrderService ..> CatalogService
+    OrderService ..> StockLedger
+    OrderService ..> InsufficientStockException
     InventoryService ..> CatalogService
     InventoryService ..> StockLedger
-    StockReceipt *-- "1..*" StockReceiptItem : gồm
-    StockReceipt --> "0..1" Supplier : từ NPP
-    StockReceiptItem --> Product
-    StockLedger ..> StockMovement : tạo
-    StockMovement --> Product
-    StockMovement --> MovementType
-    CatalogController ..> CatalogService
-    CatalogController ..> ProductImageService : ảnh
+    CatalogService ..> StockLedger
+    OrderService --> SalesOrderRepository
     CatalogService --> ProductRepository
-    CatalogService ..> StockLedger : tồn đầu kỳ
     ProductImageService --> ProductImageRepository
-    ProductImage "0..1" --> "1" Product : cùng khoá product_id
+    SalesOrder *-- "1..*" SalesOrderItem
+    SalesOrderItem --> Product
+    StockReceipt *-- "1..*" StockReceiptItem
+    StockReceipt --> "0..1" Supplier
+    StockReceiptItem --> Product
+    StockLedger ..> StockMovement
+    StockMovement --> Product
+    ProductImage "0..1" --> "1" Product
     Product --> "1" Category
     Product --> "0..1" Supplier
+    InsufficientStockException --|> ApiException

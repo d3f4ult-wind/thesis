@@ -1,175 +1,209 @@
-# Bảo mật CSDL và backend (bản refactor `E:\thesis`) – trả lời câu hỏi của GVHD
+# Bảo mật của app: trả lời câu hỏi của GVHD
 
-> Câu hỏi (buổi demo 19/12/2026): *"Security của database và backend đã thực sự chắc chắn chưa, mã hoá thế nào, phương thức gì?"*
-> File này viết cho **bản refactor** (đăng nhập JWT, Spring Boot 4.0.10, Java 25). Bản `E:\DoAnTotNghiepWeb\docs\BAO_MAT.md` mô tả code gốc
-> (phiên + CSRF + remember-me) – **khác cơ chế**, đừng trả lời lẫn hai bản.
-> Gồm: (0) câu trả lời nói trong 1–2 phút, (1–2) "băm/mã hoá/ký cái gì, bằng thuật toán gì", (3) đối chiếu OWASP Top 10:2025,
-> (4) hạn chế còn lại + kế hoạch, (5) câu hỏi phản biện hay gặp. Mọi điểm "đã có" đều chỉ ra được trong code/cấu hình (đã đọc lại code 19/12);
-> điểm nào chưa làm thì ghi rõ là chưa làm. Cách triển khai an toàn: `deploy/` (README, HUONG_DAN_*).
-
-## 0. Trả lời ngắn (1–2 phút)
-
-> Thưa thầy, em không khẳng định hệ thống "chắc chắn tuyệt đối" – không hệ thống nào như vậy. Em bảo vệ theo **nhiều lớp** và đối chiếu
-> với **OWASP Top 10 bản 2025**:
-> 1. **Mật khẩu và mã PIN không được mã hoá mà được băm một chiều bằng bcrypt cost 12** (lớp `Encrypt` dùng `BCryptPasswordEncoder(12)`),
->    mỗi lần băm một salt ngẫu nhiên. Không ai giải ngược được, kể cả người quản trị CSDL; đăng nhập là băm lại rồi so sánh.
-> 2. **Đăng nhập bằng JWT**: đúng SĐT + mật khẩu thì server cấp **access token JWT ký bằng HMAC-SHA-512** (khoá bí mật lấy từ biến môi trường
->    `JWT_SECRET`, không nằm trong mã nguồn), sống **15 phút**, gửi qua header `Authorization`. Kèm **refresh token** là chuỗi ngẫu nhiên lưu ở
->    server, nằm trong cookie **HttpOnly + Secure + SameSite=Lax**, chỉ gửi tới `/api/auth`, hạn 7 ngày → đăng xuất hay khoá tài khoản là
->    **thu hồi được**, không phải chờ token hết hạn.
-> 3. **Phân quyền ở server** cho từng nhóm API theo vai trò ADMIN/CHỦ/NHÂN VIÊN; **mỗi yêu cầu đọc lại tài khoản từ CSDL** nên khoá tài khoản
->    hay đổi vai trò có hiệu lực ngay.
-> 4. **Đường truyền**: khi triển khai, mọi truy cập đi qua **HTTPS (TLS 1.2/1.3)** – trên cloud là Caddy + Let's Encrypt + HSTS; cài ở máy quán
->    thì qua Cloudflare Tunnel, có thêm lớp **Cloudflare Access** (mã OTP email) chặn người lạ trước khi tới trang đăng nhập.
-> 5. **CSDL**: cổng MySQL không mở ra ngoài, ứng dụng dùng **tài khoản MySQL riêng chỉ có quyền trên CSDL qlbh**, kết nối ứng dụng–MySQL dùng TLS;
->    ổ đĩa được mã hoá (cloud: **AES-256** của Oracle; máy quán: **BitLocker**); **bản sao lưu mã hoá bằng age** (X25519 + ChaCha20-Poly1305),
->    khoá giải mã không để trên máy chủ.
-> 6. **Ứng dụng**: chống **SQL injection** bằng truy vấn tham số hoá, chống **XSS** bằng escape trước khi hiển thị, lỗi bất ngờ chỉ trả câu chung
->    kèm mã `E-XXXXXX` (chi tiết nằm ở Nhật ký lỗi của ADMIN).
+> Câu hỏi ở buổi demo 19/12/2026: *"Security của database và backend đã thực sự chắc chắn chưa, mã hoá thế nào, phương thức gì?"*
 >
-> Những điểm em biết là **còn hạn chế** và đã có kế hoạch: chưa giới hạn số lần đăng nhập sai; mật khẩu tối thiểu mới 6 ký tự và chưa chặn mật khẩu
-> dài quá 72 byte của bcrypt; thư viện giao diện tải từ CDN chưa có kiểm tra toàn vẹn (SRI); refresh token chưa xoay vòng; Spring Boot 4.0 hết
-> hỗ trợ miễn phí ngày 31/12/2026 nên cần nâng lên 4.2.
+> **Cập nhật 26/12/2026**, khớp code sau đợt sửa bảo mật (`NHAT_KY_SUA_LOI.md` phần 2). Bản trước của file này có danh sách 15 hạn chế, phần lớn đã sửa xong,
+> xem mục 4.
+>
+> Câu nào ghi "đã có" đều chỉ ra được trong code hoặc cấu hình. Cái nào chưa làm thì ghi rõ là chưa làm. Cách cài đặt an toàn khi chạy thật: thư mục `deploy/`.
+>
+> Đừng lẫn với `E:\DoAnTotNghiepWeb\docs\BAO_MAT.md`: file đó tả bản cũ, đăng nhập kiểu khác.
 
-## 1. Băm, mã hoá, ký – ba thứ khác nhau (hội đồng hay hỏi)
+Trong file: [0. Trả lời trong 1–2 phút](#0-trả-lời-trong-12-phút) · [1. Băm, mã hoá, ký](#1-băm-mã-hoá-ký-ba-việc-khác-nhau) ·
+[2. Từng thứ được bảo vệ thế nào](#2-từng-thứ-được-bảo-vệ-thế-nào) · [3. Đối chiếu OWASP](#3-đối-chiếu-owasp-top-102025) ·
+[4. Đã sửa gì, còn gì](#4-đã-sửa-gì-còn-gì) · [5. Câu hỏi phản biện](#5-câu-hỏi-phản-biện-hay-gặp) · [6. Nguồn](#6-nguồn)
 
-| Kỹ thuật | Đảo ngược được không | Mục đích | Trong QLBH dùng ở đâu |
+## 0. Trả lời trong 1–2 phút
+
+> Thưa thầy, em không dám nói là chắc chắn tuyệt đối. Em bảo vệ theo nhiều lớp, và đối chiếu với danh sách 10 nhóm lỗ hổng phổ biến của OWASP bản 2025:
+>
+> 1. **Mật khẩu và PIN không lưu trong database.** Database chỉ có chuỗi băm bcrypt, cost 12. Từ chuỗi đó không tính ngược ra mật khẩu được, kể cả
+>    em là người quản trị cũng không đọc được.
+> 2. **Đăng nhập bằng JWT.** Đăng nhập đúng thì máy chủ phát một vé sống 15 phút, ký bằng HMAC-SHA, khoá bí mật nằm trong biến môi trường chứ không nằm
+>    trong mã nguồn. Kèm theo là một mã dài ngày nằm trong cookie mà JavaScript không đọc được, chỉ dùng để đổi vé mới.
+> 3. **Quyền được kiểm tra ở máy chủ, đọc lại từ database ở mỗi lần gọi.** Khoá tài khoản hay đổi mật khẩu là máy đang đăng nhập bị thoát ngay.
+> 4. **Chống dò.** Sai 5 lần là khoá, khoá lâu dần tới 24 giờ. PIN đếm theo người bị dò nên đổi máy, đổi cookie không ăn thua.
+> 5. **Database tự giữ luật về tiền.** Có người mở database sửa thẳng "đã trả nhiều hơn tổng đơn" thì MySQL cũng từ chối.
+> 6. **Biết ai đã làm gì.** Sửa giảm tiền, huỷ đơn, đổi giá, kiểm kê đều ghi tên người làm vào nhật ký, không có nút xoá.
+> 7. **Khi cài cho quán:** đường truyền HTTPS, cổng MySQL không mở ra ngoài, app dùng tài khoản MySQL riêng ít quyền, bản sao lưu được mã hoá.
+>
+> Em có viết một chương trình đóng vai người dùng xấu, thử 15 việc app phải chặn (`tools/ThuBaoMat.java`), thầy muốn xem em chạy luôn.
+>
+> Chỗ còn hạn chế: chưa có xác thực hai lớp; tên và SĐT khách trong database chưa mã hoá riêng; người giữ mật khẩu database thì vẫn đọc được số liệu;
+> và Spring Boot 4.0 hết hỗ trợ miễn phí cuối năm 2026 nên cần nâng lên trước khi quán dùng lâu dài.
+
+## 1. Băm, mã hoá, ký: ba việc khác nhau
+
+Hội đồng hay hỏi chỗ này vì nhiều người gọi chung là "mã hoá".
+
+| Việc | Ví dụ cho dễ nhớ | Có lấy lại được bản gốc không | App dùng ở đâu |
 |---|---|---|---|
-| **Băm (hash) chậm có salt** | Không (một chiều) | Lưu mật khẩu: chỉ cần **kiểm tra** đúng/sai, không cần biết mật khẩu gốc | Mật khẩu, PIN – bcrypt cost 12 |
-| **Mã hoá (encrypt)** | Có, nếu có **khoá** | Giữ **bí mật** dữ liệu cần đọc lại | HTTPS/TLS, đường hầm Cloudflare, TLS ứng dụng↔MySQL, ổ đĩa (AES-256 / BitLocker XTS-AES), bản sao lưu (age) |
-| **Ký bằng khoá bí mật (MAC)** | Không cần đảo | Chống **sửa giả** (toàn vẹn), **không giấu** nội dung | Access token JWT – HMAC-SHA-512: ai sửa `roleCode` trong token là sai chữ ký, server từ chối |
+| **Băm** | Xay thịt: từ miếng thịt ra thịt xay, không từ thịt xay ghép lại miếng thịt được. Cùng một miếng thì xay ra giống nhau, nên so được | Không | Mật khẩu, PIN (bcrypt, cost 12) |
+| **Mã hoá** | Bỏ thư vào két khoá lại: ai có chìa thì mở ra đọc được | Có, nếu có chìa | HTTPS, đường nối app với MySQL, ổ đĩa, bản sao lưu |
+| **Ký** | Đóng dấu lên giấy: ai cũng đọc được tờ giấy, nhưng sửa một chữ là lộ vì không có con dấu để đóng lại | Không giấu gì nên không cần | Vé vào cửa (JWT, HMAC-SHA) |
 
-- Vì sao **không** mã hoá mật khẩu bằng AES? Mã hoá đảo ngược được: lộ khoá là lộ **toàn bộ** mật khẩu. Băm một chiều thì CSDL bị lấy cắp vẫn
-  không có mật khẩu gốc.
-- Vì sao **bcrypt** mà không SHA-256? SHA-256 rất nhanh (GPU thử hàng tỷ lần/giây); bcrypt **cố ý chậm** (cost 12 = 2^12 vòng biến đổi khoá)
-  và có **salt ngẫu nhiên** riêng cho từng mật khẩu → hai người cùng mật khẩu vẫn ra hai chuỗi băm khác nhau, bảng tra sẵn (rainbow table) vô dụng.
-  OWASP xếp Argon2id là lựa chọn đầu cho hệ thống mới; bcrypt vẫn được chấp nhận với work factor ≥ 10 và giới hạn mật khẩu 72 byte – cấu hình
-  hiện tại là 12 (xem hạn chế 4.3 về 72 byte).
-- **JWT được ký, KHÔNG được mã hoá**: phần nội dung (payload) chỉ là Base64, ai cầm token đọc được `id`, `phone`, `roleCode`, `isActive`. Vì vậy
-  không đưa dữ liệu bí mật vào token; token chỉ nằm trong trình duyệt của chính người dùng và đi trên HTTPS.
+**Vì sao mật khẩu phải băm mà không mã hoá?** Mã hoá thì phải cất chìa ở đâu đó. Lộ chìa là lộ mật khẩu của tất cả mọi người. Máy chủ chỉ cần biết mật khẩu
+vừa gõ **đúng hay sai**, không cần biết nó là gì, nên băm là đủ.
 
-## 2. Từng loại dữ liệu / kênh được bảo vệ thế nào
+**Vì sao bcrypt mà không phải SHA-256?** SHA-256 chạy quá nhanh, card đồ hoạ thử được hàng tỷ mật khẩu mỗi giây. Bcrypt cố ý chạy chậm: ở cost 12, mỗi lần
+so mất khoảng 0,25 giây. Người đăng nhập không thấy gì, còn kẻ dò thì mỗi giây chỉ thử được vài cái. OWASP khuyên Argon2id cho hệ thống mới, và vẫn chấp nhận
+bcrypt với cost từ 10 trở lên.
 
-| Dữ liệu / kênh | Cách bảo vệ – thuật toán | Chỉ ra ở đâu | Trạng thái |
-|---|---|---|---|
-| Mật khẩu người dùng | **bcrypt cost 12**, salt 128 bit nằm sẵn trong chuỗi băm `$2a$12$…` (60 ký tự). Dữ liệu demo dùng `$2b$10$` vẫn kiểm tra được vì phiên bản + cost nằm trong chuỗi | `shared/encrypt/Encrypt.java`; cột `account.pw_hashed` | ✅ |
-| Mã PIN đổi người (4–6 số) | bcrypt như trên + **khoá 5 phút sau 5 lần sai** | `account.pin_hashed`, `AuthService.switchAccount`, `app.pin.max-attempts`, `app.pin.block-minutes` | ✅ (đếm theo phiên – 4.8) |
-| Access token | **JWT ký HMAC-SHA** bằng `Keys.hmacShaKeyFor(JWT_SECRET)`; thư viện jjwt tự chọn HS256/384/512 theo độ dài khoá (khoá 64 ký tự → **HS512**) và **từ chối khoá < 256 bit**; hạn **15 phút**; nằm trong `sessionStorage` của tab, gửi qua `Authorization: Bearer` | `service/auth/JWTService.java`, `shared/constant/Expiration.java`, `frontend/js/api.js` | ✅ |
-| Refresh token | `UUID.randomUUID()` (122 bit ngẫu nhiên, không đoán được) lưu **phía server** (Caffeine) 7 ngày, gia hạn trượt; cookie `refresh_token`: **HttpOnly** (JavaScript không đọc được), **Secure** (`COOKIE_SECURE`), **SameSite=Lax**, `Path=/api/auth`; đăng xuất → xoá khỏi server; tài khoản bị khoá → refresh bị từ chối và xoá | `service/auth/AuthService.java` (`issueRefreshToken`, `refresh`, `logout`), `service/cache/CacheService.java` | ✅ (chưa xoay vòng, mất khi khởi động lại – 4.6) |
-| Khoá ký JWT | Chỉ lấy từ biến môi trường `JWT_SECRET` (không có giá trị mặc định); triển khai sinh ngẫu nhiên 64 ký tự (`openssl rand -hex 32` / PowerShell `RandomNumberGenerator`) | `application.properties` (`jwt.secret=${JWT_SECRET}`), `deploy/*` | ✅ khi triển khai |
-| Phân quyền | Luật ở server theo URL + phương thức: ADMIN `/api/admin/**`; CHỦ: báo cáo, huỷ đơn, kiểm kê, sửa danh mục; CHỦ/NHÂN VIÊN: còn lại `/api/**`; mặc định chặn (`anyRequest().authenticated()`); `JwtAuthFilter` **đọc lại tài khoản từ CSDL ở mỗi yêu cầu** (R10) | `config/SecurityConfig.java`, `middleware/JwtAuthFilter.java` | ✅ |
-| Chống giả mạo yêu cầu (CSRF) | **Tắt CSRF token** (R12) vì API xác thực bằng header `Authorization` – trình duyệt không tự gửi header này nên trang lạ không giả được yêu cầu; cookie duy nhất (refresh) có `SameSite=Lax` (không đi kèm POST từ trang khác) và chỉ tới `/api/auth`; `refresh` trả token trong thân phản hồi – trang lạ không đọc được (chính sách cùng nguồn) | `SecurityConfig` (`csrf.disable()`), `AuthService` | ✅ (có lập luận – câu 5.5) |
-| Trình duyệt ↔ máy chủ | Cloud: **TLS 1.2/1.3** (Caddy + Let's Encrypt), HSTS 1 năm, chặn đường dẫn Swagger. Máy quán: HTTPS tới Cloudflare + đường hầm mã hoá tới PC + **Access OTP**; trên chính PC: `http://localhost` (không qua mạng) | `deploy/cloud/Caddyfile`, `deploy/HUONG_DAN_APP_VA_TU_XA.md` | ✅ khi triển khai |
-| Ứng dụng ↔ MySQL | Connector/J mặc định `sslMode=PREFERRED` → **TLS** với chứng chỉ MySQL tự sinh (đã thử: kết nối cục bộ tới MySQL 8 dùng `TLS_AES_256_GCM_SHA384`), **không xác minh chứng chỉ** – chấp nhận được vì kết nối chỉ trong máy/mạng Docker kín; tách CSDL sang máy khác thì đặt `sslMode=VERIFY_CA` | `spring.datasource.url` trong `application.properties` | ✅ (mức cơ bản) |
-| Cổng mạng | MySQL: cloud không khai báo `ports:` + mạng `internal: true`; máy quán `bind-address=127.0.0.1`. Ứng dụng: cloud chỉ Caddy mở 80/443; máy quán `--server.address=127.0.0.1` | `deploy/cloud/docker-compose.yml`, `deploy/windows/qlbh-service.xml` | ✅ khi triển khai |
-| Quyền tài khoản MySQL | Ứng dụng dùng `qlbh_app` (chỉ quyền trên `qlbh.*`, không phải root); sao lưu Windows dùng `qlbh_backup` (chỉ đọc) | `docker-compose.yml`, `deploy/windows/tao-user-mysql.sql` | ✅ khi triển khai |
-| Dữ liệu nằm trên ổ đĩa | Cloud: Oracle **luôn mã hoá AES-256** block/boot volume. Máy quán: **BitLocker / Device Encryption**. Ứng dụng **không** mã hoá từng cột (tên/SĐT khách đọc được nếu ai có quyền vào CSDL) | `deploy/HUONG_DAN_WINDOWS.md` mục 9 | ✅ cloud / ⚠️ máy quán phải tự bật |
-| Bản sao lưu | **age**: X25519 (trao đổi khoá) + **ChaCha20-Poly1305** (mã hoá có xác thực, sửa 1 bit là giải mã báo lỗi); máy chủ chỉ giữ **khoá công khai** | `deploy/cloud/sao-luu.sh`, `deploy/windows/sao-luu.ps1` | ✅ đã chạy thử sao lưu + khôi phục với lược đồ bản refactor |
-| Bí mật cấu hình | Không nằm trong Git: đọc từ biến môi trường; `backend/.env` trong `.gitignore`; `.env` trên máy chủ quyền `600`; XML trên máy quán chỉ Administrators + SYSTEM đọc; `Dockerfile.dockerignore` chặn mọi `.env` khỏi image | `backend/.gitignore`, `deploy/*` | ✅ |
-| Tài liệu API (Swagger) | Khi lập trình: xem tự do (`permitAll`). Khi triển khai: **tắt** bằng `--springdoc.api-docs.enabled=false --springdoc.swagger-ui.enabled=false` (+ Caddy chặn thêm) | `SecurityConfig`, `deploy/*` | ✅ khi triển khai |
-| Lỗi & nhật ký | `APP_ENV=production`: lỗi 500 chỉ trả câu chung; `GlobalExceptionHandler` ghi bảng `error_log` (mã `E-XXXXXX`, người dùng, đường dẫn, stack trace) cho trang **Nhật ký lỗi** của ADMIN; log có UserId/Phone/TraceId/IP | `middleware/GlobalExceptionHandler.java`, `shared/controller/BaseController.java` | ✅ (IP lấy từ header `X-Forwarded-For` – 4.12) |
-| (21/12/2026) Ảnh sản phẩm tải lên | Chỉ CHỦ gửi được; nhận dạng **JPG/PNG/WEBP bằng chữ ký đầu file** (không tin tên / Content-Type), **chặn SVG** (có thể chứa script); ≤ 1 MB (+ giới hạn multipart 2 MB, CSDL `CHECK`); trả về đúng Content-Type đã kiểm tra; xem ảnh phải có token (không có đường dẫn công khai), `Cache-Control: private` | `ProductImageService`, `CatalogController`, `V0005__create_product_image.sql`, `application.properties` | ✅ |
-| Dữ liệu cá nhân của khách | Tên/SĐT trong đơn **không bắt buộc**; chỉ người đăng nhập mới xem; không chia sẻ ra ngoài | `sales_order.customer_name/phone`, `CreateOrderRequest` | ✅ (giỏ nháp trên máy – 4.9) |
+**Muối (salt) là gì?** Trước khi băm, máy trộn thêm một đoạn ngẫu nhiên vào mật khẩu. Mẹ và Bố lỡ đặt cùng một mật khẩu thì hai chuỗi trong database vẫn khác
+nhau, nên nhìn vào không biết là trùng. Đoạn ngẫu nhiên đó nằm ngay trong chuỗi băm (22 ký tự sau `$2a$12$`), không cần giữ bí mật.
+
+**JWT có mã hoá không?** Không, chỉ ký. Ai cầm vé cũng đọc được nội dung. Vì vậy trong vé chỉ có id tài khoản, số phiên bản và giờ hết hạn, **không có** tên, SĐT, vai trò.
+
+## 2. Từng thứ được bảo vệ thế nào
+
+### 2.1. Đăng nhập
+
+| Thứ gì | Bảo vệ thế nào | Xem ở đâu |
+|---|---|---|
+| Mật khẩu | bcrypt cost 12. Ít nhất 8 ký tự, từ chối loại dễ đoán (`12345678`, `matkhau123`, dãy lặp, chứa SĐT của mình), không quá 72 byte vì bcrypt chỉ dùng 72 byte đầu | `shared/encrypt/Encrypt`, `SecretRules`; cột `account.pw_hashed` |
+| PIN đổi người | bcrypt như trên, 4–6 số, không nhận `1111`, `1234`. Chỉ dùng được trên máy đã đăng nhập sẵn | `AuthService.switchAccount`; cột `account.pin_hashed` |
+| Dò mật khẩu | Sai 5 lần thì khoá cặp SĐT + máy đó: 5 phút, rồi 15 phút, 1 giờ, 24 giờ. Thêm hai mức chung: một máy sai 30 lần trong một giờ, một SĐT bị sai 50 lần trong một giờ | `AttemptLimiter`, `app.login.*` |
+| Dò PIN | Sai 5 lần thì khoá PIN của **người bị dò**, dò từ máy nào cũng cộng chung. Lượt thử được trừ trước khi so, nên gửi 40 yêu cầu cùng lúc cũng chỉ có 5 lần được so | `AttemptLimiter`, `app.pin.*` |
+| Dò xem SĐT nào có tài khoản | Sai SĐT và sai mật khẩu báo cùng một câu, và tốn thời gian như nhau (không có tài khoản thì máy vẫn so với một chuỗi băm giả) | `AuthService` (`DUMMY_HASH`) |
+| Vé vào cửa (access token) | JWT ký HMAC-SHA. Khoá 64 ký tự thì thư viện tự chọn HS512, khoá ngắn hơn 32 ký tự thì thư viện từ chối ký. Sống **15 phút** | `JWTService` |
+| Mã dài ngày (refresh token) | Chuỗi ngẫu nhiên, máy chủ giữ một bản. Nằm trong cookie `HttpOnly` (JavaScript không đọc được), `SameSite=Strict` (trang khác không lợi dụng được), `Secure` khi chạy HTTPS, chỉ gửi tới `/api/auth`. Mỗi lần dùng được thêm 7 ngày, tối đa **30 ngày** | `AuthService` |
+| Đổi mật khẩu, đổi PIN, khoá tài khoản | Cột `session_version` tăng 1. Vé và mã cũ mang số cũ nên bị từ chối ngay ở lần gọi kế tiếp | `Account.revokeSessions`, `JwtAuthFilter` |
+
+### 2.2. Backend
+
+| Thứ gì | Bảo vệ thế nào | Xem ở đâu |
+|---|---|---|
+| Phân quyền | Đặt một chỗ, theo địa chỉ và cách gọi. Không khớp luật nào thì phải đăng nhập mới vào được. Vai trò lấy từ database, không lấy từ vé | `config/SecurityConfig`, `middleware/JwtAuthFilter` |
+| Câu lệnh SQL cài vào ô tìm (SQL injection) | 12 câu truy vấn tự viết đều cố định sẵn, chữ người dùng gõ đi vào qua tham số (`:q`), MySQL chỉ coi là chữ để tìm. Không có chỗ nào ghép chuỗi thành câu SQL | `repository/…` |
+| Dữ liệu gửi lên sai | Kiểm tra kiểu, độ dài, giới hạn ở máy chủ, không tin giao diện. Gói quá 1 MB bị trả lại trước khi đọc | `dto/…`, `shared/constant/Limits`, `RequestSizeFilter` |
+| Hai người sửa cùng lúc | Khoá dòng; so số cũ trên màn hình; mã lần bấm lưu | `GIAI_THICH_NGHIEP_VU.md` mục 5.3–5.7 |
+| Ảnh tải lên | Xem mấy byte đầu của file chứ không tin tên file; chỉ nhận JPG, PNG, WEBP; không nhận SVG vì SVG chứa được mã chạy; tối đa 1 MB; phải đăng nhập mới xem được | `ProductImageService` |
+| Câu báo lỗi | Lỗi bất ngờ chỉ hiện mã `E-XXXXXX`. Chi tiết nằm trong nhật ký lỗi, chỉ ADMIN xem | `GlobalExceptionHandler` |
+| Truy vết | Bảng `activity_log`: ai, lúc nào, từ máy nào, đổi từ bao nhiêu thành bao nhiêu. Không có API sửa hay xoá, không ghi mật khẩu hay PIN | `ActivityLogService` |
+| Cấu hình sai khi chạy thật | `APP_ENV=production` mà khoá JWT còn là chữ mẫu, nối MySQL bằng `root`, mật khẩu MySQL còn là chữ mẫu, hoặc đang bật chế độ demo thì app **từ chối khởi động** | `StartupSafetyCheck` |
+| Trang tài liệu API (Swagger) | Tắt sẵn. Muốn dùng lúc lập trình thì bật bằng `SWAGGER_ENABLED=true` | `application.properties` |
+
+### 2.3. Database
+
+| Thứ gì | Bảo vệ thế nào | Xem ở đâu |
+|---|---|---|
+| Luật về tiền và kho | Ràng buộc CHECK: tổng = tiền hàng − giảm giá; đã trả ≤ tổng; tình trạng thanh toán khớp với số đã trả; thành tiền = giá × số lượng; số lượng > 0. Sửa thẳng bằng câu UPDATE sai thì MySQL từ chối | `V0002`, `V0008` |
+| Trùng đơn, trùng phiếu nhập | Cột mã lần bấm lưu không cho trùng (UNIQUE) | `V0006` |
+| Tài khoản app dùng để nối MySQL | Khi chạy thật: `qlbh_app`, chỉ có quyền trên database của app. Sao lưu dùng tài khoản khác, chỉ đọc | `deploy/windows/tao-user-mysql.sql`, `deploy/cloud/docker-compose.yml` |
+| Cổng MySQL | Không mở ra ngoài. Máy quán: chỉ nghe `127.0.0.1`. Cloud: nằm trong mạng riêng của Docker | `deploy/` |
+| Đường nối app với MySQL | Mã hoá TLS (mặc định của trình kết nối). Chưa kiểm tra chứng chỉ, chấp nhận được vì hai bên nằm cùng một máy | `spring.datasource.url` |
+| Ổ đĩa | Cloud: Oracle mã hoá sẵn AES-256. Máy quán: phải **tự bật** BitLocker | `deploy/HUONG_DAN_WINDOWS.md` |
+| Bản sao lưu | Mã hoá bằng `age` (X25519 + ChaCha20-Poly1305). Trên máy chủ chỉ có khoá để khoá lại, chìa để mở cất ở chỗ khác | `deploy/cloud/sao-luu.sh`, `deploy/windows/sao-luu.ps1` |
+| Khoá JWT, mật khẩu MySQL | Trong file `.env`, không đưa lên Git | `.gitignore`, `backend/.env.example` |
+
+### 2.4. Giao diện
+
+| Thứ gì | Bảo vệ thế nào | Xem ở đâu |
+|---|---|---|
+| Mã độc cài vào tên khách, ghi chú (XSS) | Lớp 1: mọi chữ lấy từ dữ liệu đều đi qua `Ui.esc()`, `<script>` hiện ra thành chữ chứ không chạy. Lớp 2: header CSP dặn trình duyệt chỉ chạy file `.js` của chính app, nên có chỗ nào quên `esc` thì mã cài vào cũng không chạy | `js/ui.js`, `SecurityConfig` |
+| Thư viện (Bootstrap, biểu đồ, phông chữ) | Đặt sẵn trong dự án, có bảng mã SHA-256 để đối chiếu. Không tải từ trang ngoài, nên trang ngoài bị sửa cũng không ảnh hưởng | `frontend/assets/vendor/` |
+| Trang khác nhúng app vào khung để lừa bấm | Header `frame-ancestors 'none'`, `X-Frame-Options: DENY` | `SecurityConfig` |
+| Yêu cầu giả từ trang khác (CSRF) | Vé nằm ở header do code tự gắn, trình duyệt không tự gửi. Cookie duy nhất thì đặt `SameSite=Strict` | `api.js`, `AuthService` |
+| Giỏ hàng nháp có tên, SĐT khách | Xoá khi đăng xuất hoặc khi tài khoản bị khoá | `js/api.js` |
+| Khách nhìn thấy giá nhập | Che bằng `••••••`, bấm xem từng món, tự che sau 30 giây. Đây chỉ là che mắt, không phải phân quyền | `js/products.js` |
+
+### 2.5. Đường truyền khi chạy thật
+
+- **Cách 1, máy ở quán:** điện thoại → HTTPS → Cloudflare → đường hầm mã hoá → máy quán. Có thêm một lớp Cloudflare Access: chỉ email trong danh sách mới vào được,
+  phải nhập mã gửi về email. Đổi lại, Cloudflare nhìn thấy dữ liệu đi qua. Ngay trên máy quán thì mở `http://localhost`, không ra mạng.
+- **Cách 2, thuê máy chủ:** điện thoại → HTTPS (TLS 1.2/1.3, chứng chỉ Let's Encrypt) → Caddy → app. Có header HSTS buộc trình duyệt luôn dùng HTTPS.
 
 ## 3. Đối chiếu OWASP Top 10:2025
 
-| Hạng mục | Đã làm | Còn thiếu |
+| Nhóm | App làm gì | Còn thiếu |
 |---|---|---|
-| **A01** Broken Access Control | Phân quyền **ở server** theo URL + phương thức; mặc định chặn; đọc lại tài khoản mỗi yêu cầu → khoá/đổi vai trò hiệu lực ngay | – |
-| **A02** Security Misconfiguration | Không có tài khoản mặc định: CSDL trống mà thiếu `APP_ADMIN_PHONE/PASSWORD` thì ứng dụng **dừng**; bí mật qua biến môi trường (không mặc định cho `JWT_SECRET`, `PORT`, `APP_ENV`); triển khai tắt Swagger + show-sql, bật `APP_ENV=production`; header bảo mật của Spring Security + HSTS/Referrer-Policy/Permissions-Policy ở Caddy | Chưa có Content-Security-Policy (4.5); cấu hình lập trình đang mở Swagger + in SQL (chỉ an toàn khi dùng đúng tham số triển khai – 4.15) |
-| **A03** Software Supply Chain Failures | Thư viện quản lý bằng Maven, phiên bản theo Spring Boot BOM; thư viện CDN ghi rõ phiên bản (Bootstrap 5.3.3, Bootstrap Icons 1.11.3, Chart.js 4.4.4) | CDN **không có SRI** (4.4); Spring Boot 4.0 hết hỗ trợ OSS 31/12/2026 (4.13) |
-| **A04** Cryptographic Failures | bcrypt 12; JWT HS512 với khoá ngẫu nhiên; TLS; ổ đĩa mã hoá; age cho bản sao lưu | (Máy quán + Tunnel: Cloudflare giải mã TLS ở giữa – đánh đổi có chủ đích, `HUONG_DAN_APP_VA_TU_XA.md` 7.2) |
-| **A05** Injection | 13 truy vấn `@Query` (JPQL và SQL thuần) đều là **chuỗi hằng lúc biên dịch** + **tham số đặt tên** (`:from`, `:to`, `:productId`…); không có truy vấn ghép chuỗi (không dùng `EntityManager`/`JdbcTemplate`); Bean Validation cho đầu vào; giao diện dùng `esc()` (`ui.js`, đổi `& < > " '` thành thực thể HTML) trước khi chèn `innerHTML` | – |
-| **A06** Insecure Design | Bất biến nghiệp vụ (`design/NGHIEP_VU.md`), giao dịch (transaction) cho thao tác nhiều bảng | – |
-| **A07** Authentication Failures | bcrypt; sai SĐT hay sai mật khẩu đều cùng một câu báo; token ngắn hạn + thu hồi được; khoá PIN sau 5 lần sai | **Chưa giới hạn đăng nhập sai** (4.1); mật khẩu tối thiểu 6 (4.2); lỗi 72 byte (4.3); thời gian phản hồi lộ SĐT có tài khoản (4.7); chưa có xác thực 2 lớp (4.14) |
-| **A08** Software or Data Integrity Failures | Flyway kiểm tra checksum migration; chữ ký JWT; bản sao lưu kiểm tra dòng "Dump completed" + mã hoá có xác thực | CDN không SRI (4.4) |
-| **A09** Security Logging & Alerting Failures | Bảng `error_log` + trang Nhật ký lỗi; nhật ký truy cập Caddy; giám sát uptime | Chưa ghi/cảnh báo đăng nhập sai liên tiếp (4.1) |
-| **A10** Mishandling of Exceptional Conditions | `GlobalExceptionHandler`: lỗi nghiệp vụ trả thông báo tiếng Việt; lỗi bất ngờ trả mã `E-XXXXXX`, **không lộ stack trace**; đường dẫn không tồn tại trả 404 (không ghi nhầm thành lỗi hệ thống) | – |
+| **A01** Phân quyền hỏng | Kiểm tra ở máy chủ, mặc định chặn, đọc lại vai trò mỗi lần gọi. Đã thử 45 API × 4 loại người = 180 trường hợp | – |
+| **A02** Cấu hình sai | Không có tài khoản, mật khẩu, khoá mặc định; cấu hình mẫu thì app từ chối chạy thật; Swagger và in SQL tắt sẵn; có CSP, HSTS, Referrer-Policy | – |
+| **A03** Thư viện ngoài | Phiên bản do Spring Boot quản lý; thư viện giao diện đặt sẵn trong dự án | Spring Boot 4.0 hết hỗ trợ miễn phí 31/12/2026 (4.2, số 1) |
+| **A04** Mã hoá yếu | bcrypt 12, HS512, TLS, ổ đĩa và bản sao lưu mã hoá | Tên, SĐT khách chưa mã hoá riêng từng cột (4.2, số 4) |
+| **A05** Cài lệnh | Truy vấn dùng tham số; `Ui.esc()` và CSP | – |
+| **A06** Thiết kế thiếu an toàn | 20 luật chung luôn phải đúng (`NGHIEP_VU.md` mục 5), transaction, khoá dòng, ràng buộc trong database | – |
+| **A07** Đăng nhập yếu | Giới hạn số lần sai, chặn mật khẩu dễ đoán, thu hồi được phiên, tối đa 30 ngày | Chưa có xác thực hai lớp (4.2, số 2) |
+| **A08** Dữ liệu, mã bị sửa lén | Chữ ký JWT; Flyway so lại dấu vết các file đổi database; bản sao lưu bị sửa một chút là không mở được | – |
+| **A09** Không có nhật ký, không cảnh báo | Nhật ký thao tác, nhật ký lỗi, ghi lại lần bị khoá vì dò | Chưa tự gửi cảnh báo qua email hay tin nhắn (4.2, số 6) |
+| **A10** Xử lý lỗi sai | Một chỗ bắt mọi lỗi, hỏng giữa chừng thì quay về như cũ, không lộ chi tiết | – |
 
-## 4. Hạn chế đã biết và kế hoạch (theo thứ tự ưu tiên)
+## 4. Đã sửa gì, còn gì
 
-1. **Chưa giới hạn số lần đăng nhập sai** → có thể dò mật khẩu (mỗi lần thử tốn ~0,2–0,3 giây vì bcrypt 12). Kế hoạch: đếm số lần sai theo SĐT + IP
-   trong `CacheService` (Caffeine – đã có sẵn), khoá 15 phút sau 5–10 lần sai, ghi nhật ký. Trong lúc chờ: Cách 1 có Cloudflare Access chặn phía trước;
-   Cách 2 bắt buộc mật khẩu dài.
-2. **Mật khẩu tối thiểu 6 ký tự** (`@Size(min = 6, max = 100)` ở `CreateAccountRequest`, `ResetPasswordRequest`, `ChangePasswordRequest`) là yếu.
-   NIST SP 800-63B-4 (7/2025) yêu cầu tối thiểu **15 ký tự** khi mật khẩu là yếu tố duy nhất (8 nếu có xác thực đa yếu tố). Kế hoạch: nâng lên 12–15,
-   chặn mật khẩu phổ biến; trong lúc chờ – quy định khi bàn giao: mỗi người đặt ≥ 12 ký tự.
-3. **Lỗi 72 byte của bcrypt (chưa sửa code):** từ bản vá CVE-2025-22228, Spring Security **từ chối** băm mật khẩu dài hơn 72 byte (ném
-   `IllegalArgumentException`). Ứng dụng cho phép tới 100 **ký tự** → đặt/đổi mật khẩu 73–100 ký tự (hoặc ngắn hơn nhưng nhiều chữ có dấu – mỗi chữ có dấu
-   chiếm 2–3 byte UTF-8) sẽ gây lỗi 500 và một dòng Nhật ký lỗi. Sửa: kiểm tra **số byte UTF-8 ≤ 72** (validator riêng) hoặc `max = 64` + khuyên dùng chữ không dấu.
-4. **Thư viện giao diện tải từ CDN không có SRI** (`cdn.jsdelivr.net`, Google Fonts). Nếu CDN bị chiếm, mã độc chạy trong trang và đọc được access token
-   trong `sessionStorage`. Kế hoạch tốt nhất: **chép các file vào `frontend/assets/vendor/`** (đường dẫn `/assets/**` đã `permitAll`) – giải quyết cả bảo mật
-   lẫn chạy offline; tối thiểu thì thêm `integrity="sha384-…" crossorigin="anonymous"`.
-5. **Chưa có Content-Security-Policy**: còn `onclick="…"` viết thẳng trong HTML do JS sinh (ví dụ nút đóng thông báo trong `sale.js`) – phải bỏ trước khi bật CSP chặt.
-6. **Refresh token chưa xoay vòng và chỉ nằm trong bộ nhớ**: cookie bị đánh cắp dùng được tới khi đăng xuất/khoá tài khoản (gia hạn trượt 7 ngày);
-   khởi động lại ứng dụng = mọi người phải đăng nhập lại (đồng thời là cách "đá tất cả ra" khi cần). Kế hoạch: mỗi lần refresh cấp token mới, huỷ token cũ,
-   phát hiện token cũ bị dùng lại; lưu mã băm refresh token trong CSDL để sống qua khởi động lại; thêm "đăng xuất mọi thiết bị" theo tài khoản.
-7. **Thời gian phản hồi khác nhau**: SĐT không có tài khoản → trả lỗi ngay; có tài khoản → mất thêm thời gian bcrypt. Kẻ dò có thể đoán SĐT nào có tài khoản
-   (câu báo lỗi thì giống nhau). Kế hoạch: khi không thấy tài khoản vẫn chạy `Encrypt.matches` với một chuỗi băm giả. Mức rủi ro thấp.
-8. **Khoá PIN tính theo phiên** (refresh token): người đã đăng nhập có thể đăng nhập lại để có thêm lượt thử (nhưng phải biết mật khẩu). Kế hoạch: đếm theo
-   **tài khoản đích**.
-9. **Giỏ hàng nháp lưu `localStorage`** (`sale.js`, khoá `qlbh_sale_draft_v1`) gồm cả **tên/SĐT khách**; xoá khi lưu đơn/xoá giỏ nhưng **không xoá khi đăng xuất**.
-   Kế hoạch: xoá trong `Api.logout()` hoặc chuyển sang `sessionStorage`.
-10. **Không mã hoá từng cột** (tên/SĐT khách): dựa vào mã hoá ổ đĩa + không mở cổng CSDL + bản sao lưu mã hoá. Nếu cần mức cao hơn: mã hoá cột SĐT bằng
-    AES-GCM (JPA `AttributeConverter`) – đánh đổi: không tìm theo SĐT bằng SQL thường được.
-11. **Payload JWT có số điện thoại** (đọc được vì JWT chỉ ký): chấp nhận được (token chỉ ở trình duyệt của chính người dùng); không thêm dữ liệu nhạy cảm vào claim.
-12. **IP trong log lấy từ header `X-Forwarded-For`** (`BaseController`) – người dùng tự đặt header được nên chỉ để tham khảo. Sau proxy tin cậy nên dùng
-    `request.getRemoteAddr()` (đã bật `server.forward-headers-strategy=native` trong cấu hình triển khai) hoặc `CF-Connecting-IP` khi qua Cloudflare.
-13. **Phiên bản phần mềm:** Spring Boot **4.0.10** – nhánh 4.0 (cùng Spring Security 7.0) **hết hỗ trợ mã nguồn mở ngày 31/12/2026**. Nhánh 4.1 được hỗ trợ tới
-    31/7/2027; **4.2.0 phát hành 19/11/2026** (hỗ trợ Java tới 26). Kế hoạch: nâng `pom.xml` lên bản 4.2.x mới nhất (hoặc 4.1.x), kiểm tra springdoc tương thích,
-    chạy `.\mvnw.cmd test` (44 ca). MySQL: bản triển khai dùng **8.4 LTS** (8.0 đã EOL 4/2026).
-14. **Chưa có xác thực 2 lớp** (TOTP) cho ADMIN/CHỦ. Cách 1 có Access OTP cho truy cập từ xa – chưa phải 2 lớp ngay trong ứng dụng.
-15. **Cấu hình lập trình đang mở Swagger và in SQL** (`application.properties`): an toàn khi triển khai đúng tham số trong `deploy/`. Tốt hơn: mặc định tắt trong
-    `application.properties`, chỉ bật ở profile `dev`.
+### 4.1. Các hạn chế ghi ở bản trước, nay đã xử lý (25/12/2026)
+
+| Hạn chế cũ | Đã làm |
+|---|---|
+| Đăng nhập sai bao nhiêu lần cũng được | Giới hạn theo SĐT + máy, theo máy, theo SĐT |
+| Mật khẩu tối thiểu 6 ký tự | 8 ký tự, chặn loại dễ đoán |
+| Mật khẩu dài quá 72 byte gây lỗi 500 | Báo rõ là quá dài |
+| Thư viện tải từ trang ngoài, không kiểm tra | Đặt sẵn trong dự án |
+| Chưa có CSP | Đã có, bỏ hết `onclick="…"` viết trong trang |
+| Đổi mật khẩu xong máy khác vẫn dùng tiếp | Số phiên bản tăng, máy khác bị thoát ngay |
+| Thời gian trả lời làm lộ SĐT có tài khoản | So với chuỗi băm giả cho tốn thời gian như nhau |
+| Khoá PIN đếm theo cookie | Đếm theo người bị dò |
+| Giỏ nháp còn lại sau khi đăng xuất | Xoá khi đăng xuất |
+| Vé chứa SĐT, vai trò | Chỉ còn id và số phiên bản |
+| Địa chỉ máy trong nhật ký lấy từ header người gửi tự viết được | Lấy địa chỉ kết nối thật |
+| Swagger, in câu SQL bật sẵn | Tắt sẵn |
+| Trang đăng nhập hiện tài khoản demo cả khi chạy thật | Chỉ hiện ở chế độ demo |
+| Không biết ai sửa tiền | Có nhật ký thao tác |
+| (mới tìm ra) Gửi gói 90 MB vào trang đăng nhập làm app hết bộ nhớ | Từ chối gói quá 1 MB trước khi đọc |
+
+### 4.2. Còn lại, xếp theo mức nên làm trước
+
+1. **Spring Boot 4.0.10 hết hỗ trợ miễn phí ngày 31/12/2026.** Sau ngày đó có lỗ hổng mới thì nhánh 4.0 không được vá nữa. Để nguyên tới khi bảo vệ xong, vì đổi phiên bản sát ngày
+   dễ sinh lỗi. Trước khi quán dùng thật thì nâng lên nhánh 4.1 hoặc 4.2, chạy lại 117 test và hai chương trình trong `tools/`.
+2. **Chưa có xác thực hai lớp** (mật khẩu + mã trên điện thoại). Quán có bố mẹ lớn tuổi, thêm một bước là thêm khó. Đã bù bằng giới hạn số lần sai, và Cách 1 có Cloudflare Access chặn phía trước.
+   Nếu làm thì nên làm cho ADMIN trước.
+3. **Người giữ mật khẩu database đọc được số liệu.** Phân quyền trong app không chặn được người mở thẳng database. Quản trị viên là người phải tin được.
+4. **Tên, SĐT khách trong database không mã hoá riêng.** Mã hoá từng cột thì không tìm theo tên hay SĐT được nữa. Dựa vào việc không mở cổng MySQL, mã hoá ổ đĩa và bản sao lưu.
+5. **Mã dài ngày không đổi sau mỗi lần dùng, và nằm trong bộ nhớ máy chủ.** Đổi liên tục thì mạng chập chờn là bị văng ra. Khởi động lại app là mọi người phải đăng nhập lại.
+6. **Chưa tự báo khi có người dò.** Có ghi vào nhật ký, chủ quán phải tự mở xem.
+7. **Nhân viên biết giá nhập**, vì họ lập phiếu nhập và phải gõ giá đó. Trang Sản phẩm chỉ ẩn cột đi. Cái giấu được hẳn là doanh thu và lợi nhuận.
 
 ## 5. Câu hỏi phản biện hay gặp
 
-**5.1. "Hacker lấy được nguyên file CSDL thì sao?"** – Mật khẩu/PIN chỉ có chuỗi băm bcrypt cost 12, không giải ngược được; muốn dò phải thử từng mật khẩu,
-mỗi lần tốn công như máy chủ, nên mật khẩu dài là an toàn. Tên/SĐT khách và số liệu bán hàng thì đọc được – vì vậy em chặn từ ngoài vào: cổng MySQL
-không mở, tài khoản ứng dụng chỉ có quyền trên đúng CSDL, ổ đĩa mã hoá, file sao lưu mã hoá bằng age. Khoá ký JWT **không** nằm trong CSDL.
+**5.1. "Có người lấy được nguyên file database thì sao?"** Mật khẩu và PIN thì không đọc ra được, chỉ có thể thử từng cái, mỗi lần mất khoảng 0,25 giây. PIN chỉ có 4 số nên thử hết được,
+nhưng PIN không đăng nhập được, phải có máy đã đăng nhập sẵn. Tên, SĐT khách và số liệu bán hàng thì đọc được, vì vậy em lo chặn từ ngoài: không mở cổng MySQL, app dùng tài khoản ít quyền,
+mã hoá ổ đĩa và bản sao lưu.
 
-**5.2. "JWT có mã hoá không? Khác session chỗ nào?"** – JWT của em **được ký, không mã hoá**: ai cầm token đọc được nội dung (id, SĐT, vai trò) nhưng
-**không sửa được** – sửa một ký tự là chữ ký HMAC-SHA-512 sai, server trả 401. Session lưu trạng thái đăng nhập ở server và gửi mã phiên qua cookie; JWT tự
-mang thông tin nên server không cần tra phiên cho mỗi yêu cầu – nhưng em vẫn đọc lại tài khoản từ CSDL ở mỗi yêu cầu để khoá tài khoản có hiệu lực ngay.
+**5.2. "JWT có mã hoá không? Khác session chỗ nào?"** Em chỉ ký, không mã hoá. Session thì máy chủ phải nhớ "mã này là của ai". JWT thì trên vé đã ghi sẵn id nên không cần nhớ. Nhưng em vẫn đọc lại
+tài khoản từ database ở mỗi lần gọi, tốn thêm một câu truy vấn nhỏ, đổi lại khoá tài khoản là có hiệu lực ngay.
 
-**5.3. "JWT không thu hồi được thì đăng xuất/khoá tài khoản thế nào?"** – Access token chỉ sống **15 phút**; refresh token (để xin access token mới) lưu
-**phía server** nên đăng xuất là xoá nó; khoá tài khoản thì (a) `JwtAuthFilter` thấy tài khoản bị khoá ngay ở yêu cầu kế tiếp, (b) refresh bị từ chối và
-phiên bị huỷ. Khởi động lại ứng dụng thì mọi refresh token mất (mọi người đăng nhập lại).
+**5.3. "JWT đã phát ra thì không thu hồi được, vậy đăng xuất, khoá tài khoản kiểu gì?"** Mỗi tài khoản có một số phiên bản, ghi cả trong vé. Đổi mật khẩu hay bị khoá thì số trong database tăng lên, vé cũ mang số cũ
+nên bị từ chối. Đăng xuất thì máy chủ xoá mã dài ngày, vé đang cầm sống nốt tối đa 15 phút và cũng đã bị xoá khỏi trình duyệt.
 
-**5.4. "Token để trong sessionStorage, XSS thì sao?"** – Đúng là mã độc chạy được trong trang thì đọc được access token. Em giảm rủi ro bằng: escape mọi dữ liệu
-trước khi hiển thị (`esc()`), access token chỉ sống 15 phút và mất khi đóng tab, refresh token nằm trong cookie **HttpOnly** (JavaScript không đọc được).
-Phần còn thiếu là SRI/CSP cho thư viện CDN (4.4, 4.5).
+**5.4. "Vé để trong sessionStorage, trang bị cài mã độc thì sao?"** Đúng là mã độc chạy được trong trang thì đọc được vé. Em chặn để nó không chạy được: mọi chữ đều qua `esc()`, có CSP chỉ cho chạy file của app, thư viện đặt sẵn
+trong dự án. Lỡ lộ thì vé cũng chỉ sống 15 phút, còn mã dài ngày nằm trong cookie HttpOnly, JavaScript không đọc được.
 
-**5.5. "Sao lại tắt CSRF?"** – CSRF lợi dụng việc **trình duyệt tự gửi cookie**. API của em xác thực bằng header `Authorization` – trình duyệt không tự gửi,
-trang lạ cũng không đọc được token để gắn vào. Cookie duy nhất là refresh token: `SameSite=Lax` (không đi kèm yêu cầu POST từ trang khác), chỉ gửi tới
-`/api/auth`, và kết quả refresh nằm trong phản hồi mà trang lạ không đọc được. Đây là cấu hình chuẩn cho API dùng token (quyết định R12 trong `REFACTOR.md`).
+**5.5. "Sao lại tắt CSRF?"** Kiểu tấn công này dựa vào việc trình duyệt **tự động gửi cookie** khi trang lạ bấm hộ. App của em nhận ra người dùng bằng vé ở header, code phải tự gắn vào, trình duyệt không tự gửi. Cookie duy nhất
+thì đặt `SameSite=Strict`, trang khác gọi tới là trình duyệt không kèm cookie. (Quyết định R12 trong `REFACTOR.md`.)
 
-**5.6. "HTTPS mã hoá thế nào?"** – Khi kết nối, máy chủ gửi chứng chỉ do tổ chức cấp chứng chỉ (Let's Encrypt hoặc Cloudflare) ký; trình duyệt kiểm tra chứng chỉ
-đúng tên miền; hai bên trao đổi khoá (ECDHE) để tạo **khoá phiên** đối xứng, rồi mã hoá dữ liệu bằng thuật toán AEAD (AES-GCM hoặc ChaCha20-Poly1305) của
-TLS 1.2/1.3. HSTS buộc trình duyệt lần sau chỉ dùng HTTPS.
+**5.6. "HTTPS mã hoá thế nào?"** Lúc bắt đầu, máy chủ đưa chứng chỉ có chữ ký của một tổ chức mà trình duyệt tin (Let's Encrypt, Cloudflare), trình duyệt xem có đúng tên miền không. Rồi hai bên thoả thuận một khoá dùng riêng cho lần kết nối
+đó (ECDHE), từ đó mọi thứ gửi đi đều được mã hoá bằng khoá này (AES-GCM hoặc ChaCha20-Poly1305).
 
-**5.7. "Salt là gì? Lưu ở đâu?"** – Chuỗi ngẫu nhiên sinh riêng cho mỗi lần băm, trộn vào mật khẩu trước khi băm; nằm ngay trong chuỗi bcrypt (22 ký tự sau `$12$`),
-không cần giữ bí mật. Tác dụng: cùng mật khẩu → khác chuỗi băm; bảng tra sẵn vô dụng.
+**5.7. "Em chống SQL injection, XSS thế nào?"** SQL: gõ `' OR '1'='1` vào ô tìm thì app đi tìm sản phẩm có đúng dòng chữ đó, và ra 0 kết quả. Vì chữ người dùng gõ đi vào qua tham số chứ không ghép vào câu lệnh. XSS: đặt tên khách là
+`<script>…</script>` thì trang hiện nguyên dòng chữ đó. Em đã thử cả hai trên app thật.
 
-**5.8. "SQL injection / XSS?"** – SQL: không nối chuỗi, mọi giá trị người dùng đi qua tham số `:ten` của JPA → MySQL coi là dữ liệu, không phải lệnh.
-XSS: dữ liệu (tên sản phẩm, ghi chú, tên khách…) được `esc()` đổi `< > & " '` thành thực thể HTML trước khi hiển thị.
+**5.8. "Ẩn nút trên giao diện là phân quyền rồi à?"** Không ạ, chỉ để màn hình gọn. Nhân viên gọi thẳng API báo cáo vẫn bị trả 403. Mục 1 của `ThuBaoMat` thử đúng chuyện này với cả 45 API.
 
-**5.9. "Ẩn nút trên giao diện có phải phân quyền không?"** – Không, chỉ là trải nghiệm. Phân quyền thật nằm ở `SecurityConfig` phía server: nhân viên gọi thẳng
-API báo cáo vẫn bị trả 403.
+**5.9. "Nhân viên nghỉ việc, hoặc mất điện thoại đang đăng nhập?"** Nghỉ việc: ADMIN khoá tài khoản, thao tác kế tiếp trên điện thoại đó bị đẩy ra ngay. Mất máy: đặt lại mật khẩu, mọi máy đang đăng nhập tài khoản đó đều bị thoát. Cài theo Cách 1 thì bỏ thêm
+email người đó khỏi Cloudflare Access.
 
-**5.10. "Nhân viên nghỉ việc / mất điện thoại đang đăng nhập?"** – ADMIN khoá tài khoản → yêu cầu kế tiếp từ điện thoại đó bị từ chối ngay, refresh token bị huỷ.
-Cài ở máy quán thì còn xoá email khỏi Cloudflare Access và thu hồi phiên Access. Người còn làm thì ADMIN đặt lại mật khẩu + PIN.
+**5.10. "PIN 4 số thì dò mấy phút là ra?"** Mỗi người bị dò chỉ được sai 5 lần rồi khoá, càng sai càng khoá lâu, tính ra mỗi ngày thử được khoảng 20 số trong 10.000 số. Mà muốn thử PIN thì phải có máy đã đăng nhập bằng mật khẩu.
 
-**5.11. "Dữ liệu khách hàng có phải tuân thủ luật không?"** – Từ 1/1/2026 có **Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15** và Nghị định 356/2025/NĐ-CP.
-Tên + SĐT khách là dữ liệu cá nhân. Hệ thống làm theo các nguyên tắc cơ bản: chỉ thu thập khi cần (không bắt buộc nhập), chỉ người có tài khoản mới xem,
-không chuyển cho bên thứ ba, có biện pháp bảo vệ kỹ thuật ở trên (lưu ý: dùng Cloudflare Tunnel thì Cloudflare là bên chuyển tiếp dữ liệu). Nghị định 356
-có điều khoản ân hạn/miễn một số nghĩa vụ cho doanh nghiệp nhỏ, siêu nhỏ và hộ kinh doanh (Điều 41) – em chưa phân tích chi tiết nghĩa vụ cụ thể.
+**5.11. "Em kiểm tra bảo mật bằng cách nào?"** Hai cách. Test tự động cho từng luật (khoá sau 5 lần, đổi mật khẩu thì vé cũ hỏng…). Và một chương trình đóng vai người dùng xấu chạy vào app thật: gọi 45 API bằng 4 loại người, dò PIN bằng ba mẹo,
+làm bốn kiểu vé giả, gửi file giả làm ảnh… Chạy lại được bất cứ lúc nào: `java tools\ThuBaoMat.java`.
 
-**5.12. "Mất máy chủ / hỏng PC thì sao?"** – Sao lưu mỗi đêm (mysqldump nhất quán, không khoá bảng) → mã hoá → giữ trên máy + bản ngoài máy; đã **khôi phục thử**
-thành công với lược đồ bản refactor (so số dòng 12 bảng khớp, ví dụ 145 đơn / 313 dòng hàng của dữ liệu demo); dựng lại máy mới bằng cùng file cấu hình.
+**5.12. "Có người sửa thẳng trong database thì app có biết không?"** Sửa sai luật tiền thì MySQL từ chối. Sửa số tồn cho "hợp lệ" thì MySQL không biết, nhưng cộng sổ kho lại sẽ không khớp với số tồn, có câu SQL kiểm tra ở `GIAI_THICH_NGHIEP_VU.md` mục 3.14.
 
-**5.13. "Lộ khoá JWT thì sao?"** – Người có khoá tự ký được token với vai trò bất kỳ → nghiêm trọng. Vì vậy khoá chỉ nằm trong biến môi trường (file `.env`
-quyền 600 / XML chỉ admin đọc), không trong Git, không trong image. Nghi lộ: tạo khoá mới → khởi động lại → mọi token cũ vô hiệu.
+**5.13. "Dữ liệu khách hàng có phải tuân thủ luật không?"** Từ 1/1/2026 có Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15 và Nghị định 356/2025/NĐ-CP. Tên và SĐT khách là dữ liệu cá nhân. App làm theo các ý cơ bản: không bắt buộc nhập, chỉ người có tài khoản
+mới xem được, không đưa cho bên khác, có biện pháp bảo vệ như trên. Nghị định có điều khoản riêng cho hộ kinh doanh (Điều 41), em chưa phân tích kỹ phần này.
+
+**5.14. "Hỏng máy chủ thì sao?"** Mỗi đêm tự sao lưu, mã hoá, giữ một bản trên máy và một bản ở chỗ khác. Đã thử khôi phục từ bản sao lưu, số dòng các bảng khớp.
+
+**5.15. "Lộ khoá JWT thì sao?"** Nghiêm trọng: người có khoá tự làm được vé mang tên bất kỳ ai. Nên khoá chỉ nằm trong `.env` trên máy chủ. Nghi là lộ thì tạo khoá mới rồi chạy lại app, mọi vé cũ hỏng hết.
 
 ## 6. Nguồn
 - OWASP Top 10:2025 – https://top10.owasp.org/2025/
@@ -177,11 +211,10 @@ quyền 600 / XML chỉ admin đọc), không trong Git, không trong image. Ngh
 - NIST SP 800-63B-4 (7/2025) – https://pages.nist.gov/800-63-4/sp800-63b/authenticators
 - Spring Security CVE-2025-22228 (bcrypt > 72 byte) – https://spring.io/security/cve-2025-22228
 - Spring Boot 4.2.0 (phát hành 19/11/2026) – https://endoflife.ai/spring-boot/4.2 ; lịch hỗ trợ 4.0/4.1 – https://www.danvega.dev/blog/spring-boot-end-of-life
-- springdoc – thuộc tính tắt Swagger – https://springdoc.org/properties.html
-- MySQL Connector/J – thuộc tính bảo mật (`sslMode`) – https://dev.mysql.com/doc/connector-j/en/connector-j-connp-props-security.html
-- MySQL 8.4 – tự sinh chứng chỉ SSL/RSA – https://dev.mysql.com/doc/refman/8.4/en/creating-ssl-rsa-files-using-mysql.html
-- Oracle – Block Volume Encryption (AES-256) – https://docs.oracle.com/en-us/iaas/Content/Block/Concepts/blockvolumeencryption.htm
-- Microsoft – Device Encryption / BitLocker – https://support.microsoft.com/help/4502379
-- Cloudflare – Private web application (Tunnel + Access) – https://developers.cloudflare.com/cloudflare-one/setup/secure-private-apps/private-web-app
-- age – định dạng mã hoá (X25519, ChaCha20-Poly1305) – https://age-encryption.org/v1
+- MySQL Connector/J, thuộc tính bảo mật (`sslMode`) – https://dev.mysql.com/doc/connector-j/en/connector-j-connp-props-security.html
+- MySQL 8.4, tự sinh chứng chỉ SSL/RSA – https://dev.mysql.com/doc/refman/8.4/en/creating-ssl-rsa-files-using-mysql.html
+- Oracle, Block Volume Encryption (AES-256) – https://docs.oracle.com/en-us/iaas/Content/Block/Concepts/blockvolumeencryption.htm
+- Microsoft, Device Encryption / BitLocker – https://support.microsoft.com/help/4502379
+- Cloudflare, Private web application (Tunnel + Access) – https://developers.cloudflare.com/cloudflare-one/setup/secure-private-apps/private-web-app
+- age, định dạng mã hoá (X25519, ChaCha20-Poly1305) – https://age-encryption.org/v1
 - Luật Bảo vệ dữ liệu cá nhân 91/2025/QH15 và Nghị định 356/2025/NĐ-CP – https://www.vcci.com.vn/tin-tuc/luat-bao-ve-du-lieu-ca-nhan-luu-y-ve-hanh-lang-phap-ly-moi-cho-doanh-nghiep

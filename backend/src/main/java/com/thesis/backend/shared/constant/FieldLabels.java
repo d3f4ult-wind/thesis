@@ -38,6 +38,11 @@ public final class FieldLabels {
             Map.entry("from", "Từ ngày"), Map.entry("to", "Đến ngày"), Map.entry("groupBy", "Gộp theo"),
             Map.entry("limit", "Số dòng"), Map.entry("days", "Số ngày"), Map.entry("rankBy", "Xếp theo"),
             Map.entry("sellerId", "Người bán"), Map.entry("paymentStatus", "Trạng thái thanh toán"),
+            Map.entry("expectedPaidAmount", "Số đã trả đang hiện trên màn hình"),
+            Map.entry("expectedSalePrice", "Giá bán đang hiện trên màn hình"),
+            Map.entry("expectedCostPrice", "Giá nhập đang hiện trên màn hình"),
+            Map.entry("expectedStockQty", "Tồn đang hiện trên màn hình"),
+            Map.entry("clientRequestId", "Mã lần bấm lưu"),
             Map.entry("id", "Mã bản ghi"));
 
     // Pattern: biểu thức chính quy (regex). "^(\w+)\[(\d+)\]\.(\w+)$" khớp "items[0].quantity":

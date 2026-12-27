@@ -19,13 +19,13 @@ import jakarta.validation.constraints.Size;
  * @param phone       SĐT đăng nhập, không trùng tài khoản khác
  * @param displayName tên hiển thị (≤ 50 ký tự), cũng là tên người bán
  * @param role        ADMIN / OWNER / STAFF
- * @param password    mật khẩu, 6–100 ký tự
+ * @param password    mật khẩu, ít nhất 8 ký tự (quy tắc đầy đủ: shared/encrypt/SecretRules)
  * @param pin         PIN 4–6 số (bắt buộc với OWNER / STAFF, bỏ trống với ADMIN)
  */
 public record CreateAccountRequest(
         @NotBlank @Pattern(regexp = Limits.LOGIN_PHONE_REGEX, message = Limits.LOGIN_PHONE_MESSAGE) String phone,
         @NotBlank @Size(max = 50) String displayName,
         @NotNull Role role,
-        @NotBlank @Size(min = 6, max = 100) String password,
+        @NotBlank String password,
         @Pattern(regexp = Limits.PIN_REGEX, message = Limits.PIN_MESSAGE) String pin) {
 }

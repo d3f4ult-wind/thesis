@@ -13,12 +13,13 @@ skinparam actorStyle stick
 actor "Chủ cửa hàng" as CHU
 rectangle "Phân hệ Báo cáo" {
   package "Báo cáo kinh doanh (chỉ Chủ cửa hàng)" {
-    usecase "Xem doanh thu theo ngày / tuần / tháng" as DT
-    usecase "Xem hàng bán chạy (theo số lượng / doanh thu)" as BCH
-    usecase "Xem hàng bán chậm (mặc định 30 ngày)" as BCM
-    usecase "Xem lợi nhuận gộp (mở rộng – SV đề xuất)" as LN
+    usecase "Xem doanh thu theo ngày, tuần, tháng" as DT
+    usecase "Xem hàng bán chạy" as BCH
+    usecase "Xem hàng bán chậm (30 ngày)" as BCM
+    usecase "Xem lợi nhuận gộp" as LN
+    usecase "Xem nhật ký thao tác" as NK
     usecase "Chọn kỳ báo cáo" as KY
-    usecase "Xuất sổ doanh thu Excel (mẫu S1a-HKD)" as XL
+    usecase "Xuất sổ doanh thu Excel (S1a-HKD)" as XL
   }
 }
 
@@ -26,6 +27,7 @@ CHU -- DT
 CHU -- BCH
 CHU -- BCM
 CHU -- LN
+CHU -- NK
 DT ..> KY : <<include>>
 BCH ..> KY : <<include>>
 LN ..> KY : <<include>>

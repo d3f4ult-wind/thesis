@@ -63,9 +63,16 @@ public class ExcelExportService {
     private static final DateTimeFormatter DMY = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
     // Độ rộng 3 cột, tính bằng "số ký tự". POI đo theo 1/256 ký tự nên khi đặt sẽ nhân 256.
+    // Tổng 94 là vừa bề ngang giấy A4 dọc.
     private static final int WIDTH_A = 14;
-    private static final int WIDTH_B = 58;
-    private static final int WIDTH_C = 22;
+    private static final int WIDTH_B = 52;
+    private static final int WIDTH_C = 28;
+
+    /** Cột A + B gộp lại chứa được khoảng bấy nhiêu chữ đậm cỡ 12 trên một dòng (đo thử trên Excel / LibreOffice). */
+    private static final int CHARS_PER_LINE = 54;
+
+    /** Chiều cao một dòng chữ cỡ 12, tính bằng điểm (point, 72 điểm = 1 inch). */
+    private static final float LINE_HEIGHT = 17f;
 
     private final ReportService _reportService;
     private final AppProperties _props;
@@ -106,17 +113,20 @@ public class ExcelExportService {
             // Bước 3: Phần đầu sổ (thông tin hộ kinh doanh + số hiệu mẫu).
             AppProperties.Shop shop = _props.shop();
             int r = 0;   // chỉ số dòng đang ghi, bắt đầu từ 0 (= dòng 1 trong Excel)
-            text(sheet, r, 0, "HỘ, CÁ NHÂN KINH DOANH: " + orBlank(shop == null ? null : shop.name()), st.bold);
+            shopLine(sheet, r, "HỘ, CÁ NHÂN KINH DOANH: " + orBlank(shop == null ? null : shop.name()), st.boldWrap);
             text(sheet, r, 2, "Mẫu số S1a-HKD", st.boldCenter);
             r++;
-            text(sheet, r, 0, "Địa chỉ: " + orBlank(shop == null ? null : shop.address()), st.normal);
-            // Dòng chú thích mẫu dài -> gộp 2 dòng ở cột C và cho xuống dòng (wrap).
+            shopLine(sheet, r, "Địa chỉ: " + orBlank(shop == null ? null : shop.address()), st.normalWrap);
+            // Dòng chú thích mẫu dài (4 dòng chữ) -> gộp 3 ô C2:C4 theo chiều dọc và cho xuống dòng (wrap).
             text(sheet, r, 2, "(Kèm theo Thông tư số 152/2025/TT-BTC ngày 31 tháng 12 năm 2025 "
                     + "của Bộ trưởng Bộ Tài chính)", st.italicCenterWrap);
-            sheet.addMergedRegion(new CellRangeAddress(r, r + 1, 2, 2));
+            sheet.addMergedRegion(new CellRangeAddress(r, r + 2, 2, 2));
             r++;
-            text(sheet, r, 0, "Mã số thuế: " + orBlank(shop == null ? null : shop.taxCode()), st.normal);
-            r += 2;   // chừa 1 dòng trống
+            shopLine(sheet, r, "Mã số thuế: " + orBlank(shop == null ? null : shop.taxCode()), st.normalWrap);
+            r++;
+            // Dòng 4 để trống ở cột A, B; cao gấp đôi để câu chú thích ở cột C hiện đủ cả 4 dòng chữ.
+            sheet.createRow(r).setHeightInPoints(2 * LINE_HEIGHT);
+            r++;
 
             // Bước 4: Tên sổ + địa điểm + kỳ kê khai, căn giữa trên cả 3 cột (gộp ô A:C).
             mergedText(sheet, r++, "SỔ DOANH THU BÁN HÀNG HÓA, DỊCH VỤ", st.title);
@@ -247,6 +257,24 @@ public class ExcelExportService {
         sheet.addMergedRegion(new CellRangeAddress(r, r, 0, 2));
     }
 
+    /**
+     * Ghi một dòng thông tin cửa hàng (tên, địa chỉ, mã số thuế) vào ô A:B gộp lại, dài quá thì cho xuống dòng.
+     *
+     * Ví dụ: tên 30 chữ -> 1 dòng, cao 17 điểm; tên 90 chữ -> 2 dòng, cao 34 điểm.
+     *
+     * Vì sao cần (25/12/2026): ô C bên cạnh đã có chữ nên tên quán dài bị Excel che mất phần đuôi. Excel cũng không
+     * tự tăng chiều cao cho ô gộp, nên phải tự đếm số dòng rồi đặt chiều cao.
+     */
+    private static void shopLine(Sheet sheet, int r, String value, CellStyle wrapStyle) {
+        text(sheet, r, 0, value, wrapStyle);
+        sheet.addMergedRegion(new CellRangeAddress(r, r, 0, 1));
+        // Bước 1: Đếm số chữ. Bỏ dấu chấm ra vì dòng "......" để ghi tay có 50 dấu nhưng rất hẹp, vẫn vừa một dòng.
+        int chars = value.replace(".", "").length();
+        // Bước 2: Số dòng = chia rồi LÀM TRÒN LÊN. Ví dụ 90 chữ / 54 -> 2 dòng. Math.max(1, ...): ít nhất 1 dòng.
+        int lines = Math.max(1, (chars + CHARS_PER_LINE - 1) / CHARS_PER_LINE);
+        sheet.getRow(r).setHeightInPoints(lines * LINE_HEIGHT);
+    }
+
     /** Ghi chữ ở cột B rồi gộp B:C (khối chữ ký nằm bên phải như mẫu). */
     private static void signature(Sheet sheet, int r, String value, CellStyle style) {
         text(sheet, r, 1, value, style);
@@ -260,7 +288,7 @@ public class ExcelExportService {
      * "static final class" bên trong class: class phụ, chỉ dùng nội bộ ở đây.
      */
     private static final class Styles {
-        final CellStyle normal, bold, boldCenter, center, italicCenter, italicCenterWrap, italicRight, title;
+        final CellStyle normalWrap, boldWrap, boldCenter, center, italicCenter, italicCenterWrap, italicRight, title;
         final CellStyle header, headerCode, body, date, money, totalLabel, totalMoney;
 
         Styles(Workbook wb) {
@@ -270,8 +298,11 @@ public class ExcelExportService {
             Font italicFont = font(wb, false, true, 12);
             Font titleFont = font(wb, true, false, 14);
 
-            normal = style(wb, base, HorizontalAlignment.LEFT, false);
-            bold = style(wb, boldFont, HorizontalAlignment.LEFT, false);
+            // setWrapText(true): chữ dài hơn bề ngang ô thì tự xuống dòng trong ô.
+            normalWrap = style(wb, base, HorizontalAlignment.LEFT, false);
+            normalWrap.setWrapText(true);
+            boldWrap = style(wb, boldFont, HorizontalAlignment.LEFT, false);
+            boldWrap.setWrapText(true);
             boldCenter = style(wb, boldFont, HorizontalAlignment.CENTER, false);
             center = style(wb, base, HorizontalAlignment.CENTER, false);
             italicCenter = style(wb, italicFont, HorizontalAlignment.CENTER, false);

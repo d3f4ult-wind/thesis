@@ -2,11 +2,14 @@ package com.thesis.backend.shared.util;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.text.DecimalFormat;
+import java.text.DecimalFormatSymbols;
+import java.util.Locale;
 
 /**
  * TIỆN ÍCH TIỀN TỆ: mọi phép làm tròn tiền trong ứng dụng đều đi qua đây cho thống nhất.
  *
- * Quy ước của dự án (AGENTS.md): tiền là VND, KHÔNG có phần lẻ, luôn dùng BigDecimal.
+ * Quy ước của dự án: tiền là VND, KHÔNG có phần lẻ, luôn dùng BigDecimal.
  *
  * Tại sao không dùng double?
  *   double lưu số thực theo hệ nhị phân nên tính sai số lẻ: 0.1 + 0.2 = 0.30000000000000004.
@@ -45,5 +48,21 @@ public final class Money {
     public static BigDecimal nz(BigDecimal value) {
         // Toán tử 3 ngôi: (điều kiện) ? giá_trị_nếu_đúng : giá_trị_nếu_sai
         return value == null ? BigDecimal.ZERO : value;
+    }
+
+    /**
+     * Đổi số tiền thành chữ để ghép vào câu thông báo (25/12/2026).
+     *
+     * Ví dụ: vnd(1500000) = "1.500.000 đ" ; vnd(0) = "0 đ"
+     * Tại sao không dùng toPlainString()? Người lớn tuổi đọc "1500000 đ" rất dễ nhầm số 0.
+     *
+     * @param value số tiền, không null
+     */
+    public static String vnd(BigDecimal value) {
+        // DecimalFormat: đổi số thành chữ theo mẫu. Mẫu "#,##0" = cứ 3 chữ số thì chèn một dấu ngăn cách.
+        // Dấu ngăn cách mặc định phụ thuộc ngôn ngữ của MÁY CHỦ (máy tiếng Anh dùng dấu phẩy) -> đặt hẳn là dấu chấm.
+        DecimalFormatSymbols symbols = new DecimalFormatSymbols(Locale.ROOT);
+        symbols.setGroupingSeparator('.');
+        return new DecimalFormat("#,##0", symbols).format(value) + " đ";
     }
 }

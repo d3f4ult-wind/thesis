@@ -1,7 +1,7 @@
 /**
- * FILE: static/js/admin-errors.js
+ * FILE: frontend/js/admin-errors.js
  * THUỘC MODULE: Quản trị (chỉ ADMIN) – NHẬT KÝ LỖI HỆ THỐNG (D22, thêm 05/12/2026).
- * AI GỌI NÓ: static/admin.html (sau admin.js).
+ * AI GỌI NÓ: frontend/admin.html (sau admin.js).
  *
  * CÔNG DỤNG:
  * - Hiện các lỗi bất ngờ backend đã ghi (GET /api/admin/errors?unresolvedOnly=true), mới nhất trước.

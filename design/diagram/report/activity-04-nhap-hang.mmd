@@ -1,14 +1,26 @@
-%% ACTIVITY – NHẬP HÀNG (phiếu giao nhiệm vụ nội dung 3; Phụ lục B – Hình "activity_nhap_hang.png")
-%% Khớp InventoryService.createReceipt.
+%%{init: {"theme":"neutral","themeVariables":{"fontSize":"17px","primaryColor":"#ffffff","primaryBorderColor":"#333333","primaryTextColor":"#000000","lineColor":"#333333","edgeLabelBackground":"#ffffff"},"flowchart":{"nodeSpacing":34,"rankSpacing":26,"padding":8,"wrappingWidth":420,"curve":"linear"}}}%%
+%% ACTIVITY – NHẬP HÀNG (Phụ lục A của báo cáo, tệp Phu_luc_B.tex – Hình "activity_nhap_hang.png"). Cập nhật 25/12/2026.
+%% Khớp InventoryService.createReceipt. Ô nền xám = việc máy tự làm.
+%% Ký hiệu UML: chấm đen = bắt đầu, vòng tròn đôi = kết thúc, hình thoi = rẽ nhánh (điều kiện ghi trong ngoặc vuông trên mũi tên).
 flowchart TD
-    S((Bắt đầu)) --> A[Người dùng chọn NPP không bắt buộc,<br/>thêm sản phẩm, số lượng, giá nhập]
-    A --> B[Hệ thống tính thành tiền, tổng phiếu]
-    B --> C[Người dùng chọn có cập nhật giá nhập không, bấm Lưu]
-    C --> D[Khoá các dòng sản phẩm]
-    D --> E{NPP còn hợp tác?<br/>Sản phẩm còn kinh doanh?}
-    E -- Không --> X[Báo lỗi SUPPLIER_INACTIVE /<br/>PRODUCT_INACTIVE, huỷ giao dịch] --> Z((Kết thúc))
-    E -- Có --> F[Lưu phiếu, sinh mã PNyyMMdd-xxxxx]
-    F --> G[Cộng tồn + ghi sổ kho RECEIPT]
-    G --> H{Cập nhật giá nhập?}
-    H -- Có --> I[Giá nhập sản phẩm = giá nhập dòng phiếu] --> J
-    H -- Không --> J[Xác nhận giao dịch] --> Z2((Kết thúc))
+    S(( )) --> A[Chọn nhà phân phối nếu có, thêm sản phẩm,<br/>số lượng, giá nhập, bấm Lưu phiếu]
+    A --> B[Tìm phiếu đã lưu với cùng mã lần bấm]
+    B --> D{ }
+    D -- "[đã có phiếu]" --> X0[Trả lại phiếu đã lưu] --> Z2
+    D -- "[chưa có]" --> K[Khóa các sản phẩm, kiểm tra nhà phân phối<br/>còn hợp tác, sản phẩm còn kinh doanh]
+    K --> E{ }
+    E -- "[không]" --> X[Báo lỗi, hủy giao dịch] --> Z(((" ")))
+    E -- "[còn]" --> F[Lưu phiếu, sinh mã phiếu,<br/>cộng tồn và ghi sổ kho từng sản phẩm]
+    F --> H{ }
+    H -- "[có chọn cập nhật giá nhập]" --> I[Đổi giá nhập của sản phẩm] --> J
+    H -- "[không chọn]" --> J[Ghi nhật ký, xác nhận giao dịch] --> Z2(((" ")))
+    classDef may fill:#e6e6e6,stroke:#333,color:#000
+    classDef nguoi fill:#ffffff,stroke:#333,color:#000
+    classDef re fill:#ffffff,stroke:#333
+    classDef dau fill:#000,stroke:#000
+    classDef cuoi fill:#ffffff,stroke:#000,stroke-width:2px
+    class A nguoi
+    class B,X0,K,X,F,I,J may
+    class D,E,H re
+    class S dau
+    class Z,Z2 cuoi

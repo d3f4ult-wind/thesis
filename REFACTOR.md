@@ -1,12 +1,12 @@
 # REFACTOR – Nhật ký & kế hoạch chuyển dự án QLBH sang bộ khung `E:\thesis`
 
-> **ĐỌC FILE NÀY ĐẦU TIÊN** nếu bạn (người hoặc AI) tiếp tục công việc refactor.
-> File này vừa là **kế hoạch**, vừa là **file ghi tiến độ**, vừa là **sổ quyết định** của đợt refactor.
-> Mỗi phiên làm việc: (1) đọc mục 1–2 để biết đang ở đâu, (2) làm tiếp việc ở mục 9, (3) **cập nhật mục 2 và mục 10 trước khi dừng**.
+> **Đợt chuyển sang bộ khung mới đã xong (07–22/12/2026).** File này giữ lại để trả lời "vì sao làm như vậy": 23 quyết định R01–R23 ở mục 5, bảng đổi tên file ở mục 4.
+> Muốn biết app **hiện nay** thế nào thì đọc: `README.md` (bắt đầu từ đâu), `design/GIAI_THICH_NGHIEP_VU.md` (nghiệp vụ), `design/NHAT_KY_SUA_LOI.md` (đợt sửa 25–26/12).
+> Chỗ nào về sau đã đổi khác thì có ghi *(25/12/2026)* ngay tại mục đó.
 
 - **Nguồn (code cũ, KHÔNG sửa):** `E:\DoAnTotNghiepWeb` – commit `88eeccc` ("some report"), Spring Boot 3.5 + MySQL, chạy tốt, 35/35 unit test xanh.
 - **Đích (code mới):** `E:\thesis` – bộ khung của SV: Spring Boot **4.0.10**, Java **25**, PostgreSQL 16 trong bộ khung gốc (**dự án giữ MySQL 8 như bản gốc** – R04), **JWT**, Caffeine cache, springdoc (Swagger), chia thư mục **theo tầng** (controller / service / repository / entity / dto).
-- **Đặc tả nghiệp vụ (bất biến, phải giữ nguyên):** `design/NGHIEP_VU.md` (bản sao của `E:\DoAnTotNghiepWeb\docs\NGHIEP_VU.md`). Quyết định thiết kế gốc D01–D23: `design/decisions.md`.
+- **Đặc tả nghiệp vụ (bất biến, phải giữ nguyên):** `design/NGHIEP_VU.md` (chép từ `E:\DoAnTotNghiepWeb\docs\NGHIEP_VU.md`, cập nhật theo code mới 26/12/2026). Quyết định thiết kế D01–D37: `design/decisions.md`.
 - **Nguyên tắc:** nghiệp vụ **không đổi**; bám sát bộ khung (quy ước đặt tên, cấu trúc thư mục, cách trả lỗi, cách đăng nhập); chỉ thêm / bớt file khi thật sự cần.
 
 ---
@@ -27,26 +27,26 @@
 
 ## 1. Tóm tắt trạng thái
 
+*(cập nhật 26/12/2026)*
+
 | Hạng mục | Trạng thái |
 |---|---|
 | Kế hoạch + quyết định (file này) | ✅ |
-| CSDL **MySQL 8** (migration + demo) | ✅ chạy thật trên MySQL 8.0.46 (phiên 3 – đổi lại từ PostgreSQL theo yêu cầu SV) |
-| Backend (Java) | ✅ biên dịch + chạy được: SV chạy test 11/12 và **demo với GVHD thành công 19/12/2026** (theo lời SV) |
-| Unit test | ✅ SV chạy `mvnw test` 11/12/2026 05:33: **39 ca / 9 lớp – 0 thất bại, 0 lỗi** (`backend/target/surefire-reports`; 35 ca cũ + 3 ca JWT + 1 ca khởi động `BackendApplicationTests`) · **22/12: 44 ca / 10 lớp** = 39 ca đã chạy 11/12 + 5 ca `ProductImageServiceTest` mới (`ReportServiceTest` có 10 ca; một dòng chứa chữ "@Test" trong lớp này chỉ là chú thích) – **chưa chạy lại**, SV cần `.\mvnw.cmd test` |
-| Frontend | ✅ chạy thật trong buổi demo 19/12; 19/12 thêm manifest + biểu tượng PWA (`frontend/assets/`) – chưa thử cài trên điện thoại thật |
-| **Biên dịch** | ✅ IDE trên máy SV (VS Code Java, trình biên dịch JDT) tự biên dịch lại toàn bộ sau mỗi lần Claude chép file: đủ 124 file `.class` của 111 lớp chính + 9 lớp test trong `backend/target`, **không lớp nào chứa "Unresolved compilation"** (dấu hiệu lỗi biên dịch của JDT) – kiểm tra lúc 06:00 và 06:07 sáng 07/12 (giờ VN). |
-| **Chạy test / chạy ứng dụng (`mvnw test`)** | ✅ SV chạy trên máy mình (như trên). Máy của Claude vẫn **không** tải được thư viện Maven → mọi sửa Java sau này SV phải tự chạy `.\mvnw.cmd test`. Còn **1 lỗi nhỏ** trong Nhật ký lỗi của ADMIN – SV sẽ gửi (mục 9, rà soát 19/12). |
-| Triển khai (`deploy/`) | 🟡 19/12: 2 cách (máy quán Windows / cloud Oracle) + app điện thoại (PWA) + truy cập từ xa (Cloudflare Tunnel + Access); đã kiểm tra cú pháp + chạy thật sao lưu/khôi phục với lược đồ này; **chưa build image / chưa chạy trên máy thật** · 21/12: sao lưu kèm ảnh (`--hex-blob`), biến `APP_SHOP_*`, bảng chi phí 1 năm / 3 năm (artifact Sheet) |
-| Bảo mật | ✅ trả lời GVHD + hạn chế + kế hoạch: `design/BAO_MAT.md` (19/12) |
-| Góp ý của chủ cửa hàng sau demo (21/12) | 🟡 code xong: ảnh sản phẩm (V0005), in hoá đơn A4 / A5 / giấy cuộn, che giá nhập, ô tiền tự chấm + đọc bằng chữ (D24–D26, mục 2 dòng 19–22). Đã thử trên MySQL 8.0 + node + Chrome in PDF; **chưa biên dịch / chạy test trên máy SV, chưa in trên máy in thật** |
-| Nhật ký lỗi ADMIN (E-4GHWRW, E-S52CTC, E-6JDVV9, E-ZVA6A8, E-4V74SD – 12/12) | ✅ không phải lỗi code: `NoClassDefFoundError …ReportService$1` vì IDE (trình biên dịch JDT) biên dịch lại `target/classes` trong lúc app chạy bằng `mvnw` vẫn đang chạy (javac sinh lớp phụ `ReportService$1` cho `switch` theo enum, JDT thì không → file `$1` bị xoá). Khởi động lại là hết; bản JAR triển khai không bị. Đánh dấu "Đã xử lý" 5 dòng đó |
-| Báo cáo LaTeX | 🟡 **22/12: đã sửa theo code `E:\thesis` + các góp ý sau demo** (109 trang, pdflatex + bibtex trên TeX Live không lỗi, không "??"); hình vẽ lại, mã nguồn hình ở `design/diagram/` (draw.io / Mermaid / PlantUML). Còn 39 ô `\kq` ("…") chờ kết quả SV tự chạy, 14 `TODO(SV)`, 10 ảnh chụp màn hình (`HUONG_DAN_HINH.md`) |
+| CSDL MySQL 8: 8 file migration + 3 file dữ liệu demo | ✅ chạy thật trên MySQL 8.0.46 |
+| Backend | ✅ biên dịch bằng Java 25, chạy thật; đã demo với GVHD 19/12 |
+| Test tự động | ✅ **117 ca / 18 lớp đều đạt** (26/12, chạy trên máy của Claude với MySQL thật). Bạn chạy lại bằng `.\mvnw.cmd test` trên máy mình |
+| Thử trên app thật | ✅ `tools/ThuDongThoi.java` 8/8, `tools/ThuBaoMat.java` 15/15, đi thử 23 kịch bản bằng trình duyệt |
+| Giao diện | ✅ 8 trang, đo 24 cỡ màn từ 360 tới 1920px không tràn. Chưa thử cài thành app (PWA) trên điện thoại thật |
+| Bảo mật | ✅ `design/BAO_MAT.md`: 14 hạn chế cũ đã xử lý 12, còn 2 để lại có lý do |
+| Triển khai (`deploy/`) | 🟡 hai cách đã viết xong, đã thử sao lưu và khôi phục; chưa cài trên máy thật của quán |
+| Báo cáo LaTeX | ✅ viết lại, 112 trang, không lỗi. Còn các ô kết quả kiểm thử tay và vài chỗ `TODO(SV)` chờ bạn điền |
 
-Ký hiệu: ✅ xong & đã kiểm tra · 🟡 xong nhưng chưa biên dịch / chưa chạy thử · ⏳ đang làm · ⬜ chưa làm · ❌ chặn.
+Ký hiệu: ✅ xong & đã kiểm tra · 🟡 xong nhưng chưa thử trên máy thật · ⬜ chưa làm.
 
 ## 2. Bảng tiến độ chi tiết
 
-> Cập nhật bảng này sau mỗi bước. "Kiểm tra" ghi rõ đã kiểm tra bằng cách nào.
+> **26/12/2026:** mọi dòng 🟡 trong bảng này đã được biên dịch và chạy thật (117 test, app chạy với MySQL thật, trình duyệt thật). Ký hiệu cũ giữ nguyên để thấy lịch sử.
+> Bảng dừng ở 22/12. Việc làm từ 25/12 ghi ở `design/NHAT_KY_SUA_LOI.md`.
 > **19/12/2026:** các dòng 🟡 3–14 đã được kiểm chứng bằng chạy thật trên máy SV (`mvnw test` 39/39 ngày 11/12 + demo với GVHD 19/12); giữ ký hiệu cũ để thấy lịch sử.
 
 | # | Phần | Trạng thái | Kiểm tra | Ghi chú |
@@ -222,6 +222,7 @@ Cách chuyển: **(S)** = chuyển bằng script (đổi package/import, giữ n
 - Rủi ro: refresh token lưu trong cache **bộ nhớ** → khởi động lại máy chủ là mọi người phải đăng nhập lại. Chấp nhận với 1 máy chủ, ít người dùng; nếu cần thì chuyển cache sang Redis/bảng CSDL.
 - Trang HTML / CSS / JS mở tự do (trình duyệt không gửi JWT khi mở trang); trang tự gọi `/api/auth/me` (qua refresh nếu cần) và chuyển về `login.html` nếu chưa đăng nhập. Trang không chứa dữ liệu nên an toàn – dữ liệu đều qua API có kiểm quyền.
 - Tài khoản ADMIN đầu tiên: `config/InitialDataRunner` tạo từ `APP_ADMIN_PHONE` / `APP_ADMIN_PASSWORD` khi bảng `account` trống (thay `APP_USERNAME` / `APP_PASSWORD`).
+- *(25/12/2026)* Đổi thêm: cookie đặt `SameSite=Strict`; phiên tối đa 30 ngày kể từ lần đăng nhập; `RefreshSession` có thêm số phiên bản và giờ đăng nhập, đổi mật khẩu thì phiên cũ hỏng (D31); giới hạn số lần đăng nhập sai (D30); JWT chỉ còn `id` và `ver`.
 
 ### R09 – Vai trò: cột `role_code` dạng chuỗi bit của bộ khung
 - Bộ khung: `role_code VARCHAR(32) CHECK (role_code ~ '^[01]+$')`.
@@ -238,9 +239,10 @@ Cách chuyển: **(S)** = chuyển bằng script (đổi package/import, giữ n
 - `POST /api/auth/switch {userId, pin}` (phải đang đăng nhập; giữ tên trường `userId` như cũ, kiểu UUID) → kiểm tra PIN → trả `{access_token, me}` (token **của người mới** + thông tin để hiện "Đã đổi sang …") và **gắn lại** refresh token của máy sang người mới (cùng cookie, đổi giá trị trong cache). Từ đó mọi đơn ghi người mới (giống cũ).
 - Bộ đếm sai PIN: cũ lưu trong `HttpSession` (**theo phiên trình duyệt** – NGHIEP_VU 6.2). Mới: refresh token chính là "mã phiên trình duyệt" (một lần đăng nhập, giữ nguyên khi đổi người) → khoá cache `pin_switch_failed:<refresh token>` / `pin_switch_blocked:<refresh token>` (TTL 5 phút). Hiếm khi không có cookie thì dùng id tài khoản đang đăng nhập. 5 lần sai → khoá 5 phút (giữ `app.pin.*`).
 - Vẫn trả cùng một lỗi `PIN_INVALID` cho mọi nguyên nhân; không đổi sang ADMIN được.
+- *(25/12/2026)* Đếm theo cookie bị vượt qua dễ dàng (xoá cookie là được thử lại). Đã đổi sang đếm theo **người bị thử**, khoá lâu dần tới 24 giờ (D30, `AttemptLimiter`).
 
 ### R12 – Tắt CSRF (theo bộ khung)
-- An toàn vì: API xác thực bằng header `Authorization` (trình duyệt không tự gửi khi bị trang lạ dụ gọi); cookie refresh `SameSite=Lax` + chỉ gửi cho `/api/auth/**` + chỉ nhận `POST`; trang lạ không đọc được access token.
+- An toàn vì: API xác thực bằng header `Authorization` (trình duyệt không tự gửi khi bị trang lạ dụ gọi); cookie refresh `SameSite=Lax` *(25/12: đổi thành `Strict`)* + chỉ gửi cho `/api/auth/**` + chỉ nhận `POST`; trang lạ không đọc được access token.
 - Bỏ `GET /api/csrf` và mọi xử lý CSRF ở frontend.
 
 ### R13 – Định dạng lỗi: `ProblemDetail` (RFC 7807) của bộ khung + giữ mã lỗi nghiệp vụ
@@ -281,18 +283,20 @@ Cách chuyển: **(S)** = chuyển bằng script (đổi package/import, giữ n
 `AppSetting` + bảng `app_setting` (không còn dùng từ V2), `DbUserDetailsService`, `SessionUserRefreshFilter`, `ApiError`, `GET /api/csrf`, cấu hình remember-me, `app.security.remember-me-key`.
 
 ### R20 – Phần bộ khung chưa dùng nhưng giữ lại
-MinIO trong `docker-compose.yaml` (chưa có nghiệp vụ lưu tệp – để dành ảnh sản phẩm / lưu file Excel); springdoc (Swagger UI tại `/swagger-ui.html`, tiện thử API).
+MinIO trong `docker-compose.yaml` (chưa có nghiệp vụ lưu tệp – để dành ảnh sản phẩm / lưu file Excel); springdoc (Swagger UI tại `/swagger-ui.html`, tiện thử API). *(25/12/2026: tắt sẵn, bật bằng `SWAGGER_ENABLED=true` trong `.env`.)*
 
 ### R21 – Chú thích code
 Giữ phong cách của dự án: chú thích tiếng Việt chi tiết, Javadoc không dùng thẻ HTML. File mới viết theo cùng phong cách; file chuyển bằng script giữ nguyên chú thích cũ (chú thích nhắc "MySQL" đúng với thực tế vì dự án giữ MySQL; tên lớp / đường dẫn cũ trong chú thích đã đổi sang đường dẫn mới bằng script).
 
 ### R22 – Không biên dịch được trên máy của Claude
+- *(25/12/2026)* Đã giải quyết: bạn cho đọc thư viện có sẵn trong `C:\Users\ADMIN\.m2`, nhờ đó biên dịch, chạy test và chạy app thật được. Các dòng dưới là tình trạng trước đó.
 - Cả máy cloud lẫn máy ảo gắn với máy SV đều bị chặn `repo.maven.apache.org` (HTTP 403 từ proxy) → không tải được Spring Boot 4 để biên dịch / chạy test.
 - Đã kiểm tra được: cú pháp Java (`javac` chế độ parse), cú pháp JS (`node --check`), **toàn bộ migration + dữ liệu demo chạy thật trên MySQL 8.0.46** (phiên 3: máy chủ MySQL tải từ kho Ubuntu, chạy riêng trên máy của Claude) cùng câu kiểm tra INV-03, các ràng buộc (trùng tên, trùng SĐT, mã vai trò), tìm kiếm theo collation và truy vấn báo cáo `DATE()`.
 - Mọi file Java ghi trạng thái 🟡 cho tới khi SV chạy `mvnw test` thành công trên máy mình (mục 8). Lỗi (nếu có) dán vào phiên sau để sửa.
 - Cách kiểm tra biên dịch gián tiếp đã dùng ở phiên 2 (dùng lại được): VS Code của SV tự biên dịch `backend/target/classes` + `test-classes` bằng JDT; lớp nào có lỗi biên dịch thì JDT vẫn sinh `.class` nhưng nhúng chuỗi "Unresolved compilation problem". Lệnh kiểm tra (trong máy ảo / Git Bash): `grep -rl "Unresolved compilation" backend/target/classes backend/target/test-classes` – rỗng là không có lỗi; đồng thời đếm đủ `.class` cho mọi file `.java`.
 
 ### R23 – Test
+- *(26/12/2026)* Hiện có **117 ca / 18 lớp**, thêm mới: `OrderServiceTest`, `InventoryServiceTest`, `StockLedgerTest`, `AttemptLimiterTest`, `SecretRulesTest`, `ActivityLogServiceTest`, `StartupSafetyCheckTest`, `GlobalExceptionHandlerTest`…
 - Port 8 lớp unit test cũ (35 ca) sang `backend/src/test/java/com/thesis/backend/...` – mỗi lớp test nằm **cùng package với lớp được test** (để gọi được các hàm "package-private" dành cho test như `ReportService.slowMoving(days, now)`, `ExcelExportService.exportRevenueS1a(from, to, today)`):
   `service/catalog/CatalogRulesTest`, `service/order/PaymentRulesTest`, `service/report/{ReportServiceTest, ExcelExportServiceTest}`, `entity/order/SalesOrderPaymentTest`, `shared/constant/FieldLabelsTest` (chuyển bằng script, giữ chú thích; chỉ sửa `AppProperties` còn 4 tham số);
   `service/account/AccountServiceTest` (5 ca cũ), `service/auth/AuthServiceTest` (4 ca cũ của `UserSwitchServiceTest` + 3 ca mới: đăng nhập trả cookie, sai mật khẩu, refresh khi tài khoản bị khoá) – viết lại vì API đổi.
@@ -314,7 +318,18 @@ Giữ phong cách của dự án: chú thích tiếng Việt chi tiết, Javadoc
 | `/api/admin/users/**` (`id` số, `username`) | giữ đường dẫn; `id` là UUID, `username` → `phone` (9–11 chữ số); mã lỗi `USERNAME_TAKEN` → `PHONE_TAKEN` |
 | Lỗi `{code, message, details}` | `ProblemDetail`: `{status, detail, code, details, traceId, errorCode?}` – `message` → `detail` |
 | 401 khi hết phiên → về trang đăng nhập | 401 → frontend tự gọi refresh 1 lần rồi gọi lại; refresh hỏng → về trang đăng nhập; `ACCOUNT_DISABLED` → `/login.html?disabled` |
-| Mọi API nghiệp vụ khác | **không đổi** |
+| Mọi API nghiệp vụ khác | **không đổi** (tính tới 22/12) |
+
+**Thêm từ 25/12/2026** (mô tả đầy đủ: `design/frontendInstruction.md`):
+
+| API | Đổi gì |
+|---|---|
+| `PATCH /api/orders/{id}/payment` | Bắt buộc có `expectedPaidAmount` |
+| `POST /api/orders`, `POST /api/inventory/receipts` | Thêm `clientRequestId` |
+| `POST /api/inventory/adjustments` | Thêm `expectedStockQty` |
+| `PUT /api/products/{id}` | Thêm `expectedSalePrice`, `expectedCostPrice` |
+| `POST /api/auth/me/password`, `/me/pin` | Trả về `access_token` mới (trước là 204) |
+| Mới | `GET /api/activity`, `GET /api/activity/orders/{id}`, `GET /api/auth/demo-accounts` |
 
 ## 7. Cách chạy
 
@@ -334,13 +349,14 @@ Trên Windows, PowerShell, thư mục `E:\thesis\backend`:
 | 0900000004 | nhanvien123 | 4444 | STAFF | Nhân viên A | nhanvien |
 
 5. Test: `.\mvnw.cmd test` (cần MySQL đang chạy cho `BackendApplicationTests`).
-6. Swagger UI: `http://localhost:8080/swagger-ui.html` (gọi API cần đăng nhập: bấm Authorize, dán access token).
+6. Swagger UI: đặt `SWAGGER_ENABLED=true` trong `.env`, chạy lại, mở `http://localhost:8080/swagger-ui.html` (gọi API cần đăng nhập: bấm Authorize, dán access token).
 
 ## 8. Cách kiểm chứng sau refactor
 
 1. `cd backend` → (MySQL đang chạy) → `.\mvnw.cmd test` (cần `.env`, xem mục 7).
-2. Chạy demo, thử bộ hồi quy R1–R16 ở `design/NGHIEP_VU.md` mục 11 và các kịch bản xấu ở `E:\DoAnTotNghiepWeb\docs\review\kich-ban-xau.md`.
-3. Kiểm tra bất biến sổ kho INV-03 trên CSDL demo:
+2. Chạy hai chương trình trong `tools/` (hướng dẫn: `tools/README.md`).
+3. Chạy demo, thử bộ hồi quy R1–R27 ở `design/NGHIEP_VU.md` mục 11 và các kịch bản xấu ở `E:\DoAnTotNghiepWeb\docs\review\kich-ban-xau.md`.
+4. Kiểm tra bất biến sổ kho INV-03 trên CSDL demo:
    ```sql
    SELECT p.id FROM product p
    JOIN (SELECT product_id, SUM(quantity_change) s FROM stock_movement GROUP BY product_id) m ON m.product_id = p.id
@@ -349,34 +365,25 @@ Trên Windows, PowerShell, thư mục `E:\thesis\backend`:
 
 ## 9. VIỆC TIẾP THEO (làm theo thứ tự)
 
-1. ✅ Lược đồ MySQL + dữ liệu demo (phiên 3 đổi lại từ PostgreSQL).
-2. 🟡 Port backend theo bảng mục 4 – xong, chờ biên dịch.
-3. 🟡 Port 8 lớp test – xong, chờ chạy.
-4. 🟡 Frontend – xong, chờ chạy thử trên trình duyệt.
-5. **SV làm trên máy mình** (Claude không tải được thư viện Maven, và quyền đọc `~/.m2` để biên dịch offline đã bị chặn trong phiên 2):
-   1. `cd E:\thesis\backend` → tạo `.env` từ `.env.example` (mục 7, điền user / mật khẩu MySQL).
-   2. `.\mvnw.cmd test` → nếu lỗi biên dịch / test đỏ: dán nguyên phần `[ERROR]` cho phiên sau sửa.
-   3. Chạy demo (mục 7 bước 4) → thử: đăng nhập 0900000002/me123 → bán 1 đơn → đổi người sang Bố (PIN 1111) → xem báo cáo → tải Excel S1a → ADMIN khoá Nhân viên A khi người đó đang mở trang (phải bị đẩy ra) → bộ hồi quy R1–R16 (mục 8).
-6. Sau khi chạy được: cập nhật mục 1, 2 (🟡 → ✅) và mục 10 của file này. (Thư mục tạm `_transfer/` Claude dùng để chép file đã được xoá cuối phiên 2.)
+*(viết lại 26/12/2026; danh sách cũ của ngày 19/12 và 22/12 đã làm xong gần hết)*
 
-Biên dịch đã sạch (mục 1). Rủi ro còn lại là lúc CHẠY (chưa ai chạy thử) – nếu lỗi, xem trước các chỗ này:
-1. Khởi động: bean `handlerExceptionResolver` dùng trong `SecurityConfig`; khoá `spring.jackson.deserialization.*`; Flyway chạy V0001–V0004 trên MySQL của máy SV (đã thử trên MySQL 8.0.46; bản 8.0.x cũ hơn 8.0.16 sẽ lỗi ở CHECK / `DEFAULT (UUID())` của V0001 – xem phiên bản bằng `SELECT VERSION();`); user MySQL cần quyền tạo database (root có sẵn).
-2. `ddl-auto=none` nên Hibernate không so entity với bảng lúc khởi động: cột lệch tên / kiểu chỉ lộ ra khi gọi API tương ứng → chạy hết các màn hình một lượt.
-3. `JWT_SECRET` < 32 ký tự → lỗi khi đăng nhập (khoá HMAC quá ngắn).
-4. Trang trắng / 404 trang HTML → kiểm tra `FRONTEND_DIR` (mặc định `../frontend` tính từ thư mục chạy lệnh `backend/`).
+**Trước khi bảo vệ, bạn tự làm:**
+1. ⬜ Sao lưu database rồi chạy `.\mvnw.cmd test` trên máy mình (lần đầu sẽ chạy migration V0006–V0008, đọc `design/NHAT_KY_SUA_LOI.md` mục "Trước khi chạy bản mới lần đầu").
+2. ⬜ Chạy `java tools\ThuDongThoi.java` và `java tools\ThuBaoMat.java`, tự thử bỏ khoá theo `tools/README.md`.
+3. ⬜ Báo cáo: điền các ô kết quả kiểm thử tay, các chỗ `TODO(SV)`.
+4. ⬜ Commit git.
 
-### Rà soát 19/12/2026 – còn thiếu gì (theo thứ tự nên làm)
-1. ✅ **Lỗi trong Nhật ký lỗi của ADMIN** (22/12): 5 mã `E-…` ngày 12/12 đều là `NoClassDefFoundError …ReportService$1` – do IDE biên dịch lại trong lúc app đang chạy, không phải lỗi code (mục 1). Cách tránh: đừng để `mvnw spring-boot:run` và IDE tự biên dịch cùng ghi vào `backend/target` một lúc; sau khi sửa code thì dừng app rồi chạy lại.
-2. ✅ **Báo cáo `report_latex/`** đã sửa theo bản refactor + các góp ý sau demo (22/12, mục 2 dòng 24). Việc còn lại của SV: chạy `.\mvnw.cmd test` rồi điền các ô "…" (`\kq`, nhất là bảng ở Phụ lục B – tệp `Chuong/Phu_luc_C.tex`); chụp 10 ảnh màn hình theo `HUONG_DAN_HINH.md`; xem 14 chỗ `TODO(SV)`. Nếu muốn vẽ lại hình theo mẫu riêng: mở `design/diagram/usecase.drawio` hoặc dán mã `.mmd` / `.puml` vào draw.io (xem `design/diagram/README.md`).
-3. ⬜ **Chọn cách triển khai** và ghi vào `design/decisions.md`: D02/D03 đang chọn cloud; nếu chọn máy quán + Cloudflare Tunnel thì ghi quyết định mới (lý do; đánh đổi: cần tên miền, Cloudflare giải mã TLS ở giữa, PC phải bật 24/7).
-4. ⬜ **Sửa bảo mật ưu tiên** (`design/BAO_MAT.md` mục 4; sửa xong chạy `.\mvnw.cmd test`): giới hạn đăng nhập sai; mật khẩu ≥ 12 + chặn > 72 byte; tự phục vụ Bootstrap/Chart.js trong `frontend/assets/vendor/`; xoá giỏ nháp khi đăng xuất; xoay vòng refresh token.
-5. ⬜ **Nâng Spring Boot** 4.0.10 → 4.2.x (hoặc 4.1.x) trước 31/12/2026 (nhánh 4.0 hết hỗ trợ mã nguồn mở), kiểm tra springdoc tương thích, chạy lại 39 ca test.
-6. ⬜ Thử **cài app (PWA)** trên 1 Android + 1 iPhone thật sau khi có HTTPS (`deploy/HUONG_DAN_APP_VA_TU_XA.md` mục 6).
-7. ⬜ Bộ ôn tập `E:\trabai\hoc-phanbien` viết theo **code gốc** (phiên, CSRF, remember-me…): nếu bảo vệ bằng bản refactor, các phần kỹ thuật (đăng nhập, bảo mật, kiểm thử, triển khai) cần cập nhật theo JWT. **(22/12) SV dặn: CHƯA sửa bộ này, chỉ nhắc lại cuối mỗi lần trao đổi; sửa khi mọi thứ khác đã ổn** – khi sửa cần thêm cả ảnh sản phẩm, in hoá đơn, che giá nhập, ô tiền bằng chữ, chi phí triển khai.
-8. ⬜ Việc bảo vệ còn từ trước (`E:\DoAnTotNghiepWeb\PLAN.md`): slide + kịch bản demo, hướng dẫn sử dụng cho chủ quán, kế hoạch nhập dữ liệu ban đầu, demo khôi phục sao lưu (D03).
-9. ⬜ **(22/12) Chạy `.\mvnw.cmd test`** sau đợt sửa 21–22/12 (44 ca / 10 lớp): biên dịch lần đầu các lớp ảnh + `ShopController`; nếu đỏ, dán phần `[ERROR]`.
-10. ⬜ **(22/12) Thử in hoá đơn trên máy in thật** khi quán chọn được máy in (A4 / A5 hay máy in nhiệt 80 mm); điền `APP_SHOP_*` trong `.env` (tên, địa chỉ, SĐT… của quán – không ghi vào code / git).
-11. ⬜ **(22/12) Chốt cách triển khai với chủ quán** dựa trên bảng chi phí (báo cáo mục 4.5; Sheet: https://claude.ai/artifact/VDZfBvPs5jeqwfx3GBWtuR) rồi ghi quyết định vào `design/decisions.md` (việc 3).
+**Trước khi quán dùng thật:**
+5. ⬜ Chủ quán chọn cách cài (máy ở quán hay thuê máy chủ), ghi vào `design/decisions.md`. Bảng chi phí: `deploy/README.md`.
+6. ⬜ Nâng Spring Boot 4.0.10 lên 4.1.x hoặc 4.2.x (nhánh 4.0 hết hỗ trợ miễn phí 31/12/2026), chạy lại toàn bộ test.
+7. ⬜ Thử cài thành app trên một máy Android và một iPhone thật, sau khi có HTTPS.
+8. ⬜ Thử in hoá đơn trên máy in thật của quán; điền tên, địa chỉ, SĐT quán vào các dòng `APP_SHOP_…` trong `.env`.
+9. ⬜ Nhập dữ liệu ban đầu: danh sách sản phẩm, đếm kho lần đầu.
+
+**Lỗi hay gặp khi chạy:**
+- `NoClassDefFoundError …ReportService$1`: VS Code biên dịch lại trong lúc app đang chạy bằng `mvnw`. Dừng app rồi chạy lại là hết, không phải lỗi code.
+- App dừng ngay lúc khởi động với câu "Cấu hình chưa an toàn": đọc các dòng gạch đầu dòng ngay dưới câu đó, sửa trong `.env`.
+- Trang trắng hoặc 404: xem `FRONTEND_DIR` (mặc định `../frontend`, tính từ thư mục `backend/`).
 
 ## 10. Nhật ký các phiên làm việc
 
@@ -387,3 +394,4 @@ Biên dịch đã sạch (mục 1). Rủi ro còn lại là lúc CHẠY (chưa a
 - **07/12/2026 – phiên 3 (Claude):** SV yêu cầu **giữ MySQL** ("đang dùng MySQL, không muốn đổi qua PostgreSQL") → đổi lại toàn bộ phần CSDL về MySQL 8 (R04 viết lại, R06, R07, R18, R22, R23, mục 7–9 cập nhật). Migration: V0001 (bảng `account` của bộ khung dịch sang MySQL), V0002/V0004 và demo V0900/V0901 chép từ bản gốc, V0003/V0902 cho bảng `account`. Java: 11 file khôi phục về bản chuyển thuần (truy vấn + chú thích MySQL gốc), `GlobalExceptionHandler` về cách phân loại lỗi của MySQL, `Account.id` lưu `CHAR(36)`, `CatalogRulesTest` sinh lại. Cấu hình: `pom.xml` (mysql-connector-j, flyway-mysql), `application*.properties` (`MYSQL_*`, database `qlbh_thesis` / `qlbh_thesis_demo`), `.env.example`, `docker-compose.yaml` (`mysql:8.4`). Kiểm tra: chạy thật trên MySQL 8.0.46 – migration + demo không lỗi, INV-03 = 0, tìm "ong nhua" ra "Ống nhựa", ràng buộc trùng tên / SĐT / mã vai trò chặn đúng.
 - **19/12/2026 – phiên 4 (Claude):** SV báo đã demo với GVHD thành công (bản refactor), có 1 lỗi nhỏ trong Nhật ký lỗi ADMIN (sẽ gửi). Làm: chép `report_latex/` từ `E:\DoAnTotNghiepWeb` (42 file, SHA-256 khớp); viết `deploy/` cho bản refactor (Cách 1 Windows + Cách 2 cloud + `HUONG_DAN_APP_VA_TU_XA.md`: PWA + Cloudflare Tunnel/Access), `design/BAO_MAT.md`, `.gitattributes` gốc; thêm PWA (`frontend/assets/manifest.json` + 4 biểu tượng; 7 trang HTML thêm thẻ manifest/biểu tượng – không service worker). Kiểm tra: `docker compose config`, `caddy validate`, `.dockerignore` không lọt `.env`, XML/JSON hợp lệ, `shellcheck`; sao lưu + khôi phục thử/thật chạy thật trên MySQL 8.0.46 với V0001–V0004 + demo (12 bảng khớp). Phát hiện + sửa lỗi: khôi phục thật có thể nạp nhầm bản sao lưu an toàn nếu trùng phút (tên file thêm giây, không ghi đè, khôi phục từ bản chép tạm) – sửa cả bản ở `E:\DoAnTotNghiepWeb\deploy`. Không sửa mã Java. Cập nhật mục 1, 2, 9.
 - **21–22/12/2026 – phiên 5 (Claude):** chủ cửa hàng dùng thử, chấm 9/10, giữ PIN 4 số, có 5 góp ý (GY-1…GY-5). Làm: (1) ảnh sản phẩm bằng bảng mới `product_image` (V0005, SV chọn "bảng mới trong MySQL"), 3 API ảnh, chỉ CHỦ được sửa ảnh; (2) in hoá đơn `invoice.html` theo mẫu giấy của quán, 2 khổ A4 / A5 + giấy cuộn, phần địa chỉ khách là dòng chấm gõ tạm khi in, không lưu (SV chọn); thông tin quán lấy từ `APP_SHOP_*` qua `GET /api/shop`; (3) che giá nhập; (4) ô tiền tự chấm + đọc bằng chữ; (5) tra giá thật và lập bảng chi phí cloud / máy quán 1 năm, 3 năm (Sheet). Chẩn đoán 5 lỗi trong Nhật ký lỗi ADMIN (không phải lỗi code – mục 1). Cập nhật `deploy/` (sao lưu có ảnh), `design/*.md` (D24–D26). Sửa toàn bộ `report_latex/` theo code `E:\thesis` + tính năng mới, vẽ lại 6 biểu đồ use case theo đúng quyền trong `SecurityConfig` + giao diện, cập nhật biểu đồ kiến trúc, gói, lớp, ERD, trình tự (thêm đăng nhập JWT, đổi người PIN, lưu ảnh, in hoá đơn), hoạt động, triển khai (2 cách); mã nguồn mọi hình ở `design/diagram/` để SV tự sửa trên draw.io / Mermaid / PlantUML. Kiểm tra: MySQL 8.0 (V0005, sao lưu / khôi phục có ảnh), node, Chrome in PDF, Mermaid CLI, PlantUML, pdflatex + bibtex (109 trang). **Không chạy được `mvnw`** (máy Claude không tải được thư viện) → SV chạy test. Không commit git.
+- **25–26/12/2026 – phiên 6 (Claude):** rà soát toàn bộ code và báo cáo rồi sửa, theo yêu cầu làm từng phần, ghi log đầy đủ. Ghi chi tiết từng lỗi, cách sửa, cách thử ở `design/NHAT_KY_SUA_LOI.md`. Tóm tắt: 8 lỗi về tiền và kho (thu nợ hai máy, đơn trùng khi mất mạng, sửa sản phẩm ghi đè tồn…); bảo mật ở database, backend, giao diện (migration V0006–V0008); test từ 44 lên 117 ca; viết lại báo cáo, vẽ lại 27 hình; hai chương trình tự thử trong `tools/`; viết `GIAI_THICH_NGHIEP_VU.md`, viết lại `BAO_MAT.md`, `frontendInstruction.md`, cập nhật `NGHIEP_VU.md`, `decisions.md` (D27–D37). Không commit git.

@@ -19,11 +19,11 @@ rectangle "Phân hệ Kho hàng" {
   }
   package "Theo dõi tồn kho" {
     usecase "Xem tồn kho" as XTON
-    usecase "Xem lịch sử biến động kho (sổ kho)" as SK
+    usecase "Xem sổ kho" as SK
     usecase "Cảnh báo sắp hết / hết hàng" as CB
   }
   package "Kiểm kê (chỉ Chủ cửa hàng)" {
-    usecase "Điều chỉnh tồn theo số đếm thực tế" as DC
+    usecase "Điều chỉnh tồn theo số đếm" as DC
     usecase "Kiểm kê" as KK
     usecase "Đặt ngưỡng sắp hết" as NGUONG
   }

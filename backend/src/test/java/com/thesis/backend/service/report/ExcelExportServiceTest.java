@@ -35,7 +35,7 @@ class ExcelExportServiceTest {
 
     /** Tạo service với thông tin hộ kinh doanh cho trước (null = chưa cấu hình). */
     private ExcelExportService service(AppProperties.Shop shop) {
-        return new ExcelExportService(reportService, new AppProperties(null, null, null, shop));
+        return new ExcelExportService(reportService, new AppProperties(null, null, null, null, shop));
     }
 
     /** Đọc toàn bộ chữ / số trong sheet thành danh sách dòng để dễ kiểm tra. */
@@ -56,6 +56,13 @@ class ExcelExportServiceTest {
             }
         }
         return lines;
+    }
+
+    /** Chiều cao dòng đầu tiên của file (dòng ghi tên quán), tính bằng điểm. */
+    private static float firstRowHeight(byte[] file) throws Exception {
+        try (Workbook wb = new XSSFWorkbook(new ByteArrayInputStream(file))) {
+            return wb.getSheetAt(0).getRow(0).getHeightInPoints();
+        }
     }
 
     @Test
@@ -82,6 +89,11 @@ class ExcelExportServiceTest {
         // Dòng tổng + chữ ký
         assertThat(all).contains("Tổng cộng | 1750000", "Ngày 03 tháng 12 năm 2026",
                 "NGƯỜI ĐẠI DIỆN HỘ KINH DOANH/ CÁ NHÂN KINH DOANH");
+
+        // Tên quán dài phải tự xuống dòng (dòng cao lên gấp đôi), nếu không phần đuôi bị ô bên cạnh che mất (25/12/2026)
+        byte[] longName = service(new AppProperties.Shop("Cửa hàng vật liệu xây dựng, điện nước, gia dụng Minh Anh Phát",
+                "Số 1 phố X", "0101234567", "Số 1 phố X", "0900000001", "")).exportRevenueS1a(FROM, TO, TODAY);
+        assertThat(firstRowHeight(longName)).isEqualTo(2 * firstRowHeight(file));
     }
 
     @Test

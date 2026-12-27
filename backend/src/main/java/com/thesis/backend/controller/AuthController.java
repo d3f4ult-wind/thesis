@@ -57,15 +57,15 @@ public class AuthController extends BaseController {
 
     /**
      * Đăng nhập. Ví dụ: {"phone":"0900000002","password":"me123","rememberMe":true} -> {"access_token":"eyJ..."}
-     * (kèm cookie refresh_token). Sai -> 401 BAD_CREDENTIALS / ACCOUNT_DISABLED.
+     * (kèm cookie refresh_token). Sai -> 401 BAD_CREDENTIALS / ACCOUNT_DISABLED; sai nhiều lần -> 429 LOGIN_BLOCKED.
      */
     // @Valid: kiểm tra các ràng buộc (@NotBlank…) trong LoginRequest trước khi vào hàm.
     // @RequestBody: đọc JSON trong thân yêu cầu thành đối tượng Java.
     @PostMapping("/login")
     public ResponseEntity<LoginResponse> login(
             @Valid @RequestBody LoginRequest request,
-            HttpServletResponse response) {
-        return ResponseEntity.ok(_authService.login(request, response));
+            HttpServletRequest httpRequest, HttpServletResponse response) {
+        return ResponseEntity.ok(_authService.login(request, httpRequest, response));
     }
 
     /** Lấy access token mới bằng cookie refresh_token. Hết phiên -> 401 REFRESH_INVALID. */
@@ -91,20 +91,26 @@ public class AuthController extends BaseController {
         return MeResponse.from(me);
     }
 
-    /** Tự đổi mật khẩu (phải nhập đúng mật khẩu hiện tại – sai thì 400 WRONG_PASSWORD). */
+    /**
+     * Tự đổi mật khẩu (phải nhập đúng mật khẩu hiện tại – sai thì 400 WRONG_PASSWORD).
+     * (25/12/2026) Đổi xong thì MỌI máy khác đang đăng nhập tài khoản này bị đăng xuất. Riêng máy đang dùng nhận
+     * access token mới trong phần trả về: {"access_token":"eyJ..."} – giao diện phải lưu lại.
+     */
     @PostMapping("/me/password")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void changePassword(@AuthenticationPrincipal UserHeader me,
-                               @Valid @RequestBody ChangePasswordRequest req) {
+    public LoginResponse changePassword(@AuthenticationPrincipal UserHeader me,
+                                        @Valid @RequestBody ChangePasswordRequest req,
+                                        HttpServletRequest request, HttpServletResponse response) {
         _accountService.changeOwnPassword(me.accountId(), req.currentPassword(), req.newPassword());
+        return _authService.renewSession(me.accountId(), request, response);
     }
 
-    /** Tự đổi PIN (ADMIN không dùng PIN -> 400 PIN_NOT_ALLOWED). */
+    /** Tự đổi PIN (ADMIN không dùng PIN -> 400 PIN_NOT_ALLOWED). Các máy khác bị đăng xuất, giống đổi mật khẩu. */
     @PostMapping("/me/pin")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void changePin(@AuthenticationPrincipal UserHeader me,
-                          @Valid @RequestBody ChangePinRequest req) {
+    public LoginResponse changePin(@AuthenticationPrincipal UserHeader me,
+                                   @Valid @RequestBody ChangePinRequest req,
+                                   HttpServletRequest request, HttpServletResponse response) {
         _accountService.changeOwnPin(me.accountId(), req.currentPassword(), req.newPin());
+        return _authService.renewSession(me.accountId(), request, response);
     }
 
     /** Danh sách người có thể đổi sang bằng PIN (đang hoạt động, không phải ADMIN, có PIN). */
@@ -115,12 +121,11 @@ public class AuthController extends BaseController {
 
     /**
      * Đổi người bằng PIN. Ví dụ: {"userId":"00000000-0000-0000-0000-000000000002","pin":"2222"}
-     * -> {"access_token":"eyJ...","me":{...Mẹ...}}. Sai -> 403 PIN_INVALID; sai 5 lần -> 429 PIN_BLOCKED.
+     * -> {"access_token":"eyJ...","me":{...Mẹ...}}. Sai -> 403 PIN_INVALID; PIN của Mẹ bị gõ sai 5 lần -> 429 PIN_BLOCKED.
      */
     @PostMapping("/switch")
     public SwitchResponse switchUser(@Valid @RequestBody SwitchRequest req,
-                                     @AuthenticationPrincipal UserHeader me,
                                      HttpServletRequest request, HttpServletResponse response) {
-        return _authService.switchAccount(req, me, request, response);
+        return _authService.switchAccount(req, request, response);
     }
 }

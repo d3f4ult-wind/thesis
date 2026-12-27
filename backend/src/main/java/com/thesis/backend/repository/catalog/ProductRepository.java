@@ -32,6 +32,8 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
      *   - "left join fetch p.supplier": như trên, "left" vì nhà phân phối có thể không có.
      *   - ":q is null or ...": nếu không truyền từ khoá thì bỏ qua điều kiện này.
      *   - lower(...) like lower('%từ khoá%'): tìm chứa chuỗi, không phân biệt hoa thường.
+     *   - escape '!': trong LIKE, % và _ là ký tự đặc biệt ("bất kỳ chữ nào"). Người dùng gõ "100%" thì service đổi thành "100!%",
+     *     dấu ! báo cho MySQL biết % ở đây là chữ bình thường (25/12/2026).
      *
      * @param q          từ khoá, null = không lọc
      * @param categoryId mã nhóm hàng, null = mọi nhóm
@@ -45,8 +47,8 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
               join fetch p.category
               left join fetch p.supplier
             where (:includeInactive = true or p.active = true)
-              and (:q is null or lower(p.name) like lower(concat('%', :q, '%'))
-                              or lower(p.code) like lower(concat('%', :q, '%')))
+              and (:q is null or lower(p.name) like lower(concat('%', :q, '%')) escape '!'
+                              or lower(p.code) like lower(concat('%', :q, '%')) escape '!')
               and (:categoryId is null or p.category.id = :categoryId)
             order by p.active desc, p.name
             """)

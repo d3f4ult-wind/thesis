@@ -1,48 +1,37 @@
-%% SEQUENCE – XÁC NHẬN ĐƠN BÁN HÀNG KÈM THANH TOÁN (F07, F08 – D09, D10, D11, D18). Cập nhật 03/12/2026.
-%% Cập nhật 22/12/2026 (bản refactor E:\thesis): sellerId lấy từ người đăng nhập (JWT), sau khi lưu có nút "In hoá đơn".
-%% Đơn nháp chỉ nằm trên màn hình; bấm "Xác nhận" mới gọi API.
-%% Toàn bộ phần trong khối "Transaction" chạy trong MỘT giao dịch CSDL: lỗi ở bất kỳ bước nào thì huỷ hết.
+%%{init: {"theme":"neutral","themeVariables":{"noteBkgColor":"#f2f2f2","noteTextColor":"#000000","noteBorderColor":"#999999","actorLineColor":"#888888","signalColor":"#000000","signalTextColor":"#000000","actorTextColor":"#000000","labelTextColor":"#000000","loopTextColor":"#000000"},"sequence":{"mirrorActors":false,"actorMargin":14,"width":128,"height":68,"boxMargin":6,"noteMargin":8,"messageMargin":28,"wrap":true,"messageFontSize":18,"noteFontSize":17,"actorFontSize":18}}}%%
+%% SEQUENCE – XÁC NHẬN ĐƠN BÁN HÀNG (Chương 4.2 – Hình "seq_xac_nhan_don.png"). Khớp OrderService.create. Cập nhật 25/12/2026.
+%% Phần trong khung xám chạy trong MỘT giao dịch CSDL: lỗi ở bước nào thì hủy hết.
 sequenceDiagram
-    autonumber
-    actor U as Nhân viên / Chủ
-    participant FE as Giao diện web<br/>(index.html, sale.js)
+    actor U as Người bán
+    participant FE as Giao diện web
     participant C as OrderController
     participant S as OrderService
-    participant CAT as CatalogService
+    participant K as CatalogService
     participant L as StockLedger
-    participant DB as CSDL MySQL
+    participant DB as MySQL
 
-    U->>FE: Tìm và thêm sản phẩm vào giỏ (đơn nháp),<br/>sửa số lượng / giá, nhập giảm giá
-    FE-->>U: Hiện tồn kho từng món, tự tính tổng tiền
-    U->>FE: Bấm "Xác nhận đơn", chọn tiền mặt / chuyển khoản,<br/>nhập số tiền khách trả
-    FE->>C: POST /api/orders {items, discountAmount,<br/>paymentMethod, paidAmount, allowNegativeStock}
-    activate C
-    C->>S: create(request, sellerId của người đang đăng nhập)
-    activate S
-    rect rgb(235, 245, 255)
-        Note over S,DB: Transaction (@Transactional)
-        S->>CAT: lockProductsForUpdate(các productId)
-        CAT->>DB: SELECT ... FROM product WHERE id IN (...)<br/>ORDER BY id FOR UPDATE
-        DB-->>CAT: Các sản phẩm (đã khoá dòng)
-        CAT-->>S: Map productId -> Product
-        S->>S: Kiểm tra còn kinh doanh, so tồn với số lượng cần
-        alt Thiếu hàng và chưa chọn "Vẫn bán"
-            S-->>C: InsufficientStockException (danh sách thiếu)
-            C-->>FE: 409 INSUFFICIENT_STOCK
-            FE-->>U: Bảng "Sản phẩm – Cần – Còn":<br/>[Quay lại sửa đơn] hoặc [Vẫn bán]
-        else Đủ hàng hoặc người bán chọn "Vẫn bán"
-            S->>S: Tạo đơn, chụp giá bán / giá vốn từng món,<br/>tính tiền hàng, giảm giá, tổng tiền
-            S->>S: Xác định trạng thái thanh toán:<br/>trả đủ (PAID) / đặt cọc (PARTIAL) / nợ (UNPAID)
-            S->>DB: INSERT sales_order, sales_order_item
-            S->>S: Sinh mã đơn HDyyMMdd-xxxxx
-            loop Mỗi món trong đơn
-                S->>L: record(sản phẩm, SALE, -số lượng, mã đơn)
-                L->>DB: UPDATE product.stock_qty<br/>INSERT stock_movement
-            end
-            S-->>C: OrderResponse
-            C-->>FE: 201 Created (mã đơn, còn nợ)
-            FE-->>U: "Đã lưu đơn HD...", xoá giỏ hàng,<br/>hiện nút "In hoá đơn"
-        end
+    U->>FE: Bấm "Xác nhận đơn"
+    FE->>C: POST /api/orders (giỏ hàng, tiền trả, mã lần bấm)
+    C->>S: create(đơn, người bán)
+    rect rgb(240, 240, 240)
+    S->>DB: Mã lần bấm này đã có đơn chưa?
+    opt Đã có (bấm lại vì mất mạng)
+        S-->>FE: Trả lại đúng đơn đã lưu
     end
-    deactivate S
-    deactivate C
+    S->>K: lockProductsForUpdate()
+    K->>DB: SELECT ... ORDER BY id FOR UPDATE
+    S->>S: Kiểm tra còn kinh doanh, còn đủ hàng
+    alt Thiếu hàng và chưa chọn "Vẫn bán"
+        S-->>FE: 409, danh sách sản phẩm thiếu
+        FE-->>U: Sửa đơn hoặc "Vẫn bán"
+    else Đủ hàng, hoặc chọn "Vẫn bán"
+        S->>S: Tính tiền, trạng thái thanh toán
+        S->>DB: Lưu đơn và các dòng hàng
+        loop Từng dòng hàng
+            S->>L: record(sản phẩm, bán, trừ số lượng)
+            L->>DB: Trừ tồn, ghi một dòng sổ kho
+        end
+        S-->>FE: 201, mã đơn, số còn nợ
+        FE-->>U: "Đã lưu", nút In hóa đơn
+    end
+    end

@@ -9,6 +9,7 @@ import com.thesis.backend.dto.order.response.OrderResponse;
 import com.thesis.backend.dto.order.response.OrderSummary;
 import com.thesis.backend.dto.order.response.ProductSales;
 import com.thesis.backend.dto.order.response.StockShortage;
+import com.thesis.backend.entity.activity.ActivityAction;
 import com.thesis.backend.entity.catalog.Product;
 import com.thesis.backend.entity.inventory.MovementType;
 import com.thesis.backend.entity.order.OrderStatus;
@@ -18,6 +19,7 @@ import com.thesis.backend.entity.order.SalesOrderItem;
 import com.thesis.backend.entity.seller.Seller;
 import com.thesis.backend.repository.order.SalesOrderRepository;
 import com.thesis.backend.repository.seller.SellerRepository;
+import com.thesis.backend.service.activity.ActivityLogService;
 import com.thesis.backend.service.catalog.CatalogService;
 import com.thesis.backend.service.inventory.StockLedger;
 import com.thesis.backend.shared.constant.Limits;
@@ -37,7 +39,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * NGHIỆP VỤ BÁN HÀNG – phần cốt lõi của đồ án.
- * (File này là MẪU CHUẨN về phong cách comment của dự án – xem AGENTS.md quy tắc 9.)
  *
  * Luồng đơn hàng (quyết định D18):
  *   Tạo đơn (NHÁP – chỉ trên màn hình) -> Xác nhận đơn (hàm create) -> HOÀN THÀNH -> (CHỦ) Huỷ (hàm cancel)
@@ -56,6 +57,9 @@ public class OrderService {
     /** Định dạng ngày trong mã đơn: 29/11/2026 -> "261129". */
     private static final DateTimeFormatter CODE_DATE = DateTimeFormatter.ofPattern("yyMMdd");
 
+    /** Độ dài tối đa của ghi chú đơn (cột note VARCHAR(500)). */
+    private static final int NOTE_MAX = 500;
+
     /** Loại chứng từ ghi vào sổ kho khi bán / huỷ. */
     private static final String REF_TYPE = "SALES_ORDER";
 
@@ -64,6 +68,8 @@ public class OrderService {
     /** Đọc người bán (module seller). Ngoại lệ D13 có chủ đích: module rất nhỏ, chỉ đọc theo id. */
     private final SellerRepository _sellerRepository;
     private final StockLedger _stockLedger;
+    /** Ghi lại ai thu tiền, ai sửa tiền, ai huỷ đơn (25/12/2026). */
+    private final ActivityLogService _activityLog;
 
     /**
      * XÁC NHẬN ĐƠN: kiểm tra tồn -> tính tiền -> thanh toán -> lưu đơn -> trừ kho.
@@ -87,6 +93,13 @@ public class OrderService {
     // Nếu hàm ném RuntimeException (ApiException là một loại RuntimeException) thì Spring ROLLBACK – huỷ mọi thay đổi.
     @Transactional
     public OrderResponse create(CreateOrderRequest req, Long sellerId) {
+        // Bước 0 (25/12/2026): đơn này đã lưu ở lần bấm trước chưa? (mạng đứt sau khi máy chủ lưu xong -> người bán bấm lại)
+        // Đã lưu -> trả lại đúng đơn đó, KHÔNG tạo đơn mới, KHÔNG trừ kho lần nữa.
+        OrderResponse alreadySaved = findAlreadySaved(req);
+        if (alreadySaved != null) {
+            return alreadySaved;
+        }
+
         // Bước 1: Người bán = người đang đăng nhập; phải đang hoạt động.
         // (ADMIN không có người bán – nhưng SecurityConfig đã chặn ADMIN gọi API bán hàng từ trước.)
         if (sellerId == null) {
@@ -140,6 +153,7 @@ public class OrderService {
         order.setCustomerPhone(req.customerPhone());
         order.setPaymentMethod(req.paymentMethod());
         order.setNote(req.note());
+        order.setClientRequestId(req.clientRequestId());   // mã lần bấm lưu – dùng cho bước 0 của lần bấm sau
 
         // Bước 7: Tạo từng món + cộng dồn tiền hàng (theo đúng thứ tự dòng của giỏ, không gộp).
         BigDecimal subtotal = BigDecimal.ZERO;
@@ -166,7 +180,7 @@ public class OrderService {
         // Chặn đơn quá lớn (gõ nhầm thêm vài số 0) – tránh tràn cột tiền trong CSDL.
         if (subtotal.compareTo(Limits.MAX_DOCUMENT_TOTAL) > 0) {
             throw ApiException.badRequest("ORDER_TOO_LARGE",
-                    "Tổng tiền hàng quá lớn (" + subtotal.toPlainString() + " đ). Kiểm tra lại số lượng / đơn giá.");
+                    "Tổng tiền hàng quá lớn (" + Money.vnd(subtotal) + "). Kiểm tra lại số lượng / đơn giá.");
         }
         BigDecimal discount = Money.round(Money.nz(req.discountAmount()));
         if (discount.compareTo(subtotal) > 0) {
@@ -197,6 +211,61 @@ public class OrderService {
         // Bước 12: Trả kết quả. Khi hàm kết thúc, Spring COMMIT: mã đơn và tồn mới được UPDATE tự động
         // (dirty checking – JPA tự phát hiện trường đã đổi trên đối tượng đang theo dõi).
         return OrderResponse.from(order);
+    }
+
+    /**
+     * Tìm đơn đã lưu với cùng mã lần bấm lưu (dùng ở bước 0 của create).
+     *
+     * Ví dụ: lần 1 gửi mã "3f2a..." -> lưu đơn HD261225-00150 nhưng điện thoại mất mạng, không nhận được trả lời.
+     *        Lần 2 gửi lại đúng mã "3f2a..." -> hàm này tìm thấy HD261225-00150 và trả về luôn.
+     *
+     * @return đơn đã lưu; null nếu đây là lần bấm đầu tiên (hoặc không gửi mã)
+     * @throws ApiException 409 ORDER_ALREADY_SAVED nếu đơn đã lưu nhưng giỏ hàng gửi lên lần này KHÁC lần trước
+     */
+    private OrderResponse findAlreadySaved(CreateOrderRequest req) {
+        if (req.clientRequestId() == null) {
+            return null;
+        }
+        // Optional.orElse(null): có đơn thì lấy ra, không có thì trả null.
+        SalesOrder saved = _orderRepository.findByClientRequestId(req.clientRequestId()).orElse(null);
+        if (saved == null) {
+            return null;
+        }
+        // Giỏ đã bị sửa sau lần bấm đầu (thêm món, đổi tiền…): trả lại đơn cũ là sai, vì màn hình sẽ báo "đã lưu"
+        // trong khi phần vừa sửa không có trong đơn -> báo rõ để người bán tự quyết định.
+        if (saved.getStatus() == OrderStatus.CANCELLED || !sameContent(saved, req)) {
+            throw new ApiException(HttpStatus.CONFLICT, "ORDER_ALREADY_SAVED",
+                    "Lần bấm trước đơn đã được lưu rồi: " + saved.getCode() + ", " + saved.getItems().size()
+                            + " món, tổng " + Money.vnd(saved.getTotalAmount())
+                            + ". Phần bạn vừa sửa CHƯA được lưu.");
+        }
+        return OrderResponse.from(saved);
+    }
+
+    /**
+     * Đơn đã lưu có giống hệt giỏ hàng gửi lên không: cùng số món, từng món cùng sản phẩm / số lượng / đơn giá,
+     * cùng giảm giá và cùng số tiền khách trả.
+     * Danh sách món trong CSDL xếp theo id (@OrderBy trong SalesOrder) = đúng thứ tự giỏ lúc lưu, nên so theo vị trí được.
+     */
+    private static boolean sameContent(SalesOrder saved, CreateOrderRequest req) {
+        if (saved.getItems().size() != req.items().size()) {
+            return false;
+        }
+        for (int k = 0; k < req.items().size(); k++) {
+            SalesOrderItem a = saved.getItems().get(k);
+            CreateOrderRequest.Item b = req.items().get(k);
+            // BigDecimal phải so bằng compareTo: 2 và 2.00 bằng nhau về giá trị nhưng equals trả về false.
+            if (!a.getProduct().getId().equals(b.productId()) || a.getQuantity().compareTo(b.quantity()) != 0) {
+                return false;
+            }
+            if (b.unitPrice() != null && a.getUnitPrice().compareTo(Money.round(b.unitPrice())) != 0) {
+                return false;
+            }
+        }
+        // Không gửi paidAmount nghĩa là "trả đủ" -> so với tổng đơn.
+        BigDecimal paid = req.paidAmount() == null ? saved.getTotalAmount() : Money.round(req.paidAmount());
+        BigDecimal discount = Money.round(Money.nz(req.discountAmount()));
+        return saved.getDiscountAmount().compareTo(discount) == 0 && saved.getPaidAmount().compareTo(paid) == 0;
     }
 
     /**
@@ -234,7 +303,8 @@ public class OrderService {
             throw ApiException.badRequest("INVALID_RANGE", "Ngày kết thúc không được trước ngày bắt đầu");
         }
         // ChronoUnit.DAYS.between(a, b): số ngày từ a đến b.
-        if (ChronoUnit.DAYS.between(start, end) >= Limits.MAX_SEARCH_DAYS) {
+        // Riêng "chỉ đơn còn nợ" thì KHÔNG giới hạn số ngày (25/12/2026): số đơn nợ ít, và nợ để càng lâu càng cần thấy.
+        if (!unpaidOnly && ChronoUnit.DAYS.between(start, end) >= Limits.MAX_SEARCH_DAYS) {
             throw ApiException.badRequest("RANGE_TOO_LARGE",
                     "Chỉ tra tối đa " + Limits.MAX_SEARCH_DAYS + " ngày mỗi lần. Thu hẹp khoảng ngày lại.");
         }
@@ -253,7 +323,9 @@ public class OrderService {
      *
      * @param canDecrease true = người thao tác là CHỦ cửa hàng, được phép GIẢM số đã trả (sửa ghi nhầm)
      * @throws ApiException NOT_FOUND; ORDER_CANCELLED (400); INVALID_PAYMENT (400) trả quá tổng đơn;
-     *                      PAYMENT_DECREASE_FORBIDDEN (403) nhân viên giảm số đã trả
+     *                      CONCURRENT_UPDATE (409) máy khác vừa thu tiền đơn này, màn hình đang hiện số cũ;
+     *                      PAYMENT_DECREASE_FORBIDDEN (403) nhân viên giảm số đã trả;
+     *                      REASON_REQUIRED (400) chủ giảm số đã trả mà không ghi lý do
      */
     @Transactional
     public OrderResponse updatePayment(Long id, UpdatePaymentRequest req, boolean canDecrease) {
@@ -265,6 +337,16 @@ public class OrderService {
             throw ApiException.badRequest("ORDER_CANCELLED", "Đơn đã huỷ");
         }
 
+        // Bước 2b (25/12/2026): số "đã trả" trên màn hình người bấm có còn đúng với CSDL không?
+        // Khoá ở bước 1 chỉ bắt hai yêu cầu chạy LẦN LƯỢT, không biết yêu cầu sau được tính từ số cũ. Ví dụ: đã trả 200.000;
+        // Bố thu 300.000 (thành 500.000); màn hình của Mẹ vẫn 200.000, Mẹ thu 400.000 nên gửi tổng 600.000. Không có bước này
+        // thì 600.000 ghi đè lên 500.000 – sổ thiếu 300.000. compareTo != 0 nghĩa là hai số khác nhau.
+        if (req.expectedPaidAmount().compareTo(order.getPaidAmount()) != 0) {
+            throw new ApiException(HttpStatus.CONFLICT, "CONCURRENT_UPDATE",
+                    "Số tiền của đơn này đã đổi so với màn hình của bạn: khách đã trả " + Money.vnd(order.getPaidAmount())
+                            + ". Có thể máy khác vừa thu, hoặc lần bấm trước đã lưu rồi. Xem lại số còn nợ rồi nhập lại.");
+        }
+
         // Bước 3: Không cho trả quá tổng đơn.
         BigDecimal paid = Money.round(req.paidAmount());
         if (paid.compareTo(order.getTotalAmount()) > 0) {
@@ -274,18 +356,49 @@ public class OrderService {
         // Bước 3b: Không cho NHÂN VIÊN giảm số tiền đã thu (tránh xoá tiền đã nhận của khách).
         // Ví dụ: đơn đã trả 2.000.000, nhân viên gửi paidAmount = 500.000 -> PAYMENT_DECREASE_FORBIDDEN.
         // Chủ cửa hàng được giảm (sửa khi ghi nhầm).
-        if (paid.compareTo(order.getPaidAmount()) < 0 && !canDecrease) {
+        BigDecimal before = order.getPaidAmount();           // số cũ, giữ lại để ghi vào ghi chú ở bước 4
+        boolean decrease = paid.compareTo(before) < 0;       // true = đang GIẢM số khách đã trả
+        if (decrease && !canDecrease) {
             throw new ApiException(HttpStatus.FORBIDDEN, "PAYMENT_DECREASE_FORBIDDEN",
-                    "Không được giảm số tiền khách đã trả (đang là " + order.getPaidAmount().toPlainString()
-                            + " đ). Nếu ghi nhầm, nhờ chủ cửa hàng sửa.");
+                    "Không được giảm số tiền khách đã trả (đang là " + Money.vnd(before)
+                            + "). Nếu ghi nhầm, nhờ chủ cửa hàng sửa.");
+        }
+        // Bước 3c (25/12/2026): chủ được giảm nhưng PHẢI ghi lý do – giảm tiền đã thu là việc dễ gây nghi ngờ nhất.
+        // isBlank(): chuỗi rỗng hoặc chỉ toàn khoảng trắng.
+        if (decrease && (req.note() == null || req.note().isBlank())) {
+            throw ApiException.badRequest("REASON_REQUIRED", "Nhập lý do khi giảm số tiền khách đã trả.");
         }
 
-        // Bước 4: Cập nhật tiền đã trả + trạng thái; ghi chú mới (nếu có) thay ghi chú cũ.
+        // Bước 4: Cập nhật tiền đã trả + trạng thái thanh toán.
         order.applyPayment(paid);
-        if (req.note() != null) {
+        if (decrease) {
+            // Giảm tiền: GIỮ ghi chú cũ và nối thêm một câu cho biết sửa từ bao nhiêu thành bao nhiêu, vì sao.
+            order.setNote(appendNote(order.getNote(), "Sửa số đã trả " + Money.vnd(before) + " thành " + Money.vnd(paid)
+                    + ", lý do: " + req.note().trim()));
+        } else if (req.note() != null) {
+            // Thu thêm: ô ghi chú trên màn hình đã có sẵn ghi chú cũ để sửa tiếp, nên ghi chú mới thay ghi chú cũ.
             order.setNote(req.note());
         }
+
+        // Bước 5 (25/12/2026): ghi nhật ký ai vừa đổi số tiền, từ bao nhiêu thành bao nhiêu. Số không đổi thì thôi không ghi.
+        if (paid.compareTo(before) != 0) {
+            _activityLog.record(decrease ? ActivityAction.PAYMENT_REDUCE : ActivityAction.PAYMENT_COLLECT,
+                    ActivityLogService.REF_ORDER, order.getId(), order.getCode(),
+                    "Khách đã trả " + Money.vnd(before) + " → " + Money.vnd(paid)
+                            + (decrease ? ", lý do: " + req.note().trim() : ""));
+        }
         return OrderResponse.from(order);   // không cần save(): dirty checking
+    }
+
+    /**
+     * Nối thêm một câu vào ghi chú đơn. Cột note chứa tối đa 500 ký tự: dài quá thì cắt bớt phần CŨ ở đầu, giữ phần mới.
+     *
+     * Ví dụ: appendNote("Giao chiều mai", "Sửa số đã trả ...") -> "Giao chiều mai | Sửa số đã trả ..."
+     */
+    private static String appendNote(String oldNote, String extra) {
+        String joined = oldNote == null || oldNote.isBlank() ? extra : oldNote + " | " + extra;
+        // substring(vị trí): lấy từ vị trí đó tới hết chuỗi.
+        return joined.length() <= NOTE_MAX ? joined : joined.substring(joined.length() - NOTE_MAX);
     }
 
     /**
@@ -319,6 +432,10 @@ public class OrderService {
         // Bước 4: Đánh dấu đã huỷ.
         order.setStatus(OrderStatus.CANCELLED);
         order.setCancelledAt(LocalDateTime.now());
+
+        // Bước 5 (25/12/2026): ghi nhật ký ai huỷ, kèm số tiền khách đã trả (để biết phải trả lại khách bao nhiêu).
+        _activityLog.record(ActivityAction.ORDER_CANCEL, ActivityLogService.REF_ORDER, order.getId(), order.getCode(),
+                "Tổng đơn " + Money.vnd(order.getTotalAmount()) + ", khách đã trả " + Money.vnd(order.getPaidAmount()));
         return OrderResponse.from(order);
     }
 
@@ -392,12 +509,12 @@ public class OrderService {
 
     // ===== Hàm phụ dùng riêng trong class =====
 
-    /** Lấy đơn kèm người bán và món; không có -> NOT_FOUND. */
     /** Đọc đơn và khoá dòng đơn tới hết transaction (xem SalesOrderRepository.findByIdForUpdate). */
     private SalesOrder findForUpdate(Long id) {
         return _orderRepository.findByIdForUpdate(id).orElseThrow(() -> ApiException.notFound("Đơn hàng", id));
     }
 
+    /** Lấy đơn kèm người bán và món (chỉ để xem, không khoá); không có -> NOT_FOUND. */
     private SalesOrder findWithItems(Long id) {
         return _orderRepository.findWithItemsById(id).orElseThrow(() -> ApiException.notFound("Đơn hàng", id));
     }

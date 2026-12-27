@@ -6,6 +6,7 @@ import com.thesis.backend.dto.catalog.request.SupplierRequest;
 import com.thesis.backend.dto.catalog.response.CategoryResponse;
 import com.thesis.backend.dto.catalog.response.ProductResponse;
 import com.thesis.backend.dto.catalog.response.SupplierResponse;
+import com.thesis.backend.entity.activity.ActivityAction;
 import com.thesis.backend.entity.catalog.Category;
 import com.thesis.backend.entity.catalog.Product;
 import com.thesis.backend.entity.catalog.Supplier;
@@ -13,10 +14,12 @@ import com.thesis.backend.entity.inventory.MovementType;
 import com.thesis.backend.repository.catalog.CategoryRepository;
 import com.thesis.backend.repository.catalog.ProductRepository;
 import com.thesis.backend.repository.catalog.SupplierRepository;
+import com.thesis.backend.service.activity.ActivityLogService;
 import com.thesis.backend.service.inventory.StockLedger;
 import com.thesis.backend.shared.exception.ApiException;
 import com.thesis.backend.shared.util.Money;
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -47,6 +50,7 @@ public class CatalogService {
     private final SupplierRepository _supplierRepository;
     private final ProductRepository _productRepository;
     private final StockLedger _stockLedger;   // của module kho – dùng khi tạo sản phẩm có tồn đầu kỳ
+    private final ActivityLogService _activityLog;   // ghi lại ai đổi giá, ai ngừng / mở lại sản phẩm (25/12/2026)
 
     // =====================================================================
     // QUY TẮC "XOÁ" DANH MỤC (D23) – không xoá thật, chỉ ẨN (active = false), vì dữ liệu cũ còn tham chiếu:
@@ -217,7 +221,10 @@ public class CatalogService {
     @Transactional(readOnly = true)
     public List<ProductResponse> searchProducts(String q, Long categoryId, boolean includeInactive) {
         // Chuỗi rỗng / toàn khoảng trắng -> coi như không lọc (null).
-        String keyword = StringUtils.hasText(q) ? q.trim() : null;
+        // Thêm dấu ! trước các ký tự đặc biệt của LIKE để tìm đúng chữ người dùng gõ (xem ProductRepository.search).
+        // Phải đổi chính dấu ! trước tiên, nếu không sẽ đổi trùng lên dấu ! vừa thêm.
+        String keyword = StringUtils.hasText(q)
+                ? q.trim().replace("!", "!!").replace("%", "!%").replace("_", "!_") : null;
         return _productRepository.search(keyword, categoryId, includeInactive).stream()
                 .map(ProductResponse::from).toList();
     }
@@ -258,18 +265,44 @@ public class CatalogService {
      * Sửa thông tin sản phẩm (tên, giá, nhóm, ngưỡng…).
      * KHÔNG sửa tồn kho ở đây – muốn đổi tồn phải nhập hàng hoặc kiểm kê (để có sổ kho).
      * Giữ nguyên nhóm / NPP cũ dù chúng đã bị ẩn thì vẫn được (xem apply).
+     *
+     * @throws ApiException NOT_FOUND; các lỗi của apply; CONCURRENT_UPDATE (409) – giá vừa được đổi ở nơi khác
      */
     @Transactional
     public ProductResponse updateProduct(Long id, ProductRequest req) {
-        Product p = findProduct(id);
+        // Bước 1 (25/12/2026): đọc VÀ KHOÁ dòng sản phẩm, giống hệt lúc bán hàng.
+        // Chỉ sửa tên / giá sao phải khoá? Vì khi một trường thay đổi, câu UPDATE do Hibernate sinh ra ghi lại TẤT CẢ các cột,
+        // kể cả cột tồn kho. Không khoá thì: chủ mở sản phẩm (tồn 86) -> đúng lúc đó có người bán 2 cái (tồn 84) -> chủ lưu,
+        // câu UPDATE ghi lại tồn = 86. Hai cái vừa bán biến mất khỏi tồn, sổ kho lệch mà không báo lỗi gì.
+        // Có khoá: ai tới sau phải chờ người trước xong rồi mới đọc, nên luôn đọc được số tồn mới nhất.
+        Product p = lockProduct(id);
+        // Bước 2: giá trên form của người sửa có còn đúng không (ví dụ vừa có phiếu nhập đổi giá nhập)?
+        checkPricesNotChangedElsewhere(p, req);
+        // Bước 3: chép dữ liệu mới vào. Kết thúc hàm, JPA tự UPDATE những gì đã đổi (dirty checking).
+        BigDecimal oldSale = p.getSalePrice();
+        BigDecimal oldCost = p.getCostPrice();
         apply(p, req);
-        return ProductResponse.from(p);   // dirty checking tự UPDATE khi commit
+        // Bước 4 (25/12/2026): giá có đổi thì ghi nhật ký ai đổi, từ bao nhiêu thành bao nhiêu.
+        List<String> changes = new ArrayList<>();
+        if (p.getSalePrice().compareTo(oldSale) != 0) {
+            changes.add("Giá bán " + Money.vnd(oldSale) + " → " + Money.vnd(p.getSalePrice()));
+        }
+        if (p.getCostPrice().compareTo(oldCost) != 0) {
+            changes.add("Giá nhập " + Money.vnd(oldCost) + " → " + Money.vnd(p.getCostPrice()));
+        }
+        if (!changes.isEmpty()) {
+            _activityLog.record(ActivityAction.PRICE_CHANGE, ActivityLogService.REF_PRODUCT, p.getId(), p.getName(),
+                    String.join(", ", changes));   // nối các câu bằng dấu phẩy
+        }
+        return ProductResponse.from(p);
     }
 
-    /** Ngừng kinh doanh = ẩn (không xoá vì có thể nằm trong đơn cũ). */
+    /** Ngừng kinh doanh = ẩn (không xoá vì có thể nằm trong đơn cũ). Khoá dòng – lý do như updateProduct. */
     @Transactional
     public void deactivateProduct(Long id) {
-        findProduct(id).setActive(false);
+        Product p = lockProduct(id);
+        p.setActive(false);
+        _activityLog.record(ActivityAction.PRODUCT_HIDE, ActivityLogService.REF_PRODUCT, p.getId(), p.getName(), null);
     }
 
     /**
@@ -279,13 +312,34 @@ public class CatalogService {
      */
     @Transactional
     public ProductResponse restoreProduct(Long id) {
-        Product p = findProduct(id);
+        Product p = lockProduct(id);   // khoá dòng – lý do như updateProduct
         if (!p.getCategory().isActive()) {
             throw ApiException.badRequest("CATEGORY_INACTIVE",
                     "Nhóm \"" + p.getCategory().getName() + "\" của sản phẩm đang bị ẩn. Khôi phục nhóm hàng trước.");
         }
         p.setActive(true);
+        _activityLog.record(ActivityAction.PRODUCT_RESTORE, ActivityLogService.REF_PRODUCT, p.getId(), p.getName(), null);
         return ProductResponse.from(p);
+    }
+
+    /**
+     * Giá mà form sửa đang hiện có còn đúng với CSDL không (25/12/2026)? Lệch -> dừng, để người sửa mở lại form.
+     * Câu báo KHÔNG ghi con số giá nhập, vì khách đứng cạnh quầy có thể nhìn thấy màn hình (góp ý GY-3, D26).
+     *
+     * @throws ApiException CONCURRENT_UPDATE (409)
+     */
+    private static void checkPricesNotChangedElsewhere(Product p, ProductRequest req) {
+        // null = nơi gọi không gửi số để so -> bỏ qua. compareTo khác 0 = hai số khác nhau.
+        boolean costChanged = req.expectedCostPrice() != null
+                && req.expectedCostPrice().compareTo(p.getCostPrice()) != 0;
+        boolean saleChanged = req.expectedSalePrice() != null
+                && req.expectedSalePrice().compareTo(p.getSalePrice()) != 0;
+        if (costChanged || saleChanged) {
+            throw new ApiException(HttpStatus.CONFLICT, "CONCURRENT_UPDATE",
+                    (costChanged ? "Giá nhập" : "Giá bán") + " của sản phẩm này vừa được đổi ở nơi khác"
+                            + (costChanged ? " (ví dụ phiếu nhập hàng mới)" : "")
+                            + ". Đóng ô sửa rồi mở lại sản phẩm để thấy giá mới.");
+        }
     }
 
     /**
@@ -390,11 +444,6 @@ public class CatalogService {
     }
 
     /**
-     * Lấy entity nhà phân phối theo id (cho module kho khi lập phiếu nhập).
-     *
-     * @throws ApiException NOT_FOUND
-     */
-    /**
      * Lấy nhà phân phối ĐANG HỢP TÁC – dùng khi tạo phiếu nhập mới (module kho).
      *
      * @throws ApiException NOT_FOUND; SUPPLIER_INACTIVE (400) – NPP đã ngừng hợp tác
@@ -409,6 +458,11 @@ public class CatalogService {
         return s;
     }
 
+    /**
+     * Lấy entity nhà phân phối theo id, kể cả NPP đã ngừng hợp tác (dùng khi sửa sản phẩm đang gắn NPP cũ).
+     *
+     * @throws ApiException NOT_FOUND
+     */
     @Transactional(readOnly = true)
     public Supplier getSupplier(Long id) {
         return _supplierRepository.findById(id).orElseThrow(() -> ApiException.notFound("Nhà phân phối", id));
@@ -420,7 +474,14 @@ public class CatalogService {
         return _categoryRepository.findById(id).orElseThrow(() -> ApiException.notFound("Nhóm hàng", id));
     }
 
+    /** Đọc sản phẩm để XEM (không khoá). Muốn SỬA thì dùng lockProduct. */
     private Product findProduct(Long id) {
         return _productRepository.findById(id).orElseThrow(() -> ApiException.notFound("Sản phẩm", id));
+    }
+
+    /** Đọc VÀ KHOÁ một sản phẩm để sửa (dùng lại lockProductsForUpdate cho danh sách một phần tử). */
+    private Product lockProduct(Long id) {
+        // List.of(id): danh sách cố định chỉ có một phần tử. get(id): lấy sản phẩm ra khỏi Map "id -> sản phẩm".
+        return lockProductsForUpdate(List.of(id)).get(id);
     }
 }

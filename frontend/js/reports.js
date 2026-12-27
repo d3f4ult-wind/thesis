@@ -1,7 +1,7 @@
 /**
- * FILE: static/js/reports.js
- * THUỘC MODULE: Báo cáo kinh doanh – CHỈ OWNER (mục 4.9, 5.4 & mục 7 #5).
- * AI GỌI NÓ: static/reports.html.
+ * FILE: frontend/js/reports.js
+ * THUỘC MODULE: Báo cáo kinh doanh – CHỈ OWNER (mục 4.9, 5.4 & mục 7).
+ * AI GỌI NÓ: frontend/reports.html.
  *
  * CÔNG DỤNG:
  * - Không còn dùng Api.withOwnerPin hay /api/owner/* (bảo vệ bằng vai trò OWNER từ D15).

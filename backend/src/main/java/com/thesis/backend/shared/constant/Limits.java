@@ -38,6 +38,19 @@ public final class Limits {
     public static final String PHONE_REGEX = "^[0-9+().\\s-]*$";
     public static final String PHONE_MESSAGE = "chỉ gồm chữ số, dấu cách và các ký tự + - . ( )";
 
+    /**
+     * Mã UUID: 36 ký tự gồm số, chữ a–f và dấu gạch nối, ví dụ "3f2a9c1e-7b1d-4c55-9a0e-1c2d3e4f5a6b" (25/12/2026).
+     * "[0-9a-fA-F-]{36}" = đúng 36 ký tự, mỗi ký tự là chữ số, chữ a–f (thường / hoa) hoặc dấu "-".
+     */
+    public static final String UUID_REGEX = "[0-9a-fA-F-]{36}";
+    public static final String UUID_MESSAGE = "không đúng định dạng";
+
+    /** Mật khẩu ngắn nhất (25/12/2026, trước là 6). Các quy tắc còn lại ở shared/encrypt/SecretRules. */
+    public static final int PASSWORD_MIN = 8;
+
+    /** BCrypt chỉ nhận tới 72 byte; chữ có dấu tốn 2–3 byte một chữ. */
+    public static final int PASSWORD_MAX_BYTES = 72;
+
     /** PIN đổi người: 4–6 CHỮ SỐ (\d = một chữ số, {4,6} = 4 đến 6 lần). Trước nằm ở AuthDtos.PIN_REGEX. */
     public static final String PIN_REGEX = "\\d{4,6}";
 

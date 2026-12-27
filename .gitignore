@@ -1,0 +1,40 @@
+# =====================================================================================
+# .gitignore (gốc dự án E:\thesis) – thêm 25/12/2026
+# Liệt kê các file Git KHÔNG được đưa vào kho mã nguồn. Hai lý do:
+#   1) File chứa mật khẩu / khoá bí mật: lỡ "git add ." một lần là mật khẩu nằm trong lịch sử Git, xoá file cũng không mất.
+#   2) File máy tự sinh ra (build, file tạm của LaTeX): làm rối danh sách thay đổi.
+# (backend/.gitignore vẫn giữ luật riêng cho thư mục backend.)
+# Kiểm tra một file có bị bỏ qua không:  git check-ignore -v deploy/cloud/.env
+# =====================================================================================
+
+# ---- 1. BÍ MẬT – không bao giờ commit ----
+# File cấu hình thật (mật khẩu MySQL, JWT_SECRET...). Dấu ! = ngoại lệ: file mẫu .env.example không có mật khẩu thật nên vẫn commit.
+.env
+.env.*
+!.env.example
+# File đăng nhập MySQL của script sao lưu trên máy quán (bản mẫu có đuôi .example thì vẫn commit)
+mysql-sao-luu.cnf
+# Khoá bí mật dùng để mở bản sao lưu đã mã hoá, khoá SSH
+*khoa-bi-mat*
+*.pem
+*.key
+
+# ---- 2. File tạm khi biên dịch báo cáo LaTeX ----
+report_latex/**/*.aux
+report_latex/**/*.log
+report_latex/**/*.bbl
+report_latex/**/*.blg
+report_latex/**/*.toc
+report_latex/**/*.lof
+report_latex/**/*.lot
+report_latex/**/*.out
+report_latex/**/*.fls
+report_latex/**/*.fdb_latexmk
+report_latex/**/*.synctex.gz
+report_latex/**/*-blx.bib
+report_latex/**/*.run.xml
+
+# ---- 3. File của hệ điều hành / trình soạn thảo ----
+Thumbs.db
+.DS_Store
+.idea/

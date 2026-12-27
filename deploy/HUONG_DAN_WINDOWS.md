@@ -20,9 +20,8 @@ biến môi trường `MYSQL_*`, `JWT_SECRET`, `COOKIE_SECURE`, `APP_ADMIN_PHONE
 
 ## ⚠️ Đọc trước: 3 giới hạn của cách này
 1. **PC tắt / mất điện / mất Internet = điện thoại không dùng được** (chỉ PC còn bán được qua `localhost` khi mất Internet).
-2. **Giao diện hiện cần Internet**: các trang HTML tải Bootstrap, Bootstrap Icons, Chart.js từ `cdn.jsdelivr.net` và font từ
-   Google Fonts. Mất Internet thì trang có thể hiện sai bố cục/không bấm được menu (trình duyệt có thể còn bản lưu tạm, không chắc chắn).
-   Muốn chạy **offline thật sự** phải chép các thư viện vào `frontend\assets\vendor\` và sửa đường dẫn trong 7 file HTML (chưa làm).
+2. **PC này là máy duy nhất giữ dữ liệu đang chạy**: Windows tự khởi động lại để cập nhật thì mọi người phải đăng nhập lại (phiên đăng nhập nằm trong
+   bộ nhớ của ứng dụng). Đặt giờ hoạt động (Active hours) trong Windows Update cho trùng giờ bán hàng.
 3. **Máy quán hỏng ổ cứng = mất dữ liệu** nếu không có bản sao **ngoài máy** (mục 8, USB hoặc thư mục Google Drive/OneDrive).
 
 ---
@@ -30,12 +29,12 @@ biến môi trường `MYSQL_*`, `JWT_SECRET`, `COOKIE_SECURE`, `APP_ADMIN_PHONE
 ## 0. Chuẩn bị trên máy dev
 ```powershell
 cd E:\thesis\backend
-.\mvnw.cmd package          # chạy 44 ca test (cần MySQL của máy dev như mọi lần) + đóng gói; cần BUILD SUCCESS
+.\mvnw.cmd package          # chạy toàn bộ test (cần MySQL của máy dev như mọi lần) + đóng gói; cần BUILD SUCCESS
 dir target\*.jar            # -> backend-0.0.1-SNAPSHOT.jar (jar "béo": chứa sẵn Tomcat, Spring, thư viện – KHÔNG chứa giao diện)
 ```
 Chép sang USB để mang ra máy quán:
 - `E:\thesis\backend\target\backend-0.0.1-SNAPSHOT.jar`
-- **cả thư mục** `E:\thesis\frontend\` (7 trang HTML, `js\`, `css\`, `assets\` – manifest + biểu tượng app)
+- **cả thư mục** `E:\thesis\frontend\` (8 trang HTML, `js\`, `css\`, `assets\` – biểu tượng app và các thư viện đặt sẵn trong `assets\vendor\`)
 - thư mục `E:\thesis\deploy\windows\`
 
 **KHÔNG chép** `E:\thesis\backend\.env` (cấu hình + mật khẩu của máy dev) sang máy quán.
@@ -109,7 +108,7 @@ tắt Swagger, tắt in câu SQL. Giải thích từng tham số nằm ngay tron
 
 ## 5. Chạy thử (demo nhanh, chưa cài dịch vụ)
 Bấm đúp `C:\QLBH\chay-thu.bat`. Chờ dòng `Started BackendApplication` và `Đã tạo tài khoản ADMIN '…'`.
-Lần chạy đầu ứng dụng tự tạo bảng (Flyway V0001–V0004) và tài khoản ADMIN.
+Lần chạy đầu ứng dụng tự tạo bảng (Flyway chạy lần lượt các file `V000x`) và tài khoản ADMIN.
 Mở trình duyệt **trên máy quán** `http://localhost:8080` → tự chuyển tới trang đăng nhập → đăng nhập bằng **số điện thoại** ADMIN + mật khẩu lần đầu.
 
 **Kiểm tra bảo mật ngay lúc chạy thử** (PowerShell thường):
@@ -150,7 +149,7 @@ sửa file bằng Notepad chạy quyền admin: `Start-Process notepad C:\QLBH\q
 **Đăng nhập lần đầu & bàn giao tài khoản:**
 1. ADMIN → menu tài khoản → **Đổi mật khẩu** ngay.
 2. ADMIN tạo tài khoản cho bố, mẹ, con gái (CHỦ) và nhân viên: mỗi người đăng nhập bằng **SĐT của mình**, mật khẩu riêng **≥ 12 ký tự**
-   (ứng dụng chỉ chặn dưới 6 – quy định khi bàn giao phải chặt hơn) + **PIN riêng**.
+   (ứng dụng chặn dưới 8 ký tự và các mật khẩu dễ đoán – quy định khi bàn giao nên chặt hơn) + **PIN riêng**.
 3. Xoá giá trị `APP_ADMIN_PASSWORD` trong XML (`value=""`) rồi `Restart-Service qlbh`.
 4. CSDL thật **trống** (không dùng profile `demo`): nhập danh mục, nhà cung cấp, sản phẩm, tồn đầu kỳ.
 
@@ -250,13 +249,14 @@ Cloudflare (hoặc tạo sẵn quy tắc không lưu đệm – `HUONG_DAN_APP_V
 | Hiện tượng | Xem gì / làm gì |
 |---|---|
 | Dịch vụ không chạy | `C:\QLBH\logs\qlbh-service.err.log`, `.out.log`, `.wrapper.log` · sai tên `<depend>` (MySQL80 hay MySQL84?) · sai `MYSQL_PASSWORD` |
-| Log báo `IllegalStateException` lúc khởi động | CSDL còn trống mà `APP_ADMIN_PHONE`/`APP_ADMIN_PASSWORD` để trống |
+| Log báo `IllegalStateException` lúc khởi động | Đọc câu tiếng Việt ngay sau đó. `Chưa có tài khoản nào`: CSDL còn trống mà `APP_ADMIN_PHONE`/`APP_ADMIN_PASSWORD` để trống. `Cấu hình chưa an toàn`: còn để chữ mẫu `DOI_...`, khoá JWT ngắn, hoặc nối MySQL bằng root |
+| Đăng nhập báo "sai nhiều lần", đúng mật khẩu cũng không vào được | Chờ hết giờ khoá (lần đầu 5 phút). Cần gấp: ADMIN đặt lại mật khẩu cho người đó (mở khoá luôn), hoặc `Restart-Service qlbh` |
 | Log báo `Could not resolve placeholder 'PORT'` hoặc `'JWT_SECRET'` | Thiếu thẻ `<env>` tương ứng trong XML (bản refactor không có giá trị mặc định cho các biến này) |
 | Đăng nhập báo lỗi hệ thống (mã E-…) | Log có `WeakKeyException` → `JWT_SECRET` ngắn hơn 32 ký tự (dùng lệnh tạo 64 ký tự ở mục 4) |
 | Trang trắng / 404 khi mở `http://localhost:8080` | Thiếu `C:\QLBH\frontend\index.html` hoặc sai `FRONTEND_DIR` (phải là `frontend`, thư mục làm việc `C:\QLBH`) |
 | Cứ ~15 phút lại bị đá về trang đăng nhập | Cookie `refresh_token` không lưu được: đang mở bằng `http://<IP>` thay vì `http://localhost` / địa chỉ `https://` (cookie có cờ Secure) |
 | Cổng 8080 bị chiếm | `netstat -ano \| findstr :8080` → xem PID → `Get-Process -Id <PID>` |
-| Trang hiện vỡ bố cục, menu không bấm được | Mất Internet → không tải được Bootstrap/Chart.js từ CDN (giới hạn số 2 ở đầu trang) |
+| Trang hiện vỡ bố cục, menu không bấm được | Thiếu thư mục `C:\QLBH\frontend\assets\vendor\` (chép lại **cả** thư mục `frontend`), hoặc trình duyệt còn giữ file cũ: bấm Ctrl + F5 |
 | Chữ tiếng Việt lỗi trong log | Mở log bằng `Get-Content ... -Encoding UTF8` hoặc Notepad (đã cấu hình `-Dstdout.encoding=UTF-8`) |
 | Sao lưu báo lỗi | `C:\QLBH-SaoLuu\nhat-ky-sao-luu.txt` · Task Scheduler → History · sai mật khẩu trong `mysql-sao-luu.cnf` |
 | Quên mật khẩu ADMIN (không còn ADMIN nào đăng nhập được) | Xem khung ngay dưới bảng |
@@ -266,7 +266,7 @@ Chuỗi `$2b$12$…` dưới đây là mã băm bcrypt (cost 12) của đúng m�
 PowerShell: `& "C:\Program Files\MySQL\MySQL Server 8.4\bin\mysql.exe" -u root -p qlbh`, rồi **tại dấu nhắc `mysql>`** dán (thay số điện thoại ADMIN;
 gõ ở dấu nhắc để PowerShell không hiểu nhầm các ký tự `$`):
 ```sql
-UPDATE account SET pw_hashed = '$2b$12$CmWEA/bgHMPmtydZle.jZu0HDbLIGquAFavT6SpOaDmKlHWCqKCoW' WHERE phone = '0900000000';
+UPDATE account SET pw_hashed = '$2b$12$CmWEA/bgHMPmtydZle.jZu0HDbLIGquAFavT6SpOaDmKlHWCqKCoW', session_version = session_version + 1 WHERE phone = '0900000000';
 SELECT phone, LEFT(pw_hashed, 7) AS kieu_bam, is_active FROM account WHERE phone = '0900000000';
 exit
 ```

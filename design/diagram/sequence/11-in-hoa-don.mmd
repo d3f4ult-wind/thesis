@@ -1,31 +1,26 @@
-%% SEQUENCE – IN HOÁ ĐƠN BÁN HÀNG (góp ý GY-2 của chủ cửa hàng, design/decisions.md D25). Thêm 22/12/2026.
-%% In ngay trên trình duyệt (window.print), không cần cài phần mềm in. Đây là hoá đơn bán hàng nội bộ,
-%% KHÔNG phải hoá đơn điện tử theo quy định thuế.
+%%{init: {"theme":"neutral","themeVariables":{"noteBkgColor":"#f2f2f2","noteTextColor":"#000000","noteBorderColor":"#999999","actorLineColor":"#888888","signalColor":"#000000","signalTextColor":"#000000","actorTextColor":"#000000","labelTextColor":"#000000","loopTextColor":"#000000"},"sequence":{"mirrorActors":false,"actorMargin":14,"width":140,"height":68,"boxMargin":6,"noteMargin":8,"messageMargin":28,"wrap":true,"messageFontSize":18,"noteFontSize":17,"actorFontSize":18}}}%%
+%% SEQUENCE – IN HÓA ĐƠN BÁN HÀNG (góp ý GY-2, D25; Chương 5.6 – Hình "seq_in_hoa_don.png"). Cập nhật 25/12/2026.
+%% Hóa đơn bán hàng nội bộ, KHÔNG phải hóa đơn điện tử theo quy định thuế.
 sequenceDiagram
-    autonumber
-    actor U as Nhân viên / Chủ
-    participant FE as Màn hình bán hàng<br/>hoặc chi tiết đơn
-    participant P as Trang in hoá đơn<br/>(invoice.html, invoice.js)
-    participant OC as OrderController
-    participant SC as ShopController
-    participant DB as CSDL MySQL
+    actor U as Người bán / Chủ
+    participant FE as Trang bán hàng, đơn hàng
+    participant P as Trang in hóa đơn
+    participant O as OrderController
+    participant H as ShopController
+    participant DB as MySQL
 
-    U->>FE: Bấm "In hoá đơn" (ngay sau khi lưu đơn<br/>hoặc trong chi tiết đơn)
-    FE->>P: Mở tab mới /invoice.html?id={id đơn}
-    par Lấy dữ liệu đơn
-        P->>OC: GET /api/orders/{id}
-        OC->>DB: đọc đơn và các dòng đơn
-        OC-->>P: Đơn hàng (tên hàng, đơn giá chụp lúc bán)
-    and Lấy thông tin cửa hàng
-        P->>SC: GET /api/shop
-        SC-->>P: Tên, dòng ngành hàng, địa chỉ, số điện thoại<br/>(từ biến môi trường APP_SHOP_*)
-    end
-    P->>P: Đọc khổ giấy, cỡ chữ đã chọn lần trước (localStorage)
-    P->>P: Dựng hoá đơn: A4 / A5 kẻ thêm dòng trống cho kín trang như mẫu giấy,<br/>hơi tràn thì tự giảm cỡ chữ, giấy cuộn 80 / 58 mm thì dài theo nội dung
-    P-->>U: Xem trước hoá đơn
+    U->>FE: Bấm "In hóa đơn"
+    FE->>P: Mở tab mới, kèm mã đơn
+    P->>O: GET /api/orders/{id}
+    O->>DB: Đọc đơn và các dòng hàng
+    O-->>P: Đơn hàng
+    P->>H: GET /api/shop
+    H-->>P: Tên, địa chỉ cửa hàng (biến môi trường)
+    P->>P: Dùng khổ giấy, cỡ chữ đã chọn lần trước
+    P->>P: Dựng hóa đơn, kẻ thêm dòng trống cho kín trang
+    P-->>U: Xem trước
     opt Khách cần ghi tên, địa chỉ
-        U->>P: Gõ tạm tên, số điện thoại, địa chỉ (không lưu vào CSDL)
+        U->>P: Gõ tạm, không lưu lại
     end
     U->>P: Bấm "In"
-    P->>P: window.print() với @page theo khổ giấy đã chọn
-    P-->>U: Hộp thoại in của trình duyệt<br/>(chọn máy in, hoặc Lưu thành PDF)
+    P-->>U: Hộp thoại in của trình duyệt

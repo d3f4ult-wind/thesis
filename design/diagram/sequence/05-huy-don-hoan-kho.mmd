@@ -1,47 +1,31 @@
-%% SEQUENCE – HUỶ ĐƠN ĐÃ HOÀN THÀNH VÀ HOÀN KHO (chỉ Chủ cửa hàng – D15). Cập nhật 22/12/2026 theo bản refactor E:\thesis:
-%% quyền kiểm tra bởi SecurityConfig (JWT), đơn được khoá dòng TRƯỚC khi xem trạng thái nên không hoàn kho hai lần.
+%%{init: {"theme":"neutral","themeVariables":{"noteBkgColor":"#f2f2f2","noteTextColor":"#000000","noteBorderColor":"#999999","actorLineColor":"#888888","signalColor":"#000000","signalTextColor":"#000000","actorTextColor":"#000000","labelTextColor":"#000000","loopTextColor":"#000000"},"sequence":{"mirrorActors":false,"actorMargin":14,"width":140,"height":68,"boxMargin":6,"noteMargin":8,"messageMargin":28,"wrap":true,"messageFontSize":18,"noteFontSize":17,"actorFontSize":18}}}%%
+%% SEQUENCE – HỦY ĐƠN VÀ HOÀN KHO (Chương 4.2 – Hình "seq_huy_don.png"). Khớp OrderService.cancel. Cập nhật 25/12/2026.
+%% Đơn được khóa dòng TRƯỚC khi xem trạng thái nên không hoàn kho hai lần.
 sequenceDiagram
-    autonumber
     actor U as Chủ cửa hàng
-    participant FE as Giao diện web<br/>(orders.js)
-    participant SEC as Spring Security<br/>+ JwtAuthFilter
-    participant C as OrderController
+    participant FE as Giao diện web
     participant S as OrderService
-    participant CAT as CatalogService
+    participant K as CatalogService
     participant L as StockLedger
-    participant DB as CSDL MySQL
+    participant DB as MySQL
 
-    U->>FE: Mở chi tiết đơn, bấm "Huỷ đơn"
-    FE-->>U: Hỏi xác nhận 2 lần ("hàng sẽ được trả lại kho",<br/>nhắc hoàn tiền nếu khách đã trả)
+    U->>FE: Bấm "Hủy đơn"
+    FE-->>U: Hỏi xác nhận, nhắc hoàn tiền nếu khách đã trả
     U->>FE: Đồng ý
-    FE->>SEC: POST /api/orders/{id}/cancel (Bearer token)
-    alt Người đang dùng không phải OWNER
-        SEC-->>FE: 403 FORBIDDEN
-        FE-->>U: "Không đủ quyền"
-    else OWNER
-        SEC->>C: Cho qua
-        activate C
-        C->>S: cancel(id)
-        activate S
-        rect rgb(235, 245, 255)
-            Note over S,DB: Transaction
-            S->>DB: SELECT sales_order WHERE id = ? FOR UPDATE (khoá dòng đơn)
-            alt Đơn đã huỷ trước đó
-                S-->>C: Lỗi ORDER_CANCELLED
-                C-->>FE: 400 ORDER_CANCELLED
-            else Đơn đang hoàn thành
-                S->>CAT: lockProductsForUpdate(sản phẩm trong đơn)
-                CAT->>DB: SELECT ... FROM product ... FOR UPDATE
-                loop Mỗi món
-                    S->>L: record(sản phẩm, CANCEL_SALE, +số lượng, mã đơn)
-                    L->>DB: UPDATE product.stock_qty<br/>INSERT stock_movement
-                end
-                S->>DB: UPDATE sales_order SET status = CANCELLED,<br/>cancelled_at = now
-                S-->>C: OrderResponse
-                C-->>FE: 200 đơn đã huỷ
-                FE-->>U: "Đã huỷ đơn và hoàn lại kho"
-            end
+    FE->>S: POST /api/orders/{id}/cancel (chỉ chủ cửa hàng)
+    rect rgb(240, 240, 240)
+    S->>DB: Đọc đơn và khóa dòng (FOR UPDATE)
+    alt Đơn đã hủy trước đó
+        S-->>FE: 400 "Đơn đã hủy trước đó"
+    else Đơn đang hoàn thành
+        S->>K: lockProductsForUpdate()
+        K->>DB: SELECT ... FOR UPDATE
+        loop Từng dòng hàng
+            S->>L: record(sản phẩm, hủy đơn, cộng số lượng)
+            L->>DB: Cộng tồn, ghi một dòng sổ kho
         end
-        deactivate S
-        deactivate C
+        S->>DB: Đổi trạng thái đơn, ghi nhật ký người hủy
+        S-->>FE: 200, đơn đã hủy
+        FE-->>U: "Đã hủy đơn và hoàn lại kho"
+    end
     end

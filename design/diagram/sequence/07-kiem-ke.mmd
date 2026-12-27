@@ -1,40 +1,25 @@
-%% SEQUENCE – KIỂM KÊ, ĐIỀU CHỈNH TỒN KHO (F17 – chỉ Chủ cửa hàng). Cập nhật 03/12/2026.
+%%{init: {"theme":"neutral","themeVariables":{"noteBkgColor":"#f2f2f2","noteTextColor":"#000000","noteBorderColor":"#999999","actorLineColor":"#888888","signalColor":"#000000","signalTextColor":"#000000","actorTextColor":"#000000","labelTextColor":"#000000","loopTextColor":"#000000"},"sequence":{"mirrorActors":false,"actorMargin":14,"width":165,"height":68,"boxMargin":6,"noteMargin":8,"messageMargin":28,"wrap":true,"messageFontSize":18,"noteFontSize":17,"actorFontSize":18}}}%%
+%% SEQUENCE – KIỂM KÊ (dự phòng, chưa chèn vào báo cáo). Khớp InventoryService.adjust, chỉ chủ cửa hàng. Cập nhật 25/12/2026.
 sequenceDiagram
-    autonumber
     actor U as Chủ cửa hàng
-    participant FE as Giao diện web<br/>(inventory.js)
-    participant C as InventoryController
+    participant FE as Giao diện web
     participant S as InventoryService
-    participant CAT as CatalogService
     participant L as StockLedger
-    participant DB as CSDL MySQL
+    participant DB as MySQL
 
-    U->>FE: Chọn sản phẩm, nhập số đếm thực tế, ghi chú
-    FE-->>U: Xem trước chênh lệch so với tồn hệ thống
-    U->>FE: Bấm "Lưu kiểm kê"
-    FE->>C: POST /api/inventory/adjustments {productId, actualQty, note}
-    activate C
-    C->>S: adjust(request)
-    activate S
-    rect rgb(235, 245, 255)
-        Note over S,DB: Transaction
-        S->>CAT: lockProductsForUpdate([productId])
-        CAT->>DB: SELECT ... FOR UPDATE
-        DB-->>CAT: Sản phẩm
-        CAT-->>S: Product
-        S->>S: Chênh lệch = số thực tế - tồn hệ thống
-        alt Chênh lệch = 0
-            S-->>C: Lỗi NO_CHANGE
-            C-->>FE: 400 NO_CHANGE
-            FE-->>U: "Không cần điều chỉnh"
-        else Có chênh lệch
-            S->>L: record(sản phẩm, ADJUSTMENT, chênh lệch, ghi chú)
-            L->>DB: UPDATE product.stock_qty<br/>INSERT stock_movement
-            L-->>S: Dòng sổ kho
-            S-->>C: MovementResponse
-            C-->>FE: 200 (tồn mới)
-            FE-->>U: "Đã lưu kiểm kê. Tồn mới: ..."
-        end
+    U->>FE: Nhập số đếm được, bấm "Lưu kiểm kê"
+    FE->>S: POST /api/inventory/adjustments (số đếm được, số tồn đang hiện)
+    rect rgb(240, 240, 240)
+    S->>DB: Đọc sản phẩm và khóa dòng (FOR UPDATE)
+    alt Tồn đã đổi so với màn hình (có người vừa bán hoặc nhập)
+        S-->>FE: 409, đếm lại rồi nhập số mới
+    else Số đếm bằng tồn hệ thống
+        S-->>FE: 400 NO_CHANGE, không cần điều chỉnh
+    else Có chênh lệch
+        S->>L: record(sản phẩm, kiểm kê, chênh lệch)
+        L->>DB: Sửa tồn, ghi một dòng sổ kho
+        S->>DB: Ghi nhật ký ai vừa kiểm kê
+        S-->>FE: 200, tồn mới
+        FE-->>U: "Đã lưu kiểm kê"
     end
-    deactivate S
-    deactivate C
+    end
