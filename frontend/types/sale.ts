@@ -31,6 +31,7 @@ export interface SaleOrderProductRequest {
 }
 
 export interface SaleOrderUpdateRequest {
+  created_at?: string;
   products: SaleOrderProductRequest[];
   discount: number;
   note: string;

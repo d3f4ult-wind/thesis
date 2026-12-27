@@ -4,11 +4,15 @@ import { useId } from "react";
 import { Trash2 } from "lucide-react";
 import { DiscountInput } from "@/components/sales/discount-input";
 import { Button } from "@/components/ui/button";
-import { TextAreaField } from "@/components/ui/field";
+import { TextAreaField, TextField } from "@/components/ui/field";
 import { NumberInput } from "@/components/ui/number-input";
 import { TABLE_CLASS } from "@/components/ui/table";
 import { draftAmount, goodsTotal, lineError, lineTotal, type OrderDraft, type OrderLine } from "@/lib/sales";
 import { cn, formatNumber } from "@/lib/utils";
+
+export function hasIncompleteDate(container: HTMLElement | null): boolean {
+  return Boolean(container?.querySelector<HTMLInputElement>('input[type="datetime-local"]')?.validity.badInput);
+}
 
 const CELL_CLASS = "border-b border-zinc-200 px-3 py-2.5";
 
@@ -16,6 +20,7 @@ interface OrderEditorProps {
   draft: OrderDraft;
   isReadOnly?: boolean;
   emptyMessage?: string;
+  dateHint?: string;
   addProduct?: React.ReactNode;
   onChange: (draft: OrderDraft) => void;
 }
@@ -24,6 +29,7 @@ export function OrderEditor({
   draft,
   isReadOnly = false,
   emptyMessage = "Chưa có sản phẩm. Chọn sản phẩm trong danh sách để thêm vào đơn.",
+  dateHint,
   addProduct,
   onChange,
 }: OrderEditorProps) {
@@ -165,6 +171,16 @@ export function OrderEditor({
             Giảm giá đơn không được lớn hơn tổng tiền hàng.
           </p>
         )}
+      </div>
+      <div className="space-y-1.5">
+        <TextField
+          label="Ngày tạo đơn"
+          type="datetime-local"
+          disabled={isReadOnly}
+          value={draft.createdAt}
+          onChange={(event) => onChange({ ...draft, createdAt: event.target.value })}
+        />
+        {dateHint && <p className="text-xs text-zinc-600">{dateHint}</p>}
       </div>
       <TextAreaField
         label="Ghi chú"

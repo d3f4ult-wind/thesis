@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeftRight, CircleAlert, LoaderCircle, Package, ReceiptText, Settings, ShoppingCart, Store, Warehouse } from "lucide-react";
+import { ArrowLeftRight, ChartColumn, CircleAlert, LoaderCircle, Package, ReceiptText, Settings, ShoppingCart, Store, Warehouse } from "lucide-react";
 import { AppShell, HeaderLink } from "@/components/layout/app-shell";
 import { INITIAL_PRODUCT_QUERY } from "@/components/products/use-products";
 import { ShopContext } from "@/components/shops/shop-context";
@@ -57,6 +57,7 @@ export function ShopShell({ shopId, children }: { shopId: string; children: Reac
           { href: `/shops/${shopId}/orders`, label: "Đơn hàng", icon: ReceiptText },
           { href: `/shops/${shopId}/products`, label: "Sản phẩm", icon: Package },
           { href: `/shops/${shopId}/stock`, label: "Kho", icon: Warehouse },
+          { href: `/shops/${shopId}/statistics`, label: "Thống kê", icon: ChartColumn },
         ]}
         footerItems={[{ href: `/shops/${shopId}/settings`, label: "Cài đặt", icon: Settings }]}
         headerActions={<HeaderLink href="/shops" label="Đổi cửa hàng" icon={ArrowLeftRight} />}

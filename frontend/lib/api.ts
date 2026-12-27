@@ -17,6 +17,7 @@ interface RequestOptions {
   method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
   body?: unknown;
   signal?: AbortSignal;
+  responseType?: "json" | "blob";
 }
 
 const DEFAULT_MESSAGES: Record<number, string> = {
@@ -63,7 +64,7 @@ export async function send<T>(path: string, options: RequestOptions, token: stri
   }
 
   if (!response.ok) throw await readError(response);
-  return (await response.json()) as T;
+  return (options.responseType === "blob" ? await response.blob() : await response.json()) as T;
 }
 
 export function withAuthLock<T>(task: () => Promise<T>): Promise<T> {

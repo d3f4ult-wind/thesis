@@ -104,11 +104,45 @@ public final class ErrorMessage {
     public static final String SALE_ORDER_INVALID_STATUS = "Chỉ được tạo đơn chờ xác nhận hoặc đã thanh toán.";
     public static final String SALE_ORDER_NOT_PENDING = "Chỉ xác nhận được đơn đang chờ xác nhận.";
     public static final String SALE_ORDER_CANCELLED = "Đơn hàng đã hủy, chỉ có thể xóa.";
+    public static final String SALE_ORDER_INVALID_CREATED_AT = "Năm của ngày tạo đơn phải từ 1 đến 9999.";
     public static final String SALE_ORDER_TOO_LARGE = "Giá trị đơn hàng vượt quá giới hạn cho phép.";
+
+    // statistic
+    public static final String STATISTIC_EMPTY_DATE = "Khoảng thời gian thống kê không được để trống.";
+    public static final String STATISTIC_INVALID_DATE = "Năm của khoảng thời gian thống kê phải từ 1 đến 9999.";
 
     // code
     public static final String CODE_INVALID_COUNT = "Số lượng mã phải lớn hơn hoặc bằng 1.";
     public static final String CODE_NOT_ENOUGH = "Không còn đủ mã để cấp.";
+
+    // excel
+    public static final String EXCEL_EMPTY_FILE = "Vui lòng chọn file Excel.";
+    public static final String EXCEL_INVALID_SIZE = "File Excel không được vượt quá 5MB.";
+    public static final String EXCEL_INVALID_FILE = "Không đọc được file, vui lòng dùng file Excel định dạng .xlsx.";
+    public static final String EXCEL_INVALID_HEADER = "File thiếu cột bắt buộc, vui lòng dùng đúng file mẫu.";
+    public static final String EXCEL_EMPTY_ROWS = "File không có dòng dữ liệu nào.";
+    public static final String EXCEL_TOO_MANY_ROWS = "Mỗi lần chỉ được nhập tối đa 1.000 dòng.";
+    public static final String EXCEL_INVALID_ROW = "Dòng dữ liệu không hợp lệ.";
+    public static final String EXCEL_WRITE_ERROR = "Không thể tạo file Excel, vui lòng thử lại sau.";
+    public static final String EXCEL_REQUIRED = "Không được để trống.";
+    public static final String EXCEL_INVALID_TEXT_SIZE = "Không được vượt quá 255 ký tự.";
+    public static final String EXCEL_INVALID_NUMBER = "Phải là số nguyên, tối đa 15 chữ số, không có dấu phân cách.";
+    public static final String EXCEL_INVALID_BOOLEAN = "Chỉ được nhập Có hoặc Không.";
+    public static final String EXCEL_DUPLICATED_CODE = "Mã sản phẩm bị trùng trong file.";
+
+    // ai
+    public static final String AI_NOT_CONFIGURED = "Chưa cấu hình API key của Gemini.";
+    public static final String AI_INVALID_IMAGE_COUNT = "Vui lòng chọn từ 1 đến 5 ảnh.";
+    public static final String AI_INVALID_IMAGE_SIZE = "Tổng dung lượng ảnh không được vượt quá 14MB.";
+    public static final String AI_QUOTA_EXCEEDED = "Đã hết lượt dùng AI, vui lòng thử lại sau.";
+    public static final String AI_ERROR = "Không gọi được AI, vui lòng kiểm tra API key hoặc thử lại sau.";
+    public static final String AI_BUSY = "AI đang quá tải hoặc phản hồi quá lâu, vui lòng thử lại sau.";
+    public static final String AI_INVALID_RESPONSE = "AI không đọc được ảnh này, vui lòng thử ảnh khác.";
+    public static final String AI_TOO_LONG = "Ảnh có quá nhiều sản phẩm, vui lòng chia thành nhiều lần.";
+    public static final String AI_EMPTY_PRODUCTS = "Không tìm thấy sản phẩm nào trong ảnh.";
+
+    // cache
+    public static final String CACHE_ERROR = "Không thể kết nối bộ nhớ đệm, vui lòng thử lại sau.";
 
     // storage
     public static final String IMAGE_EMPTY = "Ảnh không được để trống.";

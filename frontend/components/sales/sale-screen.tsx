@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { OrderEditor } from "@/components/sales/order-editor";
+import { useRef, useState } from "react";
+import { hasIncompleteDate, OrderEditor } from "@/components/sales/order-editor";
 import { SaleProductPicker } from "@/components/sales/sale-product-picker";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
@@ -13,11 +13,14 @@ import type { Shop } from "@/types/warehouse";
 export function SaleScreen({ shop }: { shop: Shop }) {
   const showToast = useToast();
   const [draft, setDraft] = useState(EMPTY_ORDER);
+  const editorRef = useRef<HTMLFieldSetElement>(null);
   const [version, setVersion] = useState(0);
   const [submitting, setSubmitting] = useState<SaleOrderCreateRequest["status"] | null>(null);
 
   async function handleSubmit(status: SaleOrderCreateRequest["status"]) {
-    const error = draftError(draft);
+    const error = hasIncompleteDate(editorRef.current)
+      ? "Vui lòng nhập đủ ngày và giờ tạo đơn, hoặc xóa trống."
+      : draftError(draft);
     if (error) {
       showToast(error, "error");
       return;
@@ -52,8 +55,8 @@ export function SaleScreen({ shop }: { shop: Shop }) {
           className="min-w-0 rounded-xl border border-zinc-200 bg-white p-4 shadow-xs"
         >
           <h2 className="mb-3 font-semibold">Đơn hàng mới</h2>
-          <fieldset disabled={submitting !== null} className="min-w-0">
-            <OrderEditor draft={draft} onChange={setDraft} />
+          <fieldset ref={editorRef} disabled={submitting !== null} className="min-w-0">
+            <OrderEditor draft={draft} dateHint="Để trống để lấy thời điểm lưu đơn." onChange={setDraft} />
             <div className="mt-4 flex flex-wrap justify-end gap-2">
               <Button variant="outline" loading={submitting === "PENDING"} onClick={() => handleSubmit("PENDING")}>
                 Lưu chờ xác nhận

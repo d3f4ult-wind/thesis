@@ -36,7 +36,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 && SecurityContextHolder.getContext().getAuthentication() == null) {
             try {
                 UserHeader user = _jwtService.parseUser(accessToken);
-                UUID accountId = _cacheService.get(CacheKey.AUTH_ACCESS_TOKEN + ":" + accessToken);
+                UUID accountId = _cacheService.get(CacheKey.AUTH_ACCESS_TOKEN + ":" + accessToken, UUID.class);
 
                 if (accountId != null && Boolean.TRUE.equals(user.getIsActive())) {
                     UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(

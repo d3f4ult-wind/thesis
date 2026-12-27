@@ -1,4 +1,5 @@
 import { request } from "@/lib/api";
+import { fromDateTimeInput, toDateTimeInput } from "@/lib/utils";
 import type { PagedResponse, TableFilterRequest } from "@/types/paging";
 import type {
   SaleOrder,
@@ -35,9 +36,10 @@ export interface OrderLine extends Discount {
 export interface OrderDraft extends Discount {
   lines: OrderLine[];
   note: string;
+  createdAt: string;
 }
 
-export const EMPTY_ORDER: OrderDraft = { lines: [], discount: 0, discountPercent: null, note: "" };
+export const EMPTY_ORDER: OrderDraft = { lines: [], discount: 0, discountPercent: null, note: "", createdAt: "" };
 export const MAX_QUANTITY = 1_000_000_000;
 
 export const ORDER_STATUSES: { value: SaleOrderStatus; label: string; tone: "warning" | "success" | "danger" }[] = [
@@ -87,6 +89,7 @@ export function toDraft(order: SaleOrder): OrderDraft {
     discount: order.discount,
     discountPercent: null,
     note: order.note ?? "",
+    createdAt: toDateTimeInput(order.created_at),
   };
 }
 
@@ -150,6 +153,7 @@ export function draftError(draft: OrderDraft): string {
   if (draft.lines.length === 0) return "Vui lòng chọn ít nhất một sản phẩm.";
   const invalid = draft.lines.find(lineError);
   if (invalid) return `${invalid.name}: ${lineError(invalid)}`;
+  if (draft.createdAt && !/^\d{4}-/.test(draft.createdAt)) return "Năm của ngày tạo đơn phải từ 1 đến 9999.";
   const amount = draftAmount(draft);
   if (amount < 0) return "Giảm giá đơn không được lớn hơn tổng tiền hàng.";
   if (!Number.isSafeInteger(goodsTotal(draft.lines)) || !Number.isSafeInteger(amount)) {
@@ -167,5 +171,6 @@ export function toRequest(draft: OrderDraft): SaleOrderUpdateRequest {
     })),
     discount: toDiscount(draft, goodsTotal(draft.lines)),
     note: draft.note.trim(),
+    created_at: draft.createdAt ? fromDateTimeInput(draft.createdAt) : undefined,
   };
 }

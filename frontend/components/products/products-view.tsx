@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { CircleAlert, Package, Plus, Search, SearchX, Tags, Trash2 } from "lucide-react";
+import { CircleAlert, FileSpreadsheet, Package, Plus, Search, SearchX, Sparkles, Tags, Trash2 } from "lucide-react";
+import { ImportExcelDialog } from "@/components/excel/import-excel-dialog";
 import { CategoryPanel } from "@/components/products/category-panel";
 import { ProductsTable } from "@/components/products/products-table";
 import { useProductSelection } from "@/components/products/use-product-selection";
@@ -34,6 +35,7 @@ type OpenPanel =
   | { type: "delete"; product: Product }
   | { type: "delete-selected" }
   | { type: "categories" }
+  | { type: "import"; isImage: boolean }
   | { type: "create-category" }
   | { type: "edit-category"; category: ProductCategory }
   | { type: "delete-category"; category: ProductCategory };
@@ -155,7 +157,17 @@ export function ProductsView() {
     <div className="flex min-h-full flex-col gap-4 lg:h-full">
       <div className="flex shrink-0 items-center justify-between gap-3">
         <h1 className="text-xl font-semibold">Sản phẩm</h1>
-        {createButton}
+        <div className="flex flex-wrap justify-end gap-2">
+          <Button variant="outline" onClick={() => setPanel({ type: "import", isImage: true })}>
+            <Sparkles className="size-4" strokeWidth={1.75} aria-hidden />
+            Nhập bằng AI
+          </Button>
+          <Button variant="outline" onClick={() => setPanel({ type: "import", isImage: false })}>
+            <FileSpreadsheet className="size-4" strokeWidth={1.75} aria-hidden />
+            Nhập Excel
+          </Button>
+          {createButton}
+        </div>
       </div>
 
       <div className="flex min-h-0 flex-1 items-start gap-4">
@@ -285,6 +297,19 @@ export function ProductsView() {
           confirmLabel="Xóa đã chọn"
           isDangerous
           onConfirm={handleDeleteSelected}
+          onClose={closePanel}
+        />
+      )}
+      {panel?.type === "import" && (
+        <ImportExcelDialog
+          shopId={shop.id}
+          type="PRODUCT"
+          title={panel.isImage ? "Nhập sản phẩm bằng AI" : "Nhập sản phẩm từ Excel"}
+          isImage={panel.isImage}
+          onImported={(count) => {
+            finishCategory(`Đã nhập ${count} sản phẩm.`);
+            reload();
+          }}
           onClose={closePanel}
         />
       )}

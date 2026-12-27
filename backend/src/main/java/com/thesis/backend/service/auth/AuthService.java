@@ -61,7 +61,7 @@ public class AuthService {
         }
 
         String cacheKey = CacheKey.AUTH_REFRESH_TOKEN + ":" + refreshToken;
-        UUID accountId = _cacheService.get(cacheKey);
+        UUID accountId = _cacheService.get(cacheKey, UUID.class);
         _cacheService.delete(cacheKey);
 
         if (accountId == null) {

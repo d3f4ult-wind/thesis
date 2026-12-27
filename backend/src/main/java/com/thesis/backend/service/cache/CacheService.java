@@ -1,111 +1,120 @@
 package com.thesis.backend.service.cache;
 
 import java.time.Duration;
-import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Supplier;
 
+import org.springframework.dao.DataAccessException;
+import org.springframework.data.redis.core.Cursor;
+import org.springframework.data.redis.core.ScanOptions;
+import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
-import tools.jackson.databind.ObjectMapper;
-import com.github.benmanes.caffeine.cache.Cache;
-import com.github.benmanes.caffeine.cache.Caffeine;
-import com.github.benmanes.caffeine.cache.Expiry;
 import com.thesis.backend.shared.constant.CacheKey;
+import com.thesis.backend.shared.constant.ErrorMessage;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 
-@Slf4j
 @Service
 @RequiredArgsConstructor
 public class CacheService {
+    private final StringRedisTemplate _redisTemplate;
     private final ObjectMapper _objectMapper;
 
-    public record CacheEntry(
-            String payload, // value dạng json
-            Class<?> valueClass, // tên class (để log, debug)
-            Instant createdAt, // thời điểm lưu
-            Instant expiresAt, // thời điểm hết hạn
-            long ttlNanos // thời gian sống - nano giây
-    ) {
+    public <T> void set(String key, T value, Duration expiration) {
+        if (key == null || key.isBlank() || value == null) {
+            return;
+        }
+        Duration ttl = expiration == null || !expiration.isPositive() ? CacheKey.DEFAULT_EXPIRATION : expiration;
+        String json = _objectMapper.writeValueAsString(value);
+        CacheServiceExtension.execute(() -> {
+            _redisTemplate.opsForValue().set(key, json, ttl);
+            return null;
+        });
     }
 
-    private final Cache<String, CacheEntry> _cache = Caffeine.newBuilder()
-            .maximumSize(100_000)
-            .expireAfter(new Expiry<String, CacheEntry>() {
-                @Override
-                public long expireAfterCreate(String key, CacheEntry entry, long currentTime) {
-                    return entry.ttlNanos();
-                }
-
-                @Override
-                public long expireAfterUpdate(String key, CacheEntry entry, long currentTime, long currentDuration) {
-                    return entry.ttlNanos();
-                }
-
-                @Override
-                public long expireAfterRead(String key, CacheEntry entry, long currentTime, long currentDuration) {
-                    return currentDuration; // Không gia hạn thêm khi chỉ đọc
-                }
-            })
-            .build();
-
-    public <T> void set(String key, T value, Duration expiration) {
-        if (key == null || key.isBlank() || value == null)
-            return;
-        if (expiration == null || expiration.isNegative() || expiration.isZero()) {
-            expiration = CacheKey.DEFAULT_EXPIRATION;
+    public <T> T get(String key, Class<T> valueClass) {
+        if (key == null || key.isBlank()) {
+            return null;
         }
-        try {
-            String json = _objectMapper.writeValueAsString(value);
-            Instant now = Instant.now();
-            CacheEntry entry = new CacheEntry(
-                    json,
-                    value.getClass(),
-                    now,
-                    now.plus(expiration),
-                    expiration.toNanos());
-            _cache.put(key, entry);
-        } catch (Exception e) {
-            log.error("Failed to set cache | Key: {} | ValueType: {} | Expiration: {}",
-                    key, value.getClass().getSimpleName(), expiration, e);
-        }
+        String json = CacheServiceExtension.execute(() -> _redisTemplate.opsForValue().get(key));
+        return CacheServiceExtension.decode(_objectMapper, json, valueClass);
     }
 
     public boolean delete(String key) {
-        if (key == null || key.isBlank())
+        if (key == null || key.isBlank()) {
             return false;
-        return _cache.asMap().remove(key) != null;
+        }
+        return Boolean.TRUE.equals(CacheServiceExtension.execute(() -> _redisTemplate.delete(key)));
     }
 
     public <T> void deleteByValue(String keyPrefix, T value) {
-        if (keyPrefix == null || keyPrefix.isBlank() || value == null)
+        if (keyPrefix == null || keyPrefix.isBlank() || value == null) {
             return;
+        }
         String json = _objectMapper.writeValueAsString(value);
-        _cache.asMap().entrySet().removeIf(
-                item -> item.getKey().startsWith(keyPrefix) && json.equals(item.getValue().payload()));
+        CacheServiceExtension.execute(() -> {
+            CacheServiceExtension.deleteByJson(_redisTemplate, keyPrefix, json);
+            return null;
+        });
     }
 
-    public void clear() {
-        _cache.invalidateAll();
-    }
+    @Slf4j
+    public static class CacheServiceExtension {
+        private static final int BATCH_SIZE = 500;
 
-    @SuppressWarnings("unchecked")
-    public <T> T get(String key) {
-        if (key == null || key.isBlank())
-            return null;
-        try {
-            CacheEntry entry = _cache.getIfPresent(key);
-            if (entry == null || entry.payload() == null) {
+        private CacheServiceExtension() {
+        }
+
+        public static <T> T execute(Supplier<T> action) {
+            try {
+                return action.get();
+            } catch (DataAccessException e) {
+                log.error("Failed to access redis", e);
+                throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, ErrorMessage.CACHE_ERROR);
+            }
+        }
+
+        public static <T> T decode(ObjectMapper objectMapper, String json, Class<T> valueClass) {
+            if (json == null) {
                 return null;
             }
-            if (Instant.now().isAfter(entry.expiresAt())) {
-                _cache.invalidate(key);
+            try {
+                return objectMapper.readValue(json, valueClass);
+            } catch (JacksonException e) {
+                log.error("Failed to decode cache | ValueType: {}", valueClass.getSimpleName());
                 return null;
             }
-            return (T) _objectMapper.readValue(entry.payload(), entry.valueClass());
-        } catch (Exception e) {
-            log.error("Failed to decode cache | Key: {}", key, e);
-            return null;
+        }
+
+        public static void deleteByJson(StringRedisTemplate redisTemplate, String keyPrefix, String json) {
+            ScanOptions options = ScanOptions.scanOptions()
+                    .match(keyPrefix.replaceAll("([\\\\*?\\[\\]])", "\\\\$1") + "*")
+                    .count(BATCH_SIZE)
+                    .build();
+            List<String> keys = new ArrayList<>();
+            try (Cursor<String> cursor = redisTemplate.scan(options)) {
+                cursor.forEachRemaining(keys::add);
+            }
+            for (int start = 0; start < keys.size(); start += BATCH_SIZE) {
+                List<String> batch = keys.subList(start, Math.min(start + BATCH_SIZE, keys.size()));
+                List<String> values = redisTemplate.opsForValue().multiGet(batch);
+                List<String> matchedKeys = new ArrayList<>();
+                for (int index = 0; index < batch.size(); index++) {
+                    if (json.equals(values.get(index))) {
+                        matchedKeys.add(batch.get(index));
+                    }
+                }
+                if (!matchedKeys.isEmpty()) {
+                    redisTemplate.delete(matchedKeys);
+                }
+            }
         }
     }
 }

@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { AddProductCombobox } from "@/components/sales/add-product-combobox";
-import { OrderEditor } from "@/components/sales/order-editor";
+import { hasIncompleteDate, OrderEditor } from "@/components/sales/order-editor";
 import { OrderStatusBadge } from "@/components/sales/order-status-badge";
 import { Button } from "@/components/ui/button";
 import { Overlay, OverlayBody, OverlayFooter } from "@/components/ui/overlay";
@@ -21,19 +21,25 @@ interface OrderSheetProps {
 
 export function OrderSheet({ shopId, order, onSaved, onClose }: OrderSheetProps) {
   const showToast = useToast();
+  const editorRef = useRef<HTMLFieldSetElement>(null);
   const [draft, setDraft] = useState(() => toDraft(order));
   const [isSubmitting, setIsSubmitting] = useState(false);
   const isReadOnly = order.status === "CANCELLED";
 
   async function handleSave() {
-    const error = draftError(draft);
+    const error =
+      !draft.createdAt || hasIncompleteDate(editorRef.current)
+        ? "Vui lòng nhập đủ ngày và giờ tạo đơn."
+        : draftError(draft);
     if (error) {
       showToast(error, "error");
       return;
     }
     setIsSubmitting(true);
     try {
-      await updateSaleOrder(shopId, order.id, toRequest(draft));
+      const body = toRequest(draft);
+      if (draft.createdAt === toDraft(order).createdAt) delete body.created_at;
+      await updateSaleOrder(shopId, order.id, body);
       onSaved();
     } catch (cause) {
       showToast(errorMessage(cause), "error");
@@ -49,7 +55,7 @@ export function OrderSheet({ shopId, order, onSaved, onClose }: OrderSheetProps)
           <span>{formatDateTime(order.created_at)}</span>
           <span>Người tạo {order.account_phone}</span>
         </div>
-        <fieldset disabled={isSubmitting} className="min-w-0">
+        <fieldset ref={editorRef} disabled={isSubmitting} className="min-w-0">
           <OrderEditor
             draft={draft}
             isReadOnly={isReadOnly}

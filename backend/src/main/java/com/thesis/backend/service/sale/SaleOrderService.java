@@ -1,6 +1,7 @@
 package com.thesis.backend.service.sale;
 
 import java.time.OffsetDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashSet;
@@ -105,6 +106,7 @@ public class SaleOrderService {
         if (status == ESaleOrderStatus.CANCELLED) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, ErrorMessage.SALE_ORDER_INVALID_STATUS);
         }
+        SaleOrderServiceExtension.checkCreatedAt(request.getCreatedAt());
 
         String code = _codeService.generate(SaleOrder.class, shopId, CODE_PREFIX, 1).getFirst();
         Map<UUID, Product> products = SaleOrderServiceExtension.lockProducts(_productRepository,
@@ -117,6 +119,7 @@ public class SaleOrderService {
                 .status(status)
                 .discount(request.getDiscount() == null ? 0L : request.getDiscount())
                 .note(SaleOrderServiceExtension.normalizeNote(request.getNote()))
+                .createdAt(request.getCreatedAt() == null ? OffsetDateTime.now() : request.getCreatedAt())
                 .build();
         List<SaleOrderProduct> orderProducts = SaleOrderServiceExtension.toProducts(order, List.of(), products,
                 request.getProducts());
@@ -144,6 +147,7 @@ public class SaleOrderService {
         if (order.getStatus() == ESaleOrderStatus.CANCELLED) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, ErrorMessage.SALE_ORDER_CANCELLED);
         }
+        SaleOrderServiceExtension.checkCreatedAt(request.getCreatedAt());
 
         Map<UUID, Product> products = SaleOrderServiceExtension.lockProducts(_productRepository,
                 _saleOrderProductRepository, _stockRepository, shopId, Set.of(saleOrderId),
@@ -160,6 +164,9 @@ public class SaleOrderService {
         }
         if (request.getNote() != null) {
             order.setNote(SaleOrderServiceExtension.normalizeNote(request.getNote()));
+        }
+        if (request.getCreatedAt() != null) {
+            order.setCreatedAt(request.getCreatedAt());
         }
         SaleOrderServiceExtension.checkDiscount(order, newProducts);
 
@@ -248,6 +255,12 @@ public class SaleOrderService {
     }
 
     public static class SaleOrderServiceExtension {
+        private static final int MIN_CREATED_YEAR = 1;
+        private static final int MAX_CREATED_YEAR = 9999;
+        private static final DateTimeFormatter CREATED_AT_FORMAT = DateTimeFormatter
+                .ofPattern("dd/MM/yyyy HH:mm:ss")
+                .withZone(SpecificationBuilder.VN_ZONE);
+
         private SaleOrderServiceExtension() {
         }
 
@@ -369,6 +382,17 @@ public class SaleOrderService {
             return orderProduct.getProduct() == null ? null : orderProduct.getProduct().getId();
         }
 
+        public static void checkCreatedAt(OffsetDateTime createdAt) {
+            if (createdAt == null) {
+                return;
+            }
+            int year = createdAt.atZoneSameInstant(SpecificationBuilder.VN_ZONE).getYear();
+            if (year < MIN_CREATED_YEAR || year > MAX_CREATED_YEAR) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                        ErrorMessage.SALE_ORDER_INVALID_CREATED_AT);
+            }
+        }
+
         public static void checkDiscount(SaleOrder order, List<SaleOrderProduct> orderProducts) {
             try {
                 long total = 0;
@@ -424,6 +448,7 @@ public class SaleOrderService {
         public static String toHistoryInfo(SaleOrder order, List<SaleOrderProduct> orderProducts) {
             List<String> lines = new ArrayList<>(List.of(
                     "Mã đơn: " + order.getCode(),
+                    "Ngày tạo: " + CREATED_AT_FORMAT.format(order.getCreatedAt()),
                     "Trạng thái: " + order.getStatus().getComment(),
                     "Giảm giá đơn: " + order.getDiscount(),
                     "Ghi chú: " + (order.getNote() == null ? "" : order.getNote()),

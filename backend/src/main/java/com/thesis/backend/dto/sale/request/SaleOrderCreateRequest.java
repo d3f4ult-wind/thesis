@@ -1,5 +1,6 @@
 package com.thesis.backend.dto.sale.request;
 
+import java.time.OffsetDateTime;
 import java.util.List;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
@@ -27,4 +28,7 @@ public class SaleOrderCreateRequest {
     @Size(max = 255, message = ErrorMessage.SALE_ORDER_INVALID_NOTE_SIZE)
     @JsonProperty("note")
     private String note;
+
+    @JsonProperty("created_at")
+    private OffsetDateTime createdAt;
 }

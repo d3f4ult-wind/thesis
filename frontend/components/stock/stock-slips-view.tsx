@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Plus, Trash2 } from "lucide-react";
+import { FileSpreadsheet, Plus, Trash2 } from "lucide-react";
+import { ImportExcelDialog } from "@/components/excel/import-excel-dialog";
 import { useShop } from "@/components/shops/shop-context";
 import { CreateSlipSheet } from "@/components/stock/create-slip-sheet";
 import { CELL_CLASS, StockPanel, type StockColumn } from "@/components/stock/stock-panel";
@@ -29,6 +30,7 @@ export function StockSlipsView({ kind }: { kind: StockKind }) {
   const showToast = useToast();
   const query = useStockQuery();
   const [isCreating, setIsCreating] = useState(false);
+  const [isImporting, setIsImporting] = useState(false);
   const [deleting, setDeleting] = useState<StockSlip | null>(null);
   const [selection, setSelection] = useState<{ scope: string; ids: string[] }>({ scope: "", ids: [] });
   const [isDeletingSelected, setIsDeletingSelected] = useState(false);
@@ -98,6 +100,10 @@ export function StockSlipsView({ kind }: { kind: StockKind }) {
                 Xóa đã chọn ({selectedIds.length})
               </Button>
             )}
+            <Button variant="outline" onClick={() => setIsImporting(true)}>
+              <FileSpreadsheet className="size-4" strokeWidth={1.75} aria-hidden />
+              Nhập Excel
+            </Button>
             <Button onClick={() => setIsCreating(true)}>
               <Plus className="size-4" strokeWidth={1.75} aria-hidden />
               Tạo {name}
@@ -153,6 +159,19 @@ export function StockSlipsView({ kind }: { kind: StockKind }) {
             result.reload();
           }}
           onClose={() => setIsCreating(false)}
+        />
+      )}
+      {isImporting && (
+        <ImportExcelDialog
+          shopId={shop.id}
+          type={kind === "import" ? "STOCK_IMPORT" : "STOCK_EXPORT"}
+          title={`Nhập ${name} từ Excel`}
+          onImported={(count) => {
+            setIsImporting(false);
+            showToast(`Đã tạo ${count} ${name}.`);
+            result.reload();
+          }}
+          onClose={() => setIsImporting(false)}
         />
       )}
       {isDeletingSelected && (

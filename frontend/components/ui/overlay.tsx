@@ -9,6 +9,7 @@ const PLACEMENTS = {
   dialog: "m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md rounded-xl border",
   right: "ml-auto h-dvh max-h-none w-full max-w-md border-l",
   wide: "ml-auto h-dvh max-h-none w-full max-w-3xl border-l",
+  full: "m-auto h-[calc(100dvh-2rem)] max-h-none w-[calc(100%-2rem)] max-w-none rounded-xl border",
   left: "mr-auto h-dvh max-h-none w-72 max-w-[85vw] border-r",
 } as const;
 

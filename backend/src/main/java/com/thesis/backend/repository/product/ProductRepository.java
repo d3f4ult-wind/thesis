@@ -47,6 +47,11 @@ public interface ProductRepository extends JpaRepository<Product, UUID>, JpaSpec
 
     boolean existsByParentIdInAndIdNotIn(Collection<UUID> parentIds, Collection<UUID> ids);
 
+    List<Product> findByShopIdAndCodeIn(UUID shopId, Collection<String> codes);
+
+    @Query("SELECT p.id FROM Product p WHERE p.shop.id = :shopId AND p.code IN :codes")
+    Set<UUID> findIdsByCodes(@Param("shopId") UUID shopId, @Param("codes") Collection<String> codes);
+
     boolean existsByShopIdAndCodeIn(UUID shopId, Collection<String> codes);
 
     @Modifying(flushAutomatically = true)
