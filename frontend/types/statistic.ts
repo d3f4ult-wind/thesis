@@ -1,6 +1,7 @@
+/** Số liệu của trang Thống kê. */
 import type { SaleOrderStatus } from "@/types/sale";
 
-export type StatisticPeriod = "DAY" | "MONTH" | "YEAR";
+export type StatisticPeriod = "DAY" | "WEEK" | "MONTH" | "YEAR";
 export type StatisticProductField = "revenue" | "profit" | "quantity" | "order_count";
 
 export interface StatisticMetrics {
@@ -27,7 +28,10 @@ export interface StatisticRevenue {
   summary: StatisticSummary;
   previous_summary: StatisticSummary;
   details: StatisticDetail[];
-  statuses: { status: SaleOrderStatus; order_count: number }[];
+  statuses: { status: SaleOrderStatus; order_count: number; total_amount: number }[];
+  /** Trong doanh thu của kỳ, khách đã trả bao nhiêu và còn nợ bao nhiêu. */
+  paid_amount: number;
+  debt_amount: number;
 }
 
 export interface StatisticProduct extends StatisticMetrics {
@@ -48,13 +52,24 @@ export interface StatisticStockAlert {
   product_code: string;
   product_name: string;
   unit_name: string | null;
-  has_stock: boolean;
   stock: number;
-  min_stock: number | null;
-  max_stock: number | null;
+  min_stock: number;
+}
+
+/** Một món bán chậm. last_sold_date = null là chưa bán lần nào. */
+export interface StatisticSlowProduct {
+  product_id: string;
+  product_code: string;
+  product_name: string;
+  unit_name: string | null;
+  stock: number;
+  stock_value: number;
+  last_sold_date: string | null;
+  days_without_sale: number | null;
 }
 
 export interface StatisticAccount extends StatisticMetrics {
+  account_name: string;
   account_phone: string;
 }
 

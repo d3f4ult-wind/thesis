@@ -1,5 +1,6 @@
 "use client";
 
+/** Biểu đồ cột tự vẽ bằng CSS, không cần thư viện. Rê chuột hoặc chạm vào một cột thì hiện số chi tiết. */
 import { useState } from "react";
 import { formatCompact, formatRatio } from "@/lib/statistics";
 import { cn, formatNumber } from "@/lib/utils";
@@ -145,6 +146,7 @@ export function ColumnChart({ label, series, points }: ColumnChartProps) {
   );
 }
 
+/** Thanh ngang nhỏ trong bảng: phần này chiếm bao nhiêu phần trăm của tổng. */
 export function RatioBar({ value, total }: { value: number; total: number }) {
   const percent = total > 0 ? Math.min(100, Math.max(0, (value / total) * 100)) : 0;
   return (

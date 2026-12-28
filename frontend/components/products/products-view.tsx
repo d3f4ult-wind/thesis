@@ -1,13 +1,29 @@
 "use client";
 
+/**
+ * TRANG SẢN PHẨM. Nhân viên chỉ xem và tìm. Chủ thêm, sửa, nhập từ Excel hoặc ảnh, và ngừng kinh doanh.
+ *
+ * Không có nút xóa sản phẩm: đơn hàng cũ, sổ kho và báo cáo đều trỏ tới sản phẩm, xóa đi là hỏng lịch sử.
+ */
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { CircleAlert, FileSpreadsheet, Package, Plus, Search, SearchX, Sparkles, Tags, Trash2 } from "lucide-react";
+import {
+  CircleAlert,
+  CirclePlay,
+  CircleStop,
+  FileSpreadsheet,
+  Package,
+  Plus,
+  Search,
+  SearchX,
+  Sparkles,
+  Tags,
+} from "lucide-react";
 import { ImportExcelDialog } from "@/components/excel/import-excel-dialog";
 import { CategoryPanel } from "@/components/products/category-panel";
 import { ProductsTable } from "@/components/products/products-table";
 import { useProductSelection } from "@/components/products/use-product-selection";
-import { UNCATEGORIZED, useProducts } from "@/components/products/use-products";
+import { UNCATEGORIZED, useProducts, type ProductStatus } from "@/components/products/use-products";
 import { useShop } from "@/components/shops/shop-context";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -17,13 +33,13 @@ import { Overlay } from "@/components/ui/overlay";
 import { Pagination } from "@/components/ui/pagination";
 import { StateMessage } from "@/components/ui/state-message";
 import { useToast } from "@/components/ui/toast";
+import { importProductRows } from "@/lib/excel";
 import {
   createCategory,
   deleteCategory,
-  deleteProduct,
-  deleteProducts,
   getCategories,
   updateCategory,
+  updateProductActive,
 } from "@/lib/products";
 import { useQuery } from "@/lib/use-query";
 import { cn } from "@/lib/utils";
@@ -31,19 +47,28 @@ import type { Product, ProductCategory, ProductField } from "@/types/warehouse";
 
 const SEARCH_DELAY = 300;
 
+const STATUSES: { value: ProductStatus; label: string }[] = [
+  { value: "active", label: "Đang bán" },
+  { value: "inactive", label: "Đã ngừng" },
+  { value: "all", label: "Tất cả" },
+];
+
 type OpenPanel =
-  | { type: "delete"; product: Product }
-  | { type: "delete-selected" }
+  | { type: "active"; products: Product[]; isActive: boolean }
   | { type: "categories" }
   | { type: "import"; isImage: boolean }
   | { type: "create-category" }
   | { type: "edit-category"; category: ProductCategory }
   | { type: "delete-category"; category: ProductCategory };
 
+function toLabel(products: Product[]): string {
+  return products.length === 1 ? products[0].name : `${products.length} sản phẩm đã chọn`;
+}
+
 export function ProductsView() {
   const router = useRouter();
   const showToast = useToast();
-  const { shop, productQuery: query, setProductQuery: setQuery } = useShop();
+  const { shop, isManager, productQuery: query, setProductQuery: setQuery } = useShop();
   const [keyword, setKeyword] = useState(query.keyword);
   const [panel, setPanel] = useState<OpenPanel | null>(null);
   const { data, error, isLoading, reload } = useProducts(shop.id, query);
@@ -59,15 +84,9 @@ export function ProductsView() {
     return () => window.clearTimeout(timer);
   }, [keyword, setQuery]);
 
-  const selectedRootCount = selection.products.filter((product) => !product.parent_id).length;
-  const selectedVariantCount = selection.products.length - selectedRootCount;
-  const selectionLabel = [
-    selectedRootCount > 0 && `${selectedRootCount} sản phẩm`,
-    selectedVariantCount > 0 && `${selectedVariantCount} biến thể`,
-  ]
-    .filter(Boolean)
-    .join(" và ");
-  const hasFilters = Boolean(keyword.trim() || query.keyword || query.categoryId);
+  const activeSelection = selection.products.filter((product) => product.is_active);
+  const inactiveSelection = selection.products.filter((product) => !product.is_active);
+  const hasFilters = Boolean(keyword.trim() || query.keyword || query.categoryId || query.status !== "active");
   const isPastEnd = data !== null && data.rows.length === 0 && data.totalItems > 0;
   const selectedName =
     query.categoryId === UNCATEGORIZED
@@ -80,7 +99,7 @@ export function ProductsView() {
 
   function handleReset() {
     setKeyword("");
-    setQuery((current) => ({ ...current, keyword: "", categoryId: "", pageIndex: 1 }));
+    setQuery((current) => ({ ...current, keyword: "", categoryId: "", status: "active", pageIndex: 1 }));
   }
 
   function handleSelectCategory(categoryId: string) {
@@ -99,26 +118,19 @@ export function ProductsView() {
     }));
   }
 
-  function finishDelete(deletedIds: string[], message: string) {
+  async function handleActive(products: Product[], isActive: boolean) {
+    await updateProductActive(shop.id, products.map((product) => product.id), isActive);
     closePanel();
-    showToast(message);
-    const isPageEmpty = data?.rows.every((row) => deletedIds.includes(row.product.id));
+    selection.clear();
+    const label = products.length === 1 ? products[0].name : `${products.length} sản phẩm`;
+    showToast(isActive ? `${label} đã bán lại được.` : `Đã ngừng kinh doanh ${label}.`);
+    // Các món vừa đổi biến mất khỏi danh sách đang lọc. Trang trống thì lùi về trang trước
+    const ids = products.map((product) => product.id);
+    const isPageEmpty = query.status !== "all" && data?.rows.every((row) => ids.includes(row.product.id));
     if (isPageEmpty && query.pageIndex > 1) {
       setQuery((current) => ({ ...current, pageIndex: current.pageIndex - 1 }));
     }
     reload();
-  }
-
-  async function handleDelete(product: Product) {
-    await deleteProduct(shop.id, product.id);
-    finishDelete([product.id], `Đã xóa ${product.name}.`);
-  }
-
-  async function handleDeleteSelected() {
-    const ids = selection.products.map((product) => product.id);
-    await deleteProducts(shop.id, ids);
-    selection.clear();
-    finishDelete(ids, `Đã xóa ${selectionLabel}.`);
   }
 
   function finishCategory(message: string) {
@@ -133,7 +145,7 @@ export function ProductsView() {
     finishCategory(`Đã xóa danh mục ${category.name}.`);
   }
 
-  const createButton = (
+  const createButton = isManager && (
     <Button onClick={() => router.push(`/shops/${shop.id}/products/new`)}>
       <Plus className="size-4" strokeWidth={1.75} aria-hidden />
       Thêm sản phẩm
@@ -145,6 +157,7 @@ export function ProductsView() {
       categories={categoryQuery.data}
       error={categoryQuery.error}
       selectedId={query.categoryId}
+      isReadOnly={!isManager}
       onSelect={handleSelectCategory}
       onCreate={() => setPanel({ type: "create-category" })}
       onEdit={(category) => setPanel({ type: "edit-category", category })}
@@ -155,19 +168,21 @@ export function ProductsView() {
 
   return (
     <div className="flex min-h-full flex-col gap-4 lg:h-full">
-      <div className="flex shrink-0 items-center justify-between gap-3">
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
         <h1 className="text-xl font-semibold">Sản phẩm</h1>
-        <div className="flex flex-wrap justify-end gap-2">
-          <Button variant="outline" onClick={() => setPanel({ type: "import", isImage: true })}>
-            <Sparkles className="size-4" strokeWidth={1.75} aria-hidden />
-            Nhập bằng AI
-          </Button>
-          <Button variant="outline" onClick={() => setPanel({ type: "import", isImage: false })}>
-            <FileSpreadsheet className="size-4" strokeWidth={1.75} aria-hidden />
-            Nhập Excel
-          </Button>
-          {createButton}
-        </div>
+        {isManager && (
+          <div className="flex flex-wrap justify-end gap-2">
+            <Button variant="outline" onClick={() => setPanel({ type: "import", isImage: true })}>
+              <Sparkles className="size-4" strokeWidth={1.75} aria-hidden />
+              Nhập từ ảnh (AI)
+            </Button>
+            <Button variant="outline" onClick={() => setPanel({ type: "import", isImage: false })}>
+              <FileSpreadsheet className="size-4" strokeWidth={1.75} aria-hidden />
+              Nhập Excel
+            </Button>
+            {createButton}
+          </div>
+        )}
       </div>
 
       <div className="flex min-h-0 flex-1 items-start gap-4">
@@ -185,8 +200,8 @@ export function ProductsView() {
           aria-label="Danh sách sản phẩm"
           className="flex max-h-full min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-xs"
         >
-          <div className="flex shrink-0 gap-2 border-b border-zinc-200 p-3">
-            <div className="relative min-w-0 flex-1 lg:max-w-80">
+          <div className="flex shrink-0 flex-wrap gap-2 border-b border-zinc-200 p-3">
+            <div className="relative min-w-40 flex-1 lg:max-w-80">
               <Search
                 className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-zinc-400"
                 strokeWidth={1.75}
@@ -205,15 +220,40 @@ export function ProductsView() {
               <Tags className="size-4 shrink-0" strokeWidth={1.75} aria-hidden />
               <span className="truncate">{selectedName}</span>
             </Button>
-            {!error && selection.products.length > 0 && (
+            <select
+              aria-label="Tình trạng kinh doanh"
+              value={query.status}
+              onChange={(event) =>
+                setQuery((current) => ({ ...current, status: event.target.value as ProductStatus, pageIndex: 1 }))
+              }
+              className={CONTROL_CLASS}
+            >
+              {STATUSES.map(({ value, label }) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </select>
+            {!error && activeSelection.length > 0 && (
               <Button
                 variant="danger"
                 className="ml-auto shrink-0"
                 disabled={isLoading}
-                onClick={() => setPanel({ type: "delete-selected" })}
+                onClick={() => setPanel({ type: "active", products: activeSelection, isActive: false })}
               >
-                <Trash2 className="size-4" strokeWidth={1.75} aria-hidden />
-                Xóa đã chọn ({selection.products.length})
+                <CircleStop className="size-4" strokeWidth={1.75} aria-hidden />
+                Ngừng kinh doanh ({activeSelection.length})
+              </Button>
+            )}
+            {!error && inactiveSelection.length > 0 && (
+              <Button
+                variant="outline"
+                className="shrink-0"
+                disabled={isLoading}
+                onClick={() => setPanel({ type: "active", products: inactiveSelection, isActive: true })}
+              >
+                <CirclePlay className="size-4" strokeWidth={1.75} aria-hidden />
+                Kinh doanh lại ({inactiveSelection.length})
               </Button>
             )}
           </div>
@@ -245,7 +285,7 @@ export function ProductsView() {
               <StateMessage
                 icon={Package}
                 title="Chưa có sản phẩm nào"
-                description="Thêm sản phẩm đầu tiên cho cửa hàng."
+                description={isManager ? "Thêm sản phẩm đầu tiên cho cửa hàng." : "Chủ cửa hàng chưa thêm sản phẩm nào."}
                 action={createButton}
               />
             )
@@ -259,11 +299,14 @@ export function ProductsView() {
                   categories={categories}
                   isLoading={isLoading}
                   isSearching={Boolean(query.keyword)}
+                  isManager={isManager}
                   selection={selection}
                   sort={query.sort}
                   onSort={handleSort}
                   onStockChanged={reload}
-                  onDelete={(product) => setPanel({ type: "delete", product })}
+                  onActiveChange={(product) =>
+                    setPanel({ type: "active", products: [product], isActive: !product.is_active })
+                  }
                 />
               </div>
               {data && (
@@ -280,23 +323,17 @@ export function ProductsView() {
         </section>
       </div>
 
-      {panel?.type === "delete" && (
+      {panel?.type === "active" && (
         <ConfirmDialog
-          title="Xóa sản phẩm"
-          description={`Xóa vĩnh viễn ${panel.product.name}? Thao tác này không thể hoàn tác.`}
-          confirmLabel="Xóa sản phẩm"
-          isDangerous
-          onConfirm={() => handleDelete(panel.product)}
-          onClose={closePanel}
-        />
-      )}
-      {panel?.type === "delete-selected" && (
-        <ConfirmDialog
-          title="Xóa hàng loạt"
-          description={`Xóa vĩnh viễn ${selectionLabel} đã chọn? Thao tác này không thể hoàn tác.`}
-          confirmLabel="Xóa đã chọn"
-          isDangerous
-          onConfirm={handleDeleteSelected}
+          title={panel.isActive ? "Kinh doanh lại" : "Ngừng kinh doanh"}
+          description={
+            panel.isActive
+              ? `${toLabel(panel.products)} sẽ bán và nhập lại được.`
+              : `${toLabel(panel.products)} sẽ không bán và không nhập được nữa, biến thể cũng ngừng theo. Đơn hàng cũ, sổ kho và tồn hiện có vẫn giữ nguyên, sau này mở lại được.`
+          }
+          confirmLabel={panel.isActive ? "Kinh doanh lại" : "Ngừng kinh doanh"}
+          isDangerous={!panel.isActive}
+          onConfirm={() => handleActive(panel.products, panel.isActive)}
           onClose={closePanel}
         />
       )}
@@ -304,11 +341,16 @@ export function ProductsView() {
         <ImportExcelDialog
           shopId={shop.id}
           type="PRODUCT"
-          title={panel.isImage ? "Nhập sản phẩm bằng AI" : "Nhập sản phẩm từ Excel"}
+          title={panel.isImage ? "Nhập sản phẩm từ ảnh (AI)" : "Nhập sản phẩm từ Excel"}
           isImage={panel.isImage}
-          onImported={(count) => {
-            finishCategory(`Đã nhập ${count} sản phẩm.`);
+          submitLabel="Thêm sản phẩm"
+          onSubmit={async (rows, requestId) => {
+            const result = await importProductRows(shop.id, rows, requestId);
+            // Lúc bấm Lưu máy chủ kiểm tra lại lần nữa, còn dòng lỗi thì trả về để sửa tiếp
+            if (result.imported_count === 0) return result;
+            finishCategory(`Đã thêm ${result.imported_count} sản phẩm.`);
             reload();
+            return null;
           }}
           onClose={closePanel}
         />

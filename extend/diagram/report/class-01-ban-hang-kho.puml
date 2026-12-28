@@ -1,0 +1,100 @@
+@startuml
+' THIẾT KẾ CHI TIẾT GÓI – bán hàng, kho, sản phẩm (Chương 4, mục 4.1.3 – Hình "class_goi_ban_hang_kho.png").
+' 27/12/2026. Cùng nội dung với class-01-ban-hang-kho.mmd (bản Mermaid) và class-01-ban-hang-kho.drawio.
+' Hình trong báo cáo lấy từ bản .drawio vì xếp chỗ bằng tay nên chữ 0..1 không bị đường kẻ đè lên.
+' Tên gói là gói Java thật dưới com.thesis.backend; "service.sale" = gói service, gói con sale.
+' Gói repository và entity cũng chia gói con sale, stock, product, supplier như service; ở đây gộp lại cho hình gọn.
+' Các service còn dùng thêm mapper, ShopRepository, AccountRepository, ActionHistoryService, lược bớt cho đỡ rối.
+' Vài mũi tên xuống repository cũng lược bớt, ví dụ StockReceiptService còn dùng ProductRepository và StockRepository.
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 18
+skinparam ArrowFontSize 15
+skinparam nodesep 22
+skinparam ranksep 30
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam packageStyle folder
+skinparam class {
+  BackgroundColor white
+  BorderColor black
+  ArrowColor black
+}
+skinparam package {
+  BorderColor #555555
+}
+hide empty members
+hide circle
+
+package controller {
+  class SaleOrderController
+  class StockController
+  class ProductController
+}
+
+package service {
+  package sale as s_sale {
+    class SaleOrderService
+  }
+  package code as s_code {
+    class CodeService
+  }
+  package stock as s_stock {
+    class StockReceiptService
+    class StockService
+  }
+  package product as s_product {
+    class ProductService
+  }
+}
+
+package repository {
+  interface SaleOrderRepository
+  interface ProductRepository
+  interface StockRepository
+}
+
+package entity {
+  class SaleOrder
+  class SaleOrderProduct
+  class Stock
+  class StockReceipt
+  class StockReceiptProduct
+  class Product
+  class ProductCategory
+  class Supplier
+}
+
+SaleOrderController ..> SaleOrderService
+StockController ..> StockService
+StockController ..> StockReceiptService
+ProductController ..> ProductService
+
+SaleOrderService ..> CodeService
+SaleOrderService ..> StockService
+StockReceiptService ..> CodeService
+StockReceiptService ..> StockService
+ProductService ..> CodeService
+ProductService ..> StockService
+
+SaleOrderService --> SaleOrderRepository
+SaleOrderService --> ProductRepository
+StockService --> StockRepository
+StockService --> ProductRepository
+ProductService --> ProductRepository
+
+SaleOrder *-- "1..*" SaleOrderProduct
+SaleOrderProduct --> Product
+StockReceipt *-- "1..*" StockReceiptProduct
+Supplier "0..1" <-- StockReceipt
+StockReceiptProduct --> Product
+Stock --> "0..1" SaleOrder
+Stock --> "0..1" StockReceipt
+Stock --> "1" Product
+Product --> "0..1" ProductCategory
+Product --> "0..1" Supplier
+Product --> "0..1" Product : sản phẩm gốc
+' các đường ẩn chỉ để xếp chỗ cho gọn, không mang ý nghĩa
+SaleOrderRepository -[hidden]down-> SaleOrder
+StockRepository -[hidden]down-> StockReceipt
+ProductRepository -[hidden]down-> Product
+@enduml

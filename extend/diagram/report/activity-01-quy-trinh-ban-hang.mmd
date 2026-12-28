@@ -1,0 +1,29 @@
+%%{init: {"theme":"neutral","themeVariables":{"fontSize":"17px","primaryColor":"#ffffff","primaryBorderColor":"#333333","primaryTextColor":"#000000","lineColor":"#333333","edgeLabelBackground":"#ffffff"},"flowchart":{"nodeSpacing":34,"rankSpacing":26,"padding":8,"wrappingWidth":420,"curve":"linear"}}}%%
+%% ACTIVITY – QUY TRÌNH BÁN HÀNG KHI CÓ HỆ THỐNG (Chương 2, mục 2.2 – Hình "activity_ban_hang.png"). 27/12/2026.
+%% Ô nền xám = việc máy tự làm; ô nền trắng = việc của người bán hoặc khách.
+%% Ký hiệu UML: chấm đen = bắt đầu, vòng tròn đôi = kết thúc, hình thoi = rẽ nhánh (điều kiện ghi trong ngoặc vuông trên mũi tên).
+flowchart TD
+    S(( )) --> A[Khách nêu nhu cầu, người bán tìm sản phẩm trên máy]
+    A --> H1[Máy hiện số tồn, tình trạng và ảnh nhỏ]
+    H1 --> D1{ }
+    D1 -- "[hết hàng]" --> N1[Báo khách hết hàng,<br/>gợi ý món khác]
+    D1 -- "[còn hàng]" --> N2[Cho khách xem ảnh nếu có,<br/>thêm vào giỏ, bớt giá nếu cần]
+    N2 --> H2[Máy tự tính tổng tiền]
+    N1 --> D2{ }
+    H2 --> D2
+    D2 -- "[khách không mua]" --> N3[Xóa giỏ,<br/>kho không thay đổi] --> E1(((" ")))
+    D2 -- "[khách mua]" --> N4[Bấm Thanh toán, nhập số tiền<br/>khách trả, bấm Xác nhận]
+    N4 --> H3[Máy lưu đơn và trừ kho trong một giao dịch,<br/>ghi trả đủ, còn nợ hoặc chưa trả]
+    H3 --> D3{ }
+    D3 -- "[cần hóa đơn]" --> N5[Chọn khổ giấy, bấm In] --> E2(((" ")))
+    D3 -- "[không cần]" --> E2
+    classDef may fill:#e6e6e6,stroke:#333,color:#000
+    classDef nguoi fill:#ffffff,stroke:#333,color:#000
+    classDef re fill:#ffffff,stroke:#333
+    classDef dau fill:#000,stroke:#000
+    classDef cuoi fill:#ffffff,stroke:#000,stroke-width:2px
+    class A,N1,N2,N3,N4,N5 nguoi
+    class H1,H2,H3 may
+    class D1,D2,D3 re
+    class S dau
+    class E1,E2 cuoi

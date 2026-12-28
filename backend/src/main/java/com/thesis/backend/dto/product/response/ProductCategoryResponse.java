@@ -7,6 +7,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 
 import lombok.*;
 
+/** Danh mục sản phẩm. */
 @Data
 @Builder
 @AllArgsConstructor

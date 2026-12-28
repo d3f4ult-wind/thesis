@@ -1,0 +1,6 @@
+$ SELECT name FROM product WHERE code = 'SP000001';
+       name       
+------------------
+ Ấm siêu tốc 1.7L
+(1 row)
+

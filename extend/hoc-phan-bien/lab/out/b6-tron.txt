@@ -1,0 +1,3 @@
+$ grep -n HALF_UP backend/src/main/java/com/thesis/backend/shared/util/Money.java
+27:     * Lý do làm tròn HALF_UP (từ 0,5 trở lên thì lên 1): đúng cách người ta làm tròn khi tính tiền,
+36:                .setScale(0, RoundingMode.HALF_UP);

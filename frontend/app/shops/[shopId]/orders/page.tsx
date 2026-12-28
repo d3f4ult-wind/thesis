@@ -3,6 +3,12 @@ import { OrdersView } from "@/components/sales/orders-view";
 
 export const metadata: Metadata = { title: "Đơn hàng" };
 
-export default function OrdersPage() {
-  return <OrdersView />;
+interface OrdersPageProps {
+  searchParams: Promise<{ unpaid?: string | string[] }>;
+}
+
+/** Danh sách đơn hàng: xem lại, thu nợ, in hoá đơn. Chỉ chủ hủy được đơn. Có ?unpaid=1 thì lọc sẵn đơn còn nợ. */
+export default async function OrdersPage({ searchParams }: OrdersPageProps) {
+  const { unpaid } = await searchParams;
+  return <OrdersView isUnpaidOnly={unpaid === "1"} />;
 }

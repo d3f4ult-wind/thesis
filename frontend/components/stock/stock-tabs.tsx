@@ -1,22 +1,26 @@
 "use client";
 
+/** Hàng nút chuyển giữa các trang con của Kho. Nhân viên không thấy nút Kiểm kê. */
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useShop } from "@/components/shops/shop-context";
 import { cn } from "@/lib/utils";
 
 const TABS = [
   { path: "", label: "Tồn kho" },
-  { path: "/import", label: "Nhập kho" },
-  { path: "/export", label: "Xuất kho" },
-  { path: "/adjust", label: "Điều chỉnh kho" },
+  { path: "/receipts", label: "Nhập hàng" },
+  { path: "/adjust", label: "Kiểm kê", isManagerOnly: true },
+  { path: "/ledger", label: "Sổ kho" },
+  { path: "/suppliers", label: "Nhà phân phối" },
 ];
 
-export function StockTabs({ shopId }: { shopId: string }) {
+export function StockTabs() {
   const pathname = usePathname();
+  const { shop, isManager } = useShop();
   return (
     <nav aria-label="Chức năng kho" className="flex gap-1 overflow-x-auto border-b border-zinc-200">
-      {TABS.map(({ path, label }) => {
-        const href = `/shops/${shopId}/stock${path}`;
+      {TABS.filter((tab) => isManager || !tab.isManagerOnly).map(({ path, label }) => {
+        const href = `/shops/${shop.id}/stock${path}`;
         const isActive = pathname === href;
         return (
           <Link

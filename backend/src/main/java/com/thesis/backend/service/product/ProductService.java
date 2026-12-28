@@ -1,5 +1,6 @@
 package com.thesis.backend.service.product;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
@@ -23,12 +24,10 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.thesis.backend.dto.product.request.ProductActiveRequest;
 import com.thesis.backend.dto.product.request.ProductAttributeCreateRequest;
 import com.thesis.backend.dto.product.request.ProductAttributeSelectionRequest;
 import com.thesis.backend.dto.product.request.ProductCreateRequest;
-import com.thesis.backend.dto.product.request.ProductDeleteRequest;
-import com.thesis.backend.dto.product.request.ProductSubUnitRequest;
-import com.thesis.backend.dto.product.request.ProductUnitTreeRequest;
 import com.thesis.backend.dto.product.request.ProductStockStatusRequest;
 import com.thesis.backend.dto.product.request.ProductUpdateRequest;
 import com.thesis.backend.dto.product.request.ProductVariantCreateRequest;
@@ -42,8 +41,8 @@ import com.thesis.backend.entity.product.ProductAttributeLink;
 import com.thesis.backend.entity.product.ProductAttributeLinkId;
 import com.thesis.backend.entity.product.ProductAttributeValue;
 import com.thesis.backend.entity.product.ProductCategory;
-import com.thesis.backend.entity.product.ProductUnit;
 import com.thesis.backend.entity.shop.Shop;
+import com.thesis.backend.entity.supplier.Supplier;
 import com.thesis.backend.mapper.product.ProductMapper;
 import com.thesis.backend.repository.account.AccountRepository;
 import com.thesis.backend.repository.product.ProductAttributeLinkRepository;
@@ -51,27 +50,35 @@ import com.thesis.backend.repository.product.ProductAttributeRepository;
 import com.thesis.backend.repository.product.ProductAttributeValueRepository;
 import com.thesis.backend.repository.product.ProductCategoryRepository;
 import com.thesis.backend.repository.product.ProductRepository;
-import com.thesis.backend.repository.product.ProductUnitRepository;
 import com.thesis.backend.repository.shop.ShopRepository;
 import com.thesis.backend.repository.stock.StockRepository;
+import com.thesis.backend.repository.supplier.SupplierRepository;
 import com.thesis.backend.service.code.CodeService;
 import com.thesis.backend.service.history.ActionHistoryService.ActionHistoryServiceExtension;
 import com.thesis.backend.service.history.ActionHistoryService;
 import com.thesis.backend.service.shop.ShopService.ShopServiceExtension;
 import com.thesis.backend.service.stock.StockService.StockServiceExtension;
 import com.thesis.backend.service.storage.ImageService;
+import com.thesis.backend.service.supplier.SupplierService.SupplierServiceExtension;
 import com.thesis.backend.shared.constant.ActionMessage;
 import com.thesis.backend.shared.constant.ErrorMessage;
 import com.thesis.backend.shared.controller.UserHeader;
-import com.thesis.backend.shared.enums.ERole;
 import com.thesis.backend.shared.enums.EStorageFolder;
 import com.thesis.backend.shared.enums.ETypeReference;
 import com.thesis.backend.shared.filter.PagedResponse;
 import com.thesis.backend.shared.filter.SpecificationBuilder;
 import com.thesis.backend.shared.filter.TableFilterRequest;
+import com.thesis.backend.shared.util.Money;
 
 import lombok.RequiredArgsConstructor;
 
+/**
+ * SẢN PHẨM: danh sách hàng, giá bán, giá nhập, ngưỡng sắp hết, ngừng kinh doanh.
+ *
+ * Hai điều không có ở đây, và là cố ý:
+ *   - Không sửa được tồn kho. Muốn đổi tồn thì nhập hàng hoặc kiểm kê, để sổ kho luôn có lý do.
+ *   - Không xoá hẳn được sản phẩm. Chỉ ngừng kinh doanh, vì đơn cũ và sổ kho vẫn phải tra được món đó.
+ */
 @Service
 @RequiredArgsConstructor
 public class ProductService {
@@ -82,8 +89,8 @@ public class ProductService {
     private final ProductAttributeRepository _productAttributeRepository;
     private final ProductAttributeValueRepository _productAttributeValueRepository;
     private final ProductAttributeLinkRepository _productAttributeLinkRepository;
-    private final ProductUnitRepository _productUnitRepository;
     private final ProductMapper _productMapper;
+    private final SupplierRepository _supplierRepository;
     private final ShopRepository _shopRepository;
     private final StockRepository _stockRepository;
     private final AccountRepository _accountRepository;
@@ -91,20 +98,32 @@ public class ProductService {
     private final ImageService _imageService;
     private final ActionHistoryService _actionHistoryService;
 
+    /**
+     * Danh sách sản phẩm kèm tồn kho hiện tại. Trang bán hàng và trang sản phẩm đều gọi hàm này.
+     * Nhân viên không nhận được giá nhập, và cũng không được lọc hay sắp xếp theo giá nhập.
+     */
     @Transactional(readOnly = true)
     public PagedResponse<ProductResponse> search(UserHeader user, UUID shopId, TableFilterRequest request) {
-        ShopServiceExtension.getShopByRoles(_shopRepository, user, shopId, ERole.MANAGE, ERole.SALE);
+        ShopServiceExtension.getWorkingShop(_shopRepository, user, shopId);
+        boolean canSeeCost = ShopServiceExtension.isManager(_shopRepository, user, shopId);
+        ProductServiceExtension.checkCostFilter(request, canSeeCost);
 
         Specification<Product> filter = SpecificationBuilder.build(request, ProductFilterConfig.CONFIG);
         Specification<Product> specification = filter
                 .and((root, query, cb) -> cb.equal(root.get("shop").get("id"), shopId));
         Pageable pageable = SpecificationBuilder.toPageable(request, ProductFilterConfig.CONFIG);
         Page<Product> page = _productRepository.findAll(specification, pageable);
-        return PagedResponse.of(page,
-                products -> ProductServiceExtension.toResponses(_productAttributeLinkRepository, _stockRepository, _productMapper,
-                        products));
+        return PagedResponse.of(page, products -> {
+            List<ProductResponse> responses = ProductServiceExtension.toResponses(_productAttributeLinkRepository,
+                    _stockRepository, _productMapper, products);
+            if (!canSeeCost) {
+                responses.forEach(response -> response.setCostPrice(null));
+            }
+            return responses;
+        });
     }
 
+    /** Chi tiết một sản phẩm kèm thuộc tính và biến thể. Chỉ chủ xem, vì trang này để sửa. */
     @Transactional(readOnly = true)
     public ProductDetailResponse get(UserHeader user, UUID shopId, UUID productId) {
         ShopServiceExtension.getManagedShop(_shopRepository, user, shopId);
@@ -126,133 +145,162 @@ public class ProductService {
                 .product(ProductServiceExtension.toResponse(_productAttributeLinkRepository, _stockRepository,
                         _productMapper, product))
                 .attributes(attributes)
-                .units(_productMapper.toUnitResponses(_productUnitRepository.findByProductIdOrderByCreatedAt(rootId)))
-                .variants(ProductServiceExtension.toResponses(_productAttributeLinkRepository, _stockRepository, _productMapper,
-                        _productRepository.findByParentIdOrderByCreatedAt(productId)))
+                .variants(ProductServiceExtension.toResponses(_productAttributeLinkRepository, _stockRepository,
+                        _productMapper, _productRepository.findByParentIdOrderByCreatedAt(productId)))
                 .build();
     }
 
+    /**
+     * Tạo sản phẩm, có thể kèm thuộc tính và nhiều biến thể trong một lần. Có tồn ban đầu thì ghi luôn vào sổ kho.
+     *
+     * Ví dụ: "Gạch lát nền", bán 180.000, nhập 140.000, đơn vị m², tồn 20,5 -> sổ kho có dòng "Tồn ban đầu +20,5".
+     *
+     * @throws ResponseStatusException 409 trùng mã sản phẩm; 400 biến thể hoặc thuộc tính không hợp lệ
+     */
     @Transactional
     public ProductResponse create(UserHeader user, UUID shopId, ProductCreateRequest request) {
         Shop shop = ShopServiceExtension.getManagedShop(_shopRepository, user, shopId);
 
+        // Bước 1: có parent_id thì đây là một biến thể. Biến thể không được có biến thể con
         Product parent = request.getParentId() == null
                 ? null
                 : ProductServiceExtension.getProduct(_productRepository, shopId, request.getParentId());
         if (parent != null && parent.getParent() != null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, ErrorMessage.PRODUCT_INVALID_PARENT);
         }
-
         List<ProductVariantCreateRequest> variantRequests = ProductServiceExtension.orEmpty(request.getVariants());
-        if (parent != null && (request.getUnit() != null
-                || !variantRequests.isEmpty()
+        if (parent != null && (!variantRequests.isEmpty()
                 || !ProductServiceExtension.orEmpty(request.getAttributes()).isEmpty()
                 || !ProductServiceExtension.orEmpty(request.getAttributeValues()).isEmpty())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, ErrorMessage.PRODUCT_VARIANT_NESTED);
         }
 
+        // Bước 2: chuẩn bị mã. Ô mã nào để trống thì máy tự sinh SP000001, SP000002...
         List<String> rawCodes = new ArrayList<>();
         rawCodes.add(request.getCode());
         variantRequests.forEach(variant -> rawCodes.add(variant.getCode()));
         List<String> codes = ProductServiceExtension.resolveCodes(_productRepository, _codeService, shopId, rawCodes);
 
+        // Bước 3: tạo sản phẩm
+        Supplier supplier = SupplierServiceExtension.resolveActive(_supplierRepository, shopId,
+                request.getSupplierId());
         Product product = Product.builder()
                 .shop(shop)
                 .parent(parent)
+                .supplier(supplier)
                 .name(request.getName().trim())
                 .description(request.getDescription())
                 .salePrice(request.getSalePrice())
                 .costPrice(request.getCostPrice())
+                .unitName(ProductServiceExtension.resolveUnitName(request.getUnitName()))
+                .minStock(ProductServiceExtension.resolveMinStock(request.getMinStock()))
+                .hasStock(request.getHasStock() == null || request.getHasStock())
                 .imageUrl(ProductServiceExtension.resolveImageUrl(shopId, request.getImageUrl()))
                 .productCategory(parent != null
                         ? parent.getProductCategory()
                         : ProductServiceExtension.resolveCategory(_productCategoryRepository, shopId,
                                 request.getProductCategoryId()))
-                .unit(ProductServiceExtension.resolveUnit(_productUnitRepository, parent, null, request.getUnitId()))
                 .code(codes.getFirst())
                 .build();
-        ProductServiceExtension.setStockConfig(product, request.getHasStock(), request.getValidateStock(),
-                request.getMinStock(), request.getMaxStock());
         List<ProductAttributeValue> values = ProductServiceExtension.resolveValues(_productAttributeValueRepository,
                 parent == null ? null : parent.getId(),
                 request.getAttributeValueIds());
-
         product = ProductServiceExtension.save(_productRepository, product);
 
+        // Bước 4: sản phẩm gốc thì tạo thuộc tính, rồi tới các biến thể
         List<Product> variants = List.of();
         if (parent == null) {
             Map<String, Map<String, ProductAttributeValue>> attributes = ProductServiceExtension.createAttributes(
                     _productAttributeRepository, _productAttributeValueRepository, product,
                     ProductServiceExtension.orEmpty(request.getAttributes()));
-            Map<String, ProductUnit> units = ProductServiceExtension.createUnits(_productUnitRepository, product,
-                    request.getUnit());
-            product.setUnit(ProductServiceExtension.selectUnit(units, request.getUnitName()));
             values = ProductServiceExtension.selectValues(attributes, request.getAttributeValues());
             variants = ProductServiceExtension.createVariants(_productRepository, _productAttributeLinkRepository,
-                    product, variantRequests, codes.subList(1, codes.size()), attributes, units);
+                    product, variantRequests, codes.subList(1, codes.size()), attributes);
         }
         ProductServiceExtension.saveLinks(_productAttributeLinkRepository, product.getId(), values);
 
+        // Bước 5: ghi nhật ký và tồn ban đầu
         String info = ProductServiceExtension.toHistoryInfo(product, values);
         if (!variants.isEmpty()) {
             info += "\nBiến thể: " + variants.stream()
                     .map(variant -> variant.getName() + " (" + variant.getCode() + ")")
                     .collect(Collectors.joining(", "));
         }
-        _actionHistoryService.create(user, shop, ETypeReference.PRODUCT, ActionMessage.CREATE, info);
+        _actionHistoryService.create(user, shop, ETypeReference.PRODUCT, product.getId(), ActionMessage.CREATE, info);
 
-        StockServiceExtension.createInitial(_stockRepository, _accountRepository, _actionHistoryService, user, product,
-                request.getStock());
+        StockServiceExtension.createInitial(_stockRepository, _accountRepository, user, product, request.getStock());
         for (int i = 0; i < variants.size(); i++) {
-            StockServiceExtension.createInitial(_stockRepository, _accountRepository, _actionHistoryService, user,
-                    variants.get(i), variantRequests.get(i).getStock());
+            StockServiceExtension.createInitial(_stockRepository, _accountRepository, user, variants.get(i),
+                    variantRequests.get(i).getStock());
         }
 
         return _productMapper.toResponse(product, ProductServiceExtension.toIds(values),
-                request.getStock() == null ? 0L : request.getStock());
+                request.getStock() == null ? BigDecimal.ZERO : request.getStock());
     }
 
+    /**
+     * Sửa thông tin sản phẩm. Đổi giá thì nhật ký ghi rõ giá cũ và giá mới. Đơn đã bán không bị ảnh hưởng.
+     *
+     * @throws ResponseStatusException 409 khi giá vừa bị người khác đổi trong lúc form đang mở, hoặc trùng mã
+     */
     @Transactional
     public ProductResponse update(UserHeader user, UUID shopId, UUID productId, ProductUpdateRequest request) {
         Shop shop = ShopServiceExtension.getManagedShop(_shopRepository, user, shopId);
 
-        Product product = ProductServiceExtension.getProduct(_productRepository, shopId, productId);
+        // Bước 1: khoá sản phẩm (và các biến thể, vì đổi danh mục là đổi cả biến thể) theo thứ tự id
+        Set<UUID> lockedIds = new HashSet<>(Set.of(productId));
+        _productRepository.findByParentIdOrderByCreatedAt(productId)
+                .forEach(variant -> lockedIds.add(variant.getId()));
+        Map<UUID, Product> locked = StockServiceExtension.lockProducts(_productRepository, shopId, lockedIds);
+        Product product = locked.get(productId);
+
+        // Bước 2: form mở từ 9 giờ, 10 giờ có người nhập hàng làm giá nhập đổi, 11 giờ mới bấm Lưu.
+        // Không kiểm tra thì giá cũ trong form đè mất giá mới
+        if (!product.getSalePrice().equals(request.getExpectedSalePrice())
+                || !product.getCostPrice().equals(request.getExpectedCostPrice())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, ErrorMessage.PRODUCT_PRICE_CHANGED);
+        }
         String oldInfo = ProductServiceExtension.toHistoryInfo(product,
                 ProductServiceExtension.getValues(_productAttributeValueRepository, _productAttributeLinkRepository,
                         productId));
 
+        // Bước 3: mã, danh mục, nhà phân phối, thuộc tính
         String code = request.getCode() == null ? "" : request.getCode().trim();
         if (!code.isEmpty() && !code.equals(product.getCode())) {
             product.setCode(ProductServiceExtension.resolveCodes(_productRepository, _codeService, shopId,
                     List.of(code)).getFirst());
         }
-
         ProductCategory category = product.getParent() != null
                 ? product.getParent().getProductCategory()
                 : ProductServiceExtension.resolveCategory(_productCategoryRepository, shopId,
                         request.getProductCategoryId());
-        ProductUnit unit = ProductServiceExtension.resolveUnit(_productUnitRepository, product.getParent(), product,
-                request.getUnitId());
+        Supplier supplier = SupplierServiceExtension.resolve(_supplierRepository, shopId, request.getSupplierId(),
+                product.getSupplier());
         List<ProductAttributeValue> values = ProductServiceExtension.resolveValues(_productAttributeValueRepository,
                 ProductServiceExtension.getRootId(product), request.getAttributeValueIds());
 
+        // Bước 4: chép dữ liệu mới vào rồi lưu
         _productMapper.update(request, product);
         product.setImageUrl(ProductServiceExtension.resolveImageUrl(shopId, request.getImageUrl()));
         product.setProductCategory(category);
-        product.setUnit(unit);
-        ProductServiceExtension.setStockConfig(product, request.getHasStock(), request.getValidateStock(),
-                request.getMinStock() == null ? product.getMinStock() : request.getMinStock().orElse(null),
-                request.getMaxStock() == null ? product.getMaxStock() : request.getMaxStock().orElse(null));
-        for (Product variant : _productRepository.findByParentIdOrderByCreatedAt(productId)) {
-            variant.setProductCategory(category);
+        product.setSupplier(supplier);
+        product.setUnitName(ProductServiceExtension.resolveUnitName(request.getUnitName()));
+        product.setMinStock(ProductServiceExtension.resolveMinStock(request.getMinStock()));
+        if (request.getHasStock() != null) {
+            product.setHasStock(request.getHasStock());
         }
-
+        locked.values().stream()
+                .filter(item -> item.getParent() != null && item.getParent().getId().equals(productId))
+                .forEach(variant -> variant.setProductCategory(category));
         product = ProductServiceExtension.save(_productRepository, product);
         ProductServiceExtension.saveLinks(_productAttributeLinkRepository, productId, values);
 
         String newInfo = ProductServiceExtension.toHistoryInfo(product, values);
         if (!oldInfo.equals(newInfo)) {
-            _actionHistoryService.create(user, shop, ETypeReference.PRODUCT, ActionMessage.UPDATE,
+            boolean isPriceChanged = !request.getExpectedSalePrice().equals(product.getSalePrice())
+                    || !request.getExpectedCostPrice().equals(product.getCostPrice());
+            _actionHistoryService.create(user, shop, ETypeReference.PRODUCT, productId,
+                    isPriceChanged ? ActionMessage.PRICE_CHANGE : ActionMessage.UPDATE,
                     ActionHistoryServiceExtension.toUpdateDetail(oldInfo, newInfo));
         }
 
@@ -260,6 +308,7 @@ public class ProductService {
                 StockServiceExtension.getCurrentStock(_stockRepository, productId));
     }
 
+    /** Bật hoặc tắt theo dõi tồn. Tắt cho thứ không đếm được như công lắp đặt; bán món đó thì kho không trừ. */
     @Transactional
     public ProductResponse updateStockStatus(UserHeader user, UUID shopId, UUID productId,
             ProductStockStatusRequest request) {
@@ -272,7 +321,7 @@ public class ProductService {
             String oldInfo = ProductServiceExtension.toHistoryInfo(product, values);
             product.setHasStock(request.getHasStock());
             product = ProductServiceExtension.save(_productRepository, product);
-            _actionHistoryService.create(user, shop, ETypeReference.PRODUCT, ActionMessage.UPDATE,
+            _actionHistoryService.create(user, shop, ETypeReference.PRODUCT, productId, ActionMessage.UPDATE,
                     ActionHistoryServiceExtension.toUpdateDetail(oldInfo,
                             ProductServiceExtension.toHistoryInfo(product, values)));
         }
@@ -281,53 +330,37 @@ public class ProductService {
                 StockServiceExtension.getCurrentStock(_stockRepository, productId));
     }
 
+    /**
+     * Ngừng kinh doanh, hoặc kinh doanh lại, một hay nhiều sản phẩm.
+     *
+     * Ngừng sản phẩm gốc thì các biến thể của nó cũng ngừng theo. Mở lại thì mở từng cái, vì có thể chỉ bán lại
+     * một kích thước.
+     *
+     * @throws ResponseStatusException 409 khi mở lại một biến thể mà sản phẩm gốc vẫn đang ngừng
+     */
     @Transactional
-    public boolean delete(UserHeader user, UUID shopId, UUID productId) {
+    public boolean updateActive(UserHeader user, UUID shopId, ProductActiveRequest request) {
         Shop shop = ShopServiceExtension.getManagedShop(_shopRepository, user, shopId);
 
-        Product product = ProductServiceExtension.getProduct(_productRepository, shopId, productId);
-        if (_productRepository.existsByParentId(productId)) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, ErrorMessage.PRODUCT_HAS_VARIANTS);
+        Set<UUID> ids = new HashSet<>(request.getIds());
+        if (!request.getIsActive()) {
+            _productRepository.findByParentIdIn(request.getIds()).forEach(variant -> ids.add(variant.getId()));
         }
-
-        _actionHistoryService.create(user, shop, ETypeReference.PRODUCT, ActionMessage.DELETE,
-                ProductServiceExtension.toHistoryInfo(product,
-                        ProductServiceExtension.getValues(_productAttributeValueRepository,
-                                _productAttributeLinkRepository, productId)));
-
-        try {
-            _productRepository.deleteDirectly(productId);
-        } catch (DataIntegrityViolationException e) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, ErrorMessage.PRODUCT_HAS_VARIANTS);
+        Map<UUID, Product> products = StockServiceExtension.lockProducts(_productRepository, shopId, ids);
+        for (Product product : products.values()) {
+            Product parent = product.getParent();
+            if (request.getIsActive() && parent != null && !parent.getIsActive() && !ids.contains(parent.getId())) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, ErrorMessage.PRODUCT_PARENT_INACTIVE);
+            }
         }
-
-        return true;
-    }
-
-    @Transactional
-    public boolean deleteAll(UserHeader user, UUID shopId, ProductDeleteRequest request) {
-        Shop shop = ShopServiceExtension.getManagedShop(_shopRepository, user, shopId);
-
-        Set<UUID> ids = request.getIds();
-        List<Product> products = _productRepository.findByIdInAndShopId(ids, shopId);
-        if (products.size() != ids.size()) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, ErrorMessage.PRODUCT_NOT_FOUND);
-        }
-        if (_productRepository.existsByParentIdInAndIdNotIn(ids, ids)) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, ErrorMessage.PRODUCT_DELETE_MISSING_VARIANTS);
-        }
-
-        Map<UUID, List<ProductAttributeValue>> values = ProductServiceExtension.getValuesByProduct(
-                _productAttributeValueRepository, _productAttributeLinkRepository, ids);
-        for (Product product : products) {
-            _actionHistoryService.create(user, shop, ETypeReference.PRODUCT, ActionMessage.DELETE,
-                    ProductServiceExtension.toHistoryInfo(product, values.getOrDefault(product.getId(), List.of())));
-        }
-
-        try {
-            _productRepository.deleteAllDirectly(ids);
-        } catch (DataIntegrityViolationException e) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, ErrorMessage.PRODUCT_DELETE_MISSING_VARIANTS);
+        for (Product product : products.values()) {
+            if (product.getIsActive().equals(request.getIsActive())) {
+                continue;
+            }
+            product.setIsActive(request.getIsActive());
+            _actionHistoryService.create(user, shop, ETypeReference.PRODUCT, product.getId(),
+                    request.getIsActive() ? ActionMessage.ACTIVATE : ActionMessage.DEACTIVATE,
+                    "Sản phẩm: " + product.getName() + " (" + product.getCode() + ")");
         }
 
         return true;
@@ -339,8 +372,39 @@ public class ProductService {
         return new ProductImageResponse(_imageService.upload(EStorageFolder.PRODUCT, shopId.toString(), file));
     }
 
+    /** Các hàm phụ của ProductService, nhập Excel và kho cũng dùng lại. */
     public static class ProductServiceExtension {
+        private static final String COST_FIELD = "cost_price";
+
         private ProductServiceExtension() {
+        }
+
+        /**
+         * Chặn nhân viên lọc hoặc sắp xếp theo giá nhập.
+         *
+         * Lý do: giấu con số thôi chưa đủ. Cho lọc "giá nhập > 100.000" rồi "giá nhập > 150.000" thì thử vài lần là
+         * đoán ra đúng giá nhập.
+         *
+         * @throws ResponseStatusException 403 khi nhân viên lọc theo giá nhập
+         */
+        public static void checkCostFilter(TableFilterRequest request, boolean canSeeCost) {
+            if (canSeeCost) {
+                return;
+            }
+            boolean isSorted = request.getSort() != null && COST_FIELD.equals(request.getSort().getName());
+            boolean isFiltered = request.getFilters() != null
+                    && request.getFilters().stream().anyMatch(item -> COST_FIELD.equals(item.getName()));
+            if (isSorted || isFiltered) {
+                throw new ResponseStatusException(HttpStatus.FORBIDDEN, ErrorMessage.SHOP_FORBIDDEN);
+            }
+        }
+
+        public static String resolveUnitName(String unitName) {
+            return unitName == null || unitName.isBlank() ? Product.DEFAULT_UNIT_NAME : unitName.trim();
+        }
+
+        public static BigDecimal resolveMinStock(BigDecimal minStock) {
+            return minStock == null ? BigDecimal.ZERO : minStock;
         }
 
         public static Product getProduct(ProductRepository productRepository, UUID shopId, UUID productId) {
@@ -398,39 +462,10 @@ public class ProductService {
             return attributes;
         }
 
-        public static Map<String, ProductUnit> createUnits(ProductUnitRepository productUnitRepository,
-                Product product, ProductUnitTreeRequest request) {
-            Map<String, ProductUnit> units = new HashMap<>();
-            if (request == null) {
-                return units;
-            }
-
-            ProductUnit root = productUnitRepository.save(ProductUnit.builder()
-                    .shop(product.getShop())
-                    .product(product)
-                    .name(request.getName().trim())
-                    .build());
-            units.put(root.getName(), root);
-
-            for (ProductSubUnitRequest subUnit : orEmpty(request.getSubUnits())) {
-                ProductUnit unit = productUnitRepository.save(ProductUnit.builder()
-                        .shop(product.getShop())
-                        .product(product)
-                        .parent(root)
-                        .name(subUnit.getName().trim())
-                        .conversionRate(subUnit.getConversionRate())
-                        .build());
-                if (units.put(unit.getName(), unit) != null) {
-                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, ErrorMessage.PRODUCT_UNIT_DUPLICATED);
-                }
-            }
-            return units;
-        }
-
         public static List<Product> createVariants(ProductRepository productRepository,
                 ProductAttributeLinkRepository productAttributeLinkRepository, Product root,
                 List<ProductVariantCreateRequest> requests, List<String> codes,
-                Map<String, Map<String, ProductAttributeValue>> attributes, Map<String, ProductUnit> units) {
+                Map<String, Map<String, ProductAttributeValue>> attributes) {
             List<Product> variants = new ArrayList<>();
             List<List<ProductAttributeValue>> values = new ArrayList<>();
             for (int i = 0; i < requests.size(); i++) {
@@ -439,7 +474,12 @@ public class ProductService {
                         .shop(root.getShop())
                         .parent(root)
                         .productCategory(root.getProductCategory())
-                        .unit(selectUnit(units, request.getUnitName()))
+                        .supplier(root.getSupplier())
+                        .unitName(request.getUnitName() == null || request.getUnitName().isBlank()
+                                ? root.getUnitName()
+                                : request.getUnitName().trim())
+                        .minStock(resolveMinStock(request.getMinStock()))
+                        .hasStock(request.getHasStock() == null || request.getHasStock())
                         .code(codes.get(i))
                         .name(request.getName().trim())
                         .description(request.getDescription())
@@ -447,8 +487,6 @@ public class ProductService {
                         .costPrice(request.getCostPrice())
                         .imageUrl(resolveImageUrl(root.getShop().getId(), request.getImageUrl()))
                         .build();
-                setStockConfig(variant, request.getHasStock(), request.getValidateStock(), request.getMinStock(),
-                        request.getMaxStock());
                 variants.add(variant);
                 values.add(selectValues(attributes, request.getAttributeValues()));
             }
@@ -459,32 +497,6 @@ public class ProductService {
                 saveLinks(productAttributeLinkRepository, variant.getId(), values.get(i));
             }
             return variants;
-        }
-
-        public static void setStockConfig(Product product, Boolean hasStock, Boolean validateStock, Long minStock,
-                Long maxStock) {
-            if (minStock != null && maxStock != null && minStock > maxStock) {
-                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, ErrorMessage.STOCK_INVALID_LIMIT);
-            }
-            if (hasStock != null) {
-                product.setHasStock(hasStock);
-            }
-            if (validateStock != null) {
-                product.setValidateStock(validateStock);
-            }
-            product.setMinStock(minStock);
-            product.setMaxStock(maxStock);
-        }
-
-        public static ProductUnit selectUnit(Map<String, ProductUnit> units, String name) {
-            if (name == null || name.isBlank()) {
-                return null;
-            }
-            ProductUnit unit = units.get(name.trim());
-            if (unit == null) {
-                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, ErrorMessage.PRODUCT_UNIT_INVALID);
-            }
-            return unit;
         }
 
         public static List<ProductAttributeValue> selectValues(
@@ -557,20 +569,6 @@ public class ProductService {
                             ErrorMessage.PRODUCT_CATEGORY_NOT_FOUND));
         }
 
-        public static ProductUnit resolveUnit(ProductUnitRepository productUnitRepository, Product parent,
-                Product product, UUID unitId) {
-            if (unitId == null) {
-                return null;
-            }
-            Product root = parent != null ? parent : product;
-            ProductUnit unit = root == null ? null
-                    : productUnitRepository.findByIdAndProductId(unitId, root.getId()).orElse(null);
-            if (unit == null) {
-                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, ErrorMessage.PRODUCT_UNIT_INVALID);
-            }
-            return unit;
-        }
-
         public static List<ProductAttributeValue> resolveValues(
                 ProductAttributeValueRepository productAttributeValueRepository, UUID rootId, List<UUID> valueIds) {
             if (valueIds == null || valueIds.isEmpty()) {
@@ -621,21 +619,6 @@ public class ProductService {
             return ids.isEmpty() ? List.of() : productAttributeValueRepository.findByIds(ids);
         }
 
-        public static Map<UUID, List<ProductAttributeValue>> getValuesByProduct(
-                ProductAttributeValueRepository productAttributeValueRepository,
-                ProductAttributeLinkRepository productAttributeLinkRepository, Collection<UUID> productIds) {
-            Map<UUID, List<UUID>> valueIds = getValueIds(productAttributeLinkRepository, productIds);
-            if (valueIds.isEmpty()) {
-                return Map.of();
-            }
-            Map<UUID, ProductAttributeValue> values = productAttributeValueRepository
-                    .findByIds(valueIds.values().stream().flatMap(List::stream).collect(Collectors.toSet())).stream()
-                    .collect(Collectors.toMap(ProductAttributeValue::getId, value -> value));
-            return valueIds.entrySet().stream()
-                    .collect(Collectors.toMap(Map.Entry::getKey,
-                            entry -> entry.getValue().stream().map(values::get).toList()));
-        }
-
         public static Map<UUID, List<UUID>> getValueIds(
                 ProductAttributeLinkRepository productAttributeLinkRepository,
                 Collection<UUID> productIds) {
@@ -657,11 +640,11 @@ public class ProductService {
                 ProductMapper productMapper, List<Product> products) {
             List<UUID> ids = products.stream().map(Product::getId).toList();
             Map<UUID, List<UUID>> valueIds = getValueIds(productAttributeLinkRepository, ids);
-            Map<UUID, Long> stocks = StockServiceExtension.getCurrentStocks(stockRepository, ids);
+            Map<UUID, BigDecimal> stocks = StockServiceExtension.getCurrentStocks(stockRepository, ids);
             return products.stream()
                     .map(product -> productMapper.toResponse(product,
                             valueIds.getOrDefault(product.getId(), List.of()),
-                            stocks.getOrDefault(product.getId(), 0L)))
+                            stocks.getOrDefault(product.getId(), BigDecimal.ZERO)))
                     .toList();
         }
 
@@ -679,14 +662,13 @@ public class ProductService {
                     "Tên sản phẩm: " + product.getName(),
                     "Sản phẩm gốc: " + (product.getParent() == null ? "" : product.getParent().getName()),
                     "Mô tả: " + (product.getDescription() == null ? "" : product.getDescription()),
-                    "Giá bán: " + product.getSalePrice(),
-                    "Giá gốc: " + product.getCostPrice(),
+                    "Giá bán: " + Money.format(product.getSalePrice()),
+                    "Giá nhập: " + Money.format(product.getCostPrice()),
                     "Danh mục: " + (product.getProductCategory() == null ? "" : product.getProductCategory().getName()),
-                    "Đơn vị: " + (product.getUnit() == null ? "" : product.getUnit().getName()),
-                    "Tồn kho: " + (product.getHasStock() ? "Bật" : "Tắt"),
-                    "Chặn vượt mức tồn: " + (product.getValidateStock() ? "Bật" : "Tắt"),
-                    "Tồn tối thiểu: " + (product.getMinStock() == null ? "" : product.getMinStock()),
-                    "Tồn tối đa: " + (product.getMaxStock() == null ? "" : product.getMaxStock()),
+                    "Nhà phân phối: " + (product.getSupplier() == null ? "" : product.getSupplier().getName()),
+                    "Đơn vị: " + product.getUnitName(),
+                    "Theo dõi tồn: " + (product.getHasStock() ? "có" : "không"),
+                    "Ngưỡng sắp hết: " + Money.formatQuantity(product.getMinStock()),
                     "Thuộc tính: " + values.stream()
                             .map(value -> value.getAttribute().getName() + " - " + value.getValue())
                             .collect(Collectors.joining(", ")));

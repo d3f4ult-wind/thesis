@@ -1,0 +1,115 @@
+\documentclass[../DoAn.tex]{subfiles}
+\begin{document}
+% =====================================================================
+% CHƯƠNG 3 – NỀN TẢNG LÝ THUYẾT VÀ CÔNG NGHỆ SỬ DỤNG (mẫu: không quá 10 trang). Bản cho nhánh main, viết ngày 28/12/2026.
+% Yêu cầu của mẫu: mỗi công nghệ phải nói rõ (i) giải quyết yêu cầu nào ở Chương 2,
+% (ii) các phương án thay thế, (iii) lý do lựa chọn; có trích dẫn tài liệu.
+% =====================================================================
+
+Chương \ref{chapter:Related_works} đã nêu các yêu cầu của hệ thống, trong đó đáng chú ý là giữ đúng số tồn kho khi nhiều người cùng bán, giữ kín doanh thu theo vai trò, dùng được trên điện thoại và xuất sổ doanh thu ra Excel. Chương này giới thiệu kiến thức và công nghệ được dùng để làm các yêu cầu đó. Mục \ref{section:3.1} nói về giao dịch và khóa trong cơ sở dữ liệu; các mục sau lần lượt là cơ sở dữ liệu, phía máy chủ, bảo mật, giao diện, tệp Excel, ảnh, in ấn, đóng gói và kiểm thử. Bảng \ref{table:tong_hop_cong_nghe} ở cuối chương tổng hợp lại các lựa chọn.
+
+\section{Giao dịch và khóa trong cơ sở dữ liệu}
+\label{section:3.1}
+
+Yêu cầu quan trọng nhất của hệ thống là số tồn kho phải luôn đúng. Khi lưu một đơn hàng, máy chủ phải ghi nhiều thứ: phần đầu đơn, từng dòng hàng và từng dòng trừ trong sổ kho. Nếu đang ghi dở mà gặp lỗi thì dữ liệu sẽ lệch nhau, ví dụ đơn đã lưu nhưng kho chưa trừ. \textit{Giao dịch} (transaction) dùng để tránh chuyện này. Theo Gray và Reuter \cite{gray1993}, giao dịch có bốn tính chất, viết tắt là ACID: (i) nguyên tử (Atomicity), các thao tác trong giao dịch hoặc cùng thành công hoặc cùng bị hủy; (ii) nhất quán (Consistency), dữ liệu trước và sau giao dịch đều đúng quy tắc; (iii) cô lập (Isolation), các giao dịch chạy cùng lúc không thấy kết quả dở dang của nhau; và (iv) bền vững (Durability), giao dịch đã xác nhận thì không bị mất.
+
+Tuy nhiên có giao dịch rồi vẫn chưa đủ. PostgreSQL mặc định chạy ở mức cô lập Read Committed, tức là mỗi câu lệnh thấy được mọi thứ người khác đã lưu xong trước khi câu lệnh đó bắt đầu \cite{pgisolation}. Ở mức này, hai giao dịch có thể cùng đọc thấy một sản phẩm còn 1 cái, cùng cho là đủ hàng rồi cùng trừ, kết quả là bán hai cái trong khi chỉ có một. Hiện tượng này gọi là \textit{mất cập nhật} (lost update). Có hai cách thường dùng để tránh \cite{fowler2002}. Cách thứ nhất là \textit{khóa lạc quan}: cứ để mọi người làm, tới lúc ghi mới kiểm tra xem dữ liệu đã bị ai đổi chưa, nếu đổi rồi thì báo xung đột và bắt làm lại. Cách thứ hai là \textit{khóa bi quan}: khóa dòng dữ liệu ngay từ lúc đọc bằng câu lệnh \texttt{SELECT ... FOR UPDATE}, ai muốn đọc để sửa thì phải chờ tới khi người trước làm xong \cite{pglocking}.
+
+Sách thường khuyên dùng khóa lạc quan khi ít xung đột, mà ở cửa hàng thì đúng là ít khi hai người cùng bán một món cùng lúc. Dù vậy em vẫn chọn khóa bi quan cho việc trừ kho và thu nợ. Lý do là với khóa lạc quan, người bán sẽ thỉnh thoảng nhận thông báo xung đột và phải bấm lại trong khi khách đang đứng chờ, người lớn tuổi rất dễ hoang mang. Với khóa bi quan thì yêu cầu đến sau chỉ chờ một chút rồi chạy tiếp, người dùng không biết gì. Khóa bi quan có một nhược điểm là \textit{khóa chết} (deadlock): người thứ nhất giữ vòi sen chờ khóa gạch, người thứ hai giữ gạch chờ khóa vòi sen, hai bên chờ nhau mãi. Em tránh bằng cách luôn khóa sản phẩm theo một thứ tự cố định, đây cũng là cách tài liệu của PostgreSQL khuyên dùng \cite{pglocking}.
+
+Khóa bi quan chỉ giúp các yêu cầu chạy lần lượt. Nó không biết được con số trên màn hình của người dùng đã cũ hay chưa, ví dụ hai người cùng mở một đơn nợ rồi lần lượt thu tiền. Vì vậy ở những chỗ người dùng nhìn số cũ rồi mới nhập số mới (thu nợ, sửa giá, kiểm kê), giao diện gửi kèm số cũ đó, máy chủ thấy đã khác thì từ chối. Cách kiểm tra này chính là ý tưởng của khóa lạc quan. Mục \ref{section:5.1} trình bày cụ thể cách làm.
+
+\section{Cơ sở dữ liệu PostgreSQL, JPA và Flyway}
+\label{section:3.2}
+
+\subsection{Hệ quản trị cơ sở dữ liệu PostgreSQL}
+Dữ liệu của cửa hàng liên quan chặt với nhau: sản phẩm thuộc danh mục, dòng hàng thuộc đơn, sổ kho trỏ tới sản phẩm. Cơ sở dữ liệu quan hệ hợp với loại dữ liệu này vì có khóa ngoại, ràng buộc CHECK và giao dịch.
+% TODO(SV): phiếu giao nhiệm vụ ghi MySQL. Hỏi thầy hướng dẫn trước khi nộp; nếu thầy yêu cầu đúng MySQL thì dùng bản ở nhánh backup.
+Bản đầu của website dùng MySQL. Bản này dùng PostgreSQL 16 vì khung dự án dựng sẵn trên PostgreSQL, và khi làm em thấy ba điểm có lợi cho đồ án. Thứ nhất, lệnh sửa bảng của PostgreSQL cũng nằm trong giao dịch, nên một tệp nâng cấp chạy hỏng giữa chừng thì cơ sở dữ liệu quay về như cũ; với MySQL thì phần đã chạy bị giữ lại, phải sửa tay. Thứ hai, có kiểu \texttt{NUMERIC(12,2)} để lưu số lượng lẻ chính xác và ràng buộc CHECK viết được cả phép tính, ví dụ tổng đơn phải bằng tiền hàng trừ giảm giá. Thứ ba, \textit{trigger} chặn được cả lệnh TRUNCATE, nhờ vậy khóa được sổ kho (mục \ref{section:5.2}). Em không chọn cơ sở dữ liệu NoSQL như MongoDB vì bài toán này cần giao dịch trên nhiều bảng và cần ràng buộc chặt.
+
+\subsection{JPA, Hibernate và Spring Data JPA}
+\gls{JPA} là đặc tả của Java về \gls{ORM}, cho phép nối lớp Java với bảng dữ liệu bằng các chú thích như \texttt{@Entity}, \texttt{@Table}, \texttt{@ManyToOne}. Hibernate là bản cài đặt phổ biến nhất của JPA \cite{hibernate}; nó theo dõi các đối tượng đã đọc trong một giao dịch và tự sinh câu lệnh cập nhật khi giao dịch kết thúc. Spring Data JPA \cite{springdatajpa} giúp viết ngắn hơn nữa: chỉ cần đặt tên phương thức theo quy ước, ví dụ \texttt{findByIdAndShopId}, là có câu truy vấn. Chú thích \texttt{@Lock(PESSIMISTIC\_WRITE)} sinh ra câu lệnh \texttt{SELECT ... FOR UPDATE} để làm khóa bi quan. Cách khác là viết SQL trực tiếp qua JDBC hoặc dùng MyBatis, kiểm soát câu lệnh tốt hơn nhưng phải viết lặp nhiều. Đồ án dùng JPA cho phần lớn thao tác, riêng các truy vấn thống kê thì viết SQL để chủ động về tốc độ.
+
+\subsection{Quản lý phiên bản cấu trúc dữ liệu với Flyway}
+Trong lúc làm, cấu trúc cơ sở dữ liệu thay đổi nhiều lần. Flyway \cite{flyway} quản lý việc này bằng các tệp SQL có đánh số, ví dụ tệp \texttt{V0001} tạo bảng tài khoản, tệp \texttt{V0015} đổi bảng kho thành sổ kho. Khi khởi động, ứng dụng tự chạy những tệp chưa chạy và ghi lại lịch sử. Tệp nào đã chạy thì không được sửa nữa, muốn đổi thì thêm tệp mới. Nhờ vậy cơ sở dữ liệu trên máy phát triển và trên máy chủ thật luôn giống nhau, và dữ liệu của bản dựng khung vẫn giữ được khi nâng lên bản mới (mục \ref{section:5.6}). Cách khác là để Hibernate tự tạo bảng từ lớp Java. Cách đó tiện lúc đầu nhưng không đặt được trigger và dễ làm hỏng dữ liệu khi cấu trúc thay đổi. Liquibase cũng là công cụ tương tự nhưng thường viết bằng XML hoặc YAML; Flyway dùng tệp SQL nên dễ đọc hơn.
+
+\section{REST API với Spring Boot}
+\label{section:3.3}
+
+\subsection{Kiến trúc REST}
+Hệ thống phải dùng được trên máy tính và điện thoại, và phần giao diện viết bằng ngôn ngữ khác nên cần tách khỏi phần nghiệp vụ. Kiểu kiến trúc REST do Fielding đề xuất \cite{fielding2000} hợp với yêu cầu này. Máy chủ cung cấp tài nguyên qua các địa chỉ URL, giao diện thao tác với tài nguyên bằng các phương thức HTTP như GET, POST, PUT, PATCH và trao đổi dữ liệu dạng JSON. Hai bên chỉ cần thống nhất danh sách API là làm song song được. Cách khác là để máy chủ dựng sẵn trang HTML bằng các bộ khuôn mẫu như Thymeleaf. Cách này đơn giản hơn nhưng giao diện dính chặt với mã Java, khó chia việc.
+
+\subsection{Spring Boot}
+Spring Boot là bộ khung để viết ứng dụng Java, dựa trên Spring Framework. Nó tự cấu hình sẵn nhiều thứ, có máy chủ web Tomcat bên trong và các gói cho từng nhu cầu như web, truy cập dữ liệu, bảo mật, kiểm tra dữ liệu \cite{springboot}. Spring dùng cơ chế \textit{tiêm phụ thuộc} (dependency injection): các lớp Controller, Service, Repository chỉ cần khai báo mình cần gì, bộ khung tự tạo đối tượng và đưa vào. Ngoài ra, chỉ cần ghi \texttt{@Transactional} trên một phương thức là cả phương thức chạy trong một giao dịch, gặp lỗi thì tự hủy hết.
+
+Với đồ án này, Spring Boot giúp (i) viết REST API cho năm phần chức năng; (ii) cho lưu đơn và trừ kho vào cùng một giao dịch nhờ \texttt{@Transactional}; (iii) có sẵn phần bảo mật và kiểm tra dữ liệu. Các lựa chọn khác là Node.js với Express, Python với Django hoặc ASP.NET Core. Đồ án dùng Spring Boot 4.0 trên Java 25 vì phiếu giao nhiệm vụ yêu cầu ngôn ngữ Java, tài liệu chính thức kỹ và những thứ đồ án cần đều có sẵn.
+
+\subsection{Kiểm tra dữ liệu đầu vào với Jakarta Validation}
+Dữ liệu người dùng gõ sai phải được báo lỗi rõ ràng, và máy chủ không được tin hoàn toàn vào dữ liệu gửi từ trình duyệt, vì người khác có thể gửi thẳng yêu cầu mà không qua giao diện. Jakarta Validation \cite{beanvalidation} cho khai báo quy tắc ngay trên lớp dữ liệu bằng các chú thích như \texttt{@NotNull}, \texttt{@Size}, \texttt{@Digits} (giới hạn số chữ số), \texttt{@DecimalMax}, \texttt{@Pattern}. Dữ liệu sai thì Spring dừng lại trước khi vào phần nghiệp vụ, và đồ án đổi lỗi đó thành câu tiếng Việt ở một chỗ duy nhất. Nếu không dùng thì phải tự viết câu lệnh kiểm tra trong từng hàm, vừa dài vừa dễ quên.
+
+\section{Bảo mật với Spring Security, JWT và Redis}
+\label{section:3.4}
+
+Phần giữ kín doanh thu được làm bằng Spring Security \cite{springsecurity}, bộ khung xác thực và phân quyền quen thuộc của Spring. Mỗi yêu cầu HTTP đi qua một chuỗi bộ lọc trước khi tới phần nghiệp vụ, đồ án thêm vào đó một bộ lọc đọc mã đăng nhập để biết người gọi là ai. Người đó có quyền gì thì được kiểm tra ở đầu từng chức năng, vì vai trò gắn với từng cửa hàng chứ không gắn cứng với tài khoản.
+
+Để nhận ra người đang đăng nhập, đồ án dùng \gls{JWT} \cite{rfc7519}. Có thể hình dung JWT như một tấm vé có đóng dấu: ai cầm cũng đọc được chữ trên vé, nhưng sửa một chữ thì dấu không còn khớp. Máy chủ đóng dấu bằng một khóa bí mật (thuật toán HMAC-SHA256). Vì ai cũng đọc được nên trên vé chỉ ghi mã tài khoản, tên và số điện thoại, không để gì bí mật. Đồ án dùng hai loại mã. \textit{Access token} là tấm vé đó, sống 15 phút, trang web giữ trong một biến của chương trình và gửi kèm mỗi yêu cầu. \textit{Refresh token} là một chuỗi ngẫu nhiên, trình duyệt giữ trong cookie có cờ HttpOnly để JavaScript không đọc được, chỉ dùng để xin vé mới khi vé cũ hết hạn. Mỗi refresh token chỉ dùng được một lần rồi đổi sang mã khác, để 15 ngày không dùng thì hết hạn, dùng đều thì tối đa 30 ngày cũng phải đăng nhập lại.
+
+Điểm yếu hay được nhắc tới của JWT là khó thu hồi trước khi hết hạn. Đồ án xử lý bằng cách ghi mỗi vé đã phát vào Redis, một kho dữ liệu nằm trong bộ nhớ, mỗi mục đặt được giờ tự xóa \cite{redisexpire}. Vé nào không còn trong Redis thì không dùng được nữa, nên khi tài khoản bị khóa hoặc đổi mật khẩu, máy chủ chỉ cần xóa các vé của người đó là các máy khác mất quyền ngay (mục \ref{section:5.3}). Redis cũng giữ số lần gõ sai mật khẩu và PIN để chống dò. Các thứ này đều ngắn hạn và cần đọc rất nhanh, để trong PostgreSQL cũng được nhưng phải viết thêm phần dọn dẹp.
+
+Mật khẩu và PIN được băm bằng bcrypt \cite{provos1999}, một trong các thuật toán Spring Security khuyên dùng. Bcrypt trộn thêm một chuỗi ngẫu nhiên vào từng mật khẩu và cố ý tính chậm, nên kẻ lấy được cơ sở dữ liệu cũng khó thử hàng loạt để tìm lại mật khẩu. Access token được gửi trong header chứ không nằm trong cookie, nên trang web lạ không thể mượn trình duyệt để gửi yêu cầu thay người dùng, vì vậy đồ án tắt cơ chế chống \gls{CSRF} bằng mã ẩn của Spring Security. Riêng cookie chứa refresh token được đặt SameSite=Strict, trình duyệt không gửi kèm khi yêu cầu đến từ trang khác. Để chống \gls{XSS}, React tự đổi các ký tự đặc biệt trước khi hiển thị, và trang web gửi kèm header \gls{CSP} \cite{mdncsp} có một mã ngẫu nhiên đổi mới ở mỗi lần tải trang; trình duyệt chỉ chạy đoạn mã nào mang đúng mã đó \cite{nextcsp}. Khi kiểm tra lại phần bảo mật, em đối chiếu với danh sách mười rủi ro phổ biến nhất của OWASP, bản 2025 \cite{owasp2025}.
+
+Cách khác là lưu phiên làm việc (session) ở máy chủ. Vì vé nào cũng kiểm tra lại ở Redis nên nói thật là chỉ dùng session lưu trong Redis cũng làm được việc này. Đồ án giữ JWT vì khung dự án đã có sẵn, và chữ ký trên vé giúp bỏ qua ngay các vé giả mà chưa cần hỏi Redis.
+
+\section{Giao diện web với Next.js, React, TypeScript và Tailwind CSS}
+\label{section:3.5}
+Khảo sát cho thấy giao diện phải dùng được trên cả máy tính ở quầy và điện thoại. \textit{Thiết kế đáp ứng} (responsive design) là cách để cùng một trang tự sắp xếp lại theo độ rộng màn hình \cite{mdnresponsive}, nhờ vậy không phải viết ứng dụng di động riêng.
+
+React \cite{react} là thư viện chia giao diện thành các mảnh nhỏ gọi là component, ví dụ ô nhập tiền, huy hiệu trạng thái đơn hay cửa sổ thanh toán. Viết ô nhập tiền một lần thì mọi chỗ có tiền đều dùng chung, nên góp ý GY-4 (tự thêm dấu chấm, đọc số tiền bằng chữ) chỉ phải làm ở một nơi. Next.js \cite{nextjs} là bộ khung dựa trên React, lo phần đường dẫn trang và chạy một máy chủ nhỏ phía trước trang web, chỗ đó được dùng để gắn header bảo mật và lấy ảnh từ kho ảnh ra. TypeScript là JavaScript có khai báo kiểu, gõ nhầm tên trường hay nhầm số với chữ thì báo lỗi ngay lúc viết. Tailwind CSS \cite{tailwind} cho viết kiểu dáng ngay trong thẻ bằng các lớp ngắn như \texttt{p-3}, \texttt{text-right}, đỡ phải đặt tên và mở nhiều tệp CSS.
+
+Phiếu giao nhiệm vụ ghi giao diện làm bằng HTML, CSS và JavaScript, giảng viên hướng dẫn đồng ý cho dùng thêm bộ khung phổ biến. Bản đầu của website dùng HTML, CSS, JavaScript kèm thư viện Bootstrap. Next.js, React, TypeScript và Tailwind khi chạy trên trình duyệt cũng thành HTML, CSS và JavaScript, nhưng cần thêm bước biên dịch và khó học hơn. Đổi lại, khi giao diện có 20 trang và nhiều cửa sổ dùng lại cho nhau thì cách này đỡ lặp mã. Vue hoặc Angular cũng làm được tương tự, đồ án dùng React vì người dựng khung quen với nó.
+
+\section{Đọc và xuất tệp Excel với Apache POI}
+\label{section:3.6}
+Khách hàng xác nhận cần xuất doanh thu theo kỳ ra Excel để kê khai thuế. Đồ án dùng thư viện Apache POI \cite{poi} để tạo và đọc tệp \texttt{.xlsx}. POI cho phép gộp ô, chỉnh phông chữ, kẻ khung, định dạng số và ngày, nên tệp xuất ra giữ đúng bố cục sổ doanh thu mẫu S1a-HKD ban hành kèm Thông tư 152/2025/TT-BTC \cite{tt152}. Đây là mẫu dành cho hộ kinh doanh không phải nộp thuế giá trị gia tăng và thuế thu nhập cá nhân, tức là có doanh thu từ 1 tỷ đồng một năm trở xuống \cite{nd141}, khớp với lời chủ cửa hàng khi phỏng vấn (câu 22). Các ô tiền vẫn là kiểu số nên người dùng cộng và lọc được trong Excel. POI cũng được dùng theo chiều ngược lại, đọc danh sách sản phẩm và danh sách hàng nhập từ tệp Excel. Cách khác là dùng tệp CSV. CSV đơn giản hơn nhưng không giữ được bố cục mẫu và hay lỗi phông chữ tiếng Việt khi mở bằng Excel.
+
+\section{Ảnh sản phẩm, đọc ảnh bảng giá và in hóa đơn}
+\label{section:3.7}
+
+\textbf{Thu nhỏ và lưu ảnh.} Ảnh chụp bằng điện thoại thường rộng 3000 tới 4000 điểm ảnh và nặng vài MB. Giao diện dùng phần tử \texttt{canvas} \cite{mdncanvas} để vẽ lại ảnh nhỏ hơn (cạnh dài tối đa 1280 điểm ảnh) rồi mới gửi đi. Việc thu nhỏ làm ngay trên máy người dùng nên đỡ tốn mạng. Máy chủ vẫn kiểm tra lại dung lượng và mấy byte đầu của tệp chứ không tin vào đuôi tệp. Ảnh được cất trong MinIO, một chương trình lưu tệp có cách gọi giống dịch vụ S3 của Amazon, cơ sở dữ liệu chỉ giữ đường dẫn. Để ảnh thẳng trong cơ sở dữ liệu thì đỡ một phần phải cài, nhưng mỗi lần sao lưu phải chép cả ảnh nên bản sao lưu rất nặng. Công ty làm MinIO đã ngừng bảo trì bản miễn phí từ năm 2026 \cite{minio}, nên khi đóng gói đồ án dùng Silo \cite{silo}, bản được cộng đồng giữ tiếp, mã nguồn không phải sửa gì.
+
+\textbf{Đọc ảnh bảng giá.} Có nhà phân phối chỉ đưa bảng giá trên giấy. Đồ án cho chụp ảnh tờ giấy đó rồi gửi tới Gemini, mô hình \gls{AI} của Google hiểu được nội dung ảnh \cite{gemini}, kèm yêu cầu trả về danh sách sản phẩm theo đúng khuôn JSON mà chương trình cần. Kết quả chỉ hiện ra để người dùng xem lại và sửa, không tự lưu. Cách khác là dùng thư viện nhận dạng chữ như Tesseract, chạy được trên máy mình nhưng chỉ cho ra các dòng chữ, phải tự viết thêm phần đoán đâu là tên, đâu là giá. Chức năng này cần Internet và một khóa API, không có khóa thì chỉ chức năng này không dùng được.
+
+\textbf{In hóa đơn.} Hóa đơn được dựng thành một trang HTML riêng rồi gọi hàm \texttt{window.print()} để mở hộp thoại in của trình duyệt. Quy tắc \texttt{@page} của CSS \cite{mdnpage} cho đặt khổ giấy và lề in, nên cùng một trang in được ra A4, A5 hoặc giấy cuộn 80 mm, 58 mm của máy in nhiệt. Hộp thoại in cũng có sẵn lựa chọn lưu thành PDF. Cách khác là tạo tệp PDF ở máy chủ hoặc dùng phần mềm in riêng cho từng loại máy in. Hai cách đó đều phức tạp hơn, mà cửa hàng lại chưa chốt mua máy in loại nào.
+
+\section{Đóng gói với Docker và kiểm thử tự động}
+\label{section:3.8}
+Hệ thống gồm năm phần: giao diện, máy chủ, PostgreSQL, Redis và kho ảnh. Cài tay từng phần lên một máy mới rất dễ thiếu hoặc lệch phiên bản. Docker đóng mỗi phần thành một gói chạy ở đâu cũng giống nhau, còn Docker Compose \cite{compose} cho khai báo cả năm phần trong một tệp và chạy lên bằng một lệnh. Cách khác là cài trực tiếp lên máy, nhẹ hơn nhưng phải viết hướng dẫn dài cho từng hệ điều hành.
+
+Kiểm thử tự động viết bằng JUnit \cite{junit5}. Phần tính tiền và phần kiểm tra mật khẩu được thử riêng từng hàm. Phần bán hàng, kho, đăng nhập thì thử với PostgreSQL và Redis thật chứ không dùng bản giả, vì lỗi ở những chỗ này hay nằm trong khóa và ràng buộc của cơ sở dữ liệu, bản giả thì không có hai thứ đó. Toàn bộ kiểm thử chạy bằng một lệnh \texttt{mvnw test}.
+
+% longtable: bảng dài thì tự ngắt sang trang sau, không để trống nửa trang trước.
+{\small
+\begin{longtable}{|P{3.4cm}|P{3.2cm}|P{3.1cm}|P{3.5cm}|}
+\caption{Tổng hợp công nghệ lựa chọn}\label{table:tong_hop_cong_nghe}\\ \hline
+\textbf{Yêu cầu (Chương 2)} & \textbf{Công nghệ chọn} & \textbf{Cách khác} & \textbf{Lý do chọn} \\ \hline
+\endfirsthead
+\hline \textbf{Yêu cầu (Chương 2)} & \textbf{Công nghệ chọn} & \textbf{Cách khác} & \textbf{Lý do chọn} \\ \hline
+\endhead \hline \endlastfoot
+Lưu đơn và trừ kho cùng lúc, số luôn đúng & Giao dịch + khóa bi quan & Khóa lạc quan & Người bán không phải bấm lại khi có xung đột \\ \hline
+Lưu dữ liệu quan hệ & PostgreSQL 16 & MySQL, MongoDB & Nâng cấp hỏng thì quay lại được; khóa được sổ kho \\ \hline
+Nối lớp Java với bảng & JPA, Hibernate, Spring Data JPA & JDBC, MyBatis & Ít mã lặp; hỗ trợ khóa bằng chú thích \\ \hline
+Quản lý cấu trúc dữ liệu & Flyway & Hibernate tự tạo bảng, Liquibase & Tệp SQL dễ đọc, có lịch sử \\ \hline
+REST API, ngôn ngữ Java & Spring Boot 4.0, Java 25 & Express, Django, ASP.NET & Đúng phiếu giao nhiệm vụ; giao dịch khai báo \\ \hline
+Bảo mật doanh thu, phân quyền & Spring Security, JWT, Redis, bcrypt & Phiên làm việc (session) & Có sẵn trong khung; thu hồi được ngay \\ \hline
+Giao diện máy tính và điện thoại & Next.js, React, TypeScript, Tailwind & HTML, CSS, JS với Bootstrap; Vue & Dùng lại được từng mảnh; bắt lỗi kiểu sớm \\ \hline
+Xuất, đọc Excel & Apache POI 5.5 & CSV & Giữ bố cục mẫu, ô số tính được \\ \hline
+Ảnh sản phẩm (GY-1) & Canvas, kho ảnh MinIO & Lưu ảnh trong cơ sở dữ liệu & Ít tốn mạng; bản sao lưu nhẹ \\ \hline
+Nhập từ bảng giá giấy & Gemini API & Tesseract & Trả về đúng khuôn, không phải tự đoán cột \\ \hline
+In hóa đơn (GY-2) & Trang HTML, CSS \texttt{@page} & PDF ở máy chủ & Dùng được mọi máy in đã cài trên máy \\ \hline
+Cài đặt & Docker Compose & Cài tay từng phần & Một lệnh, máy nào cũng giống nhau \\ \hline
+Kiểm thử & JUnit với cơ sở dữ liệu thật & Bấm thử bằng tay & Chạy tự động, lặp lại được \\
+\end{longtable}}
+
+Tóm lại, chương này đã giới thiệu giao dịch, khóa trong cơ sở dữ liệu và các công nghệ được chọn cho từng yêu cầu như trong Bảng \ref{table:tong_hop_cong_nghe}. So với bản đầu thì bản này dùng nhiều công cụ hơn, đổi lại giao diện dễ mở rộng và cài đặt gọn trong một lệnh. Chương tiếp theo trình bày thiết kế và quá trình xây dựng hệ thống từ các công nghệ này.
+
+\end{document}

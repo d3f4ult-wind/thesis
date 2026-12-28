@@ -1,5 +1,6 @@
 "use client";
 
+/** Bảng xem lại các dòng Excel. Ô nào sai thì viền đỏ kèm câu lỗi ngay dưới ô, sửa thẳng trên bảng. */
 import { Trash2 } from "lucide-react";
 import { CELL_CLASS } from "@/components/stock/stock-panel";
 import { Badge } from "@/components/ui/badge";
@@ -25,6 +26,10 @@ export function hasRowError(row: ExcelRow) {
   return Object.keys(row.errors).length > 0;
 }
 
+function isNumeric(column: ExcelColumn) {
+  return column.type === "NUMBER" || column.type === "DECIMAL";
+}
+
 export function ExcelRowsTable({ columns, rows, editedRows, onChange, onDelete }: ExcelRowsTableProps) {
   function renderControl(row: ExcelRow, column: ExcelColumn) {
     const value = row.values[column.name] ?? "";
@@ -36,7 +41,7 @@ export function ExcelRowsTable({ columns, rows, editedRows, onChange, onDelete }
       className: cn(
         CONTROL_CLASS,
         "h-9 w-full px-2",
-        column.type === "NUMBER" && "text-right tabular-nums",
+        isNumeric(column) && "text-right tabular-nums",
         error && "border-rose-400 bg-rose-50",
       ),
     };
@@ -55,7 +60,7 @@ export function ExcelRowsTable({ columns, rows, editedRows, onChange, onDelete }
     return (
       <input
         {...props}
-        inputMode={column.type === "NUMBER" ? "numeric" : undefined}
+        inputMode={column.type === "NUMBER" ? "numeric" : column.type === "DECIMAL" ? "decimal" : undefined}
         onChange={(event) => onChange(row.row_number, column.name, event.target.value)}
       />
     );

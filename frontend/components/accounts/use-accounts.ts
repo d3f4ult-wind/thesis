@@ -1,5 +1,6 @@
 "use client";
 
+/** Tải danh sách tài khoản theo ô tìm, bộ lọc và cách sắp xếp đang chọn. */
 import { useCallback, useEffect, useState } from "react";
 import { searchAccounts } from "@/lib/accounts";
 import { errorMessage } from "@/lib/api";

@@ -8,6 +8,7 @@ import com.thesis.backend.shared.constant.ErrorMessage;
 import jakarta.validation.constraints.NotNull;
 import lombok.*;
 
+/** Một dòng Excel: số dòng trong file, và giá trị từng ô theo tên cột. */
 @Data
 @AllArgsConstructor
 @NoArgsConstructor

@@ -1,5 +1,6 @@
 "use client";
 
+/** Hàng nút chuyển trang dưới mỗi bảng: đang xem dòng mấy, đổi số dòng mỗi trang. */
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CONTROL_CLASS } from "@/components/ui/field";

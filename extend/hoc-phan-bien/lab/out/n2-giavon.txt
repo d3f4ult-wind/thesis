@@ -1,0 +1,6 @@
+$ SELECT SUM(d.product_quantity * d.product_cost_price) AS gia_von FROM sale_order_product d JOIN sale_order o ON o.id = d.sale_order_id WHERE o.status = 1;
+  gia_von   
+------------
+ 1277500.00
+(1 row)
+

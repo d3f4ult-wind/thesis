@@ -22,10 +22,28 @@ import jakarta.persistence.criteria.Path;
 import jakarta.persistence.criteria.Predicate;
 import jakarta.persistence.criteria.Root;
 
+/**
+ * BIẾN ĐIỀU KIỆN LỌC TRÊN MÀN HÌNH THÀNH CÂU SQL, dùng chung cho mọi danh sách.
+ *
+ * Đi theo ba bước: kiểm tra tên cột có được phép không (FilterConfig) -> đổi giá trị về đúng kiểu (FilterValueParser) ->
+ * ghép thành điều kiện WHERE.
+ *
+ * Chống chèn SQL: chữ người dùng gõ luôn đi qua tham số của câu lệnh chứ không nối chuỗi. Dấu % và _ là ký tự đặc biệt của
+ * LIKE nên được thêm dấu chéo ngược phía trước (hàm escapeLike), gõ "100%" là tìm đúng "100%".
+ *
+ * Cú pháp: Specification là một mảnh điều kiện WHERE, nối thêm mảnh khác bằng .and(...). Predicate là một điều kiện,
+ * CriteriaBuilder (cb) là hộp đồ nghề để tạo ra các điều kiện đó.
+ */
 public final class SpecificationBuilder {
     public static final ZoneId VN_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
     public static final String ID_PATH = "id";
     public static final char LIKE_ESCAPE = '\\';
+
+    /** Hàm trong database (V0018): đổi về chữ thường và bỏ dấu, "Vòi Sen" -> "voi sen", "Đèn" -> "den". */
+    private static final String SEARCH_FUNCTION = "f_search_text";
+
+    /** Tối đa 10 chữ, phần còn lại coi là một chữ. Không giới hạn thì gõ cả trăm chữ sẽ thành câu SQL rất nặng. */
+    private static final int MAX_KEYWORD_WORDS = 10;
 
     private SpecificationBuilder() {
     }
@@ -34,6 +52,11 @@ public final class SpecificationBuilder {
             List<Object> values) {
     }
 
+    /**
+     * Ghép ô tìm kiếm, khoảng ngày và các điều kiện lọc thành một câu WHERE.
+     *
+     * @throws ResponseStatusException 400 khi lọc theo cột không được phép, hoặc giá trị sai kiểu
+     */
     public static <T> Specification<T> build(TableFilterRequest request, FilterConfig config) {
         List<ResolvedFilter> filters = resolveFilters(request.getFilters(), config);
         LocalDate fromDate = request.getFromDate();
@@ -56,10 +79,13 @@ public final class SpecificationBuilder {
                         compareDate(getPath(root, dateField.path()), cb, dateField.type(), FilterType.LTE, toDate));
             }
             if (keyword != null && !keywordFields.isEmpty()) {
-                String pattern = "%" + escapeLike(keyword) + "%";
-                predicates.add(cb.or(keywordFields.stream()
-                        .map(field -> cb.like(cb.lower(asString(getPath(root, field.path()))), pattern, LIKE_ESCAPE))
-                        .toArray(Predicate[]::new)));
+                // Tìm theo từng chữ: gõ "gach 60" vẫn ra "Gạch lát nền 60x60". Chữ nào cũng phải có mặt, ở cột nào cũng được
+                for (String word : keyword.split("\\s+", MAX_KEYWORD_WORDS)) {
+                    String pattern = "%" + escapeLike(word) + "%";
+                    predicates.add(cb.or(keywordFields.stream()
+                            .map(field -> like(getPath(root, field.path()), cb, pattern))
+                            .toArray(Predicate[]::new)));
+                }
             }
             for (ResolvedFilter filter : filters) {
                 predicates.add(toPredicate(root, cb, filter));
@@ -68,6 +94,10 @@ public final class SpecificationBuilder {
         };
     }
 
+    /**
+     * Trang mấy, mỗi trang bao nhiêu dòng, xếp theo cột nào.
+     * Luôn xếp thêm theo id ở cuối: hai món cùng giá mà không có id phân định thì qua trang 2 có món hiện lại, có món mất.
+     */
     public static Pageable toPageable(PagingRequest request, FilterConfig config) {
         Sort sort = config.defaultSort() != null ? config.defaultSort() : Sort.unsorted();
         SortItem item = request.getSort();
@@ -87,6 +117,21 @@ public final class SpecificationBuilder {
 
     public static String toContainPattern(String keyword) {
         return "%" + escapeLike(keyword.trim().toLowerCase(Locale.ROOT)) + "%";
+    }
+
+    /**
+     * Điều kiện "cột này có chứa chữ kia", không phân biệt hoa thường và dấu.
+     *
+     * Ví dụ: likeText(cb, cột tên, "%voi sen%") tìm ra "Vòi sen inox".
+     *
+     * Lý do bỏ dấu CẢ HAI bên: người dùng có thể gõ có dấu ("vòi sen") hoặc không ("voi sen"), bên nào cũng phải ra.
+     *
+     * @param pattern mẫu LIKE đã có dấu % ở hai đầu (tạo bằng toContainPattern)
+     */
+    public static Predicate likeText(CriteriaBuilder cb, Expression<String> column, String pattern) {
+        // cb.function("tên hàm", kiểu trả về, tham số...) = gọi hàm có sẵn trong PostgreSQL
+        return cb.like(cb.function(SEARCH_FUNCTION, String.class, column),
+                cb.function(SEARCH_FUNCTION, String.class, cb.literal(pattern)), LIKE_ESCAPE);
     }
 
     private static List<ResolvedFilter> resolveFilters(List<FilterItem> items, FilterConfig config) {
@@ -201,7 +246,7 @@ public final class SpecificationBuilder {
     }
 
     private static Predicate like(Path<Object> path, CriteriaBuilder cb, String pattern) {
-        return cb.like(cb.lower(asString(path)), pattern, LIKE_ESCAPE);
+        return likeText(cb, asString(path), pattern);
     }
 
     private static Predicate in(Path<Object> path, CriteriaBuilder cb, ResolvedFilter filter) {
@@ -222,6 +267,7 @@ public final class SpecificationBuilder {
     }
 
     @SuppressWarnings({ "rawtypes", "unchecked" })
+    /** So ngày với cột có cả giờ. "Tới ngày 27/12" nghĩa là hết ngày 27, nên so với 0 giờ ngày 28 giờ Việt Nam. */
     private static Predicate compareDate(Path<Object> path, CriteriaBuilder cb, Class<?> columnType, FilterType type,
             LocalDate date) {
         Expression<Comparable> expression = asComparable(path);
@@ -271,6 +317,7 @@ public final class SpecificationBuilder {
     }
 
     @SuppressWarnings("unchecked")
+    /** Đi theo đường dẫn có dấu chấm: "product.name" là tên của sản phẩm nằm trong dòng này. */
     private static Path<Object> getPath(Root<?> root, String path) {
         Path<?> current = root;
         for (String part : path.split("\\.")) {

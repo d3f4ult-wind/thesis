@@ -10,6 +10,7 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+/** Một người làm trong cửa hàng và vai trò của họ. */
 @Data
 @Builder
 @AllArgsConstructor
@@ -17,6 +18,9 @@ import lombok.NoArgsConstructor;
 public class ShopAccountResponse {
     @JsonProperty("id")
     private UUID id;
+
+    @JsonProperty("name")
+    private String name;
 
     @JsonProperty("phone")
     private String phone;

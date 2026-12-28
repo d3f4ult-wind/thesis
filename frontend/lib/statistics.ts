@@ -1,3 +1,4 @@
+/** Thống kê: chọn khoảng thời gian, gọi API và viết số cho gọn trên biểu đồ. Chỉ chủ cửa hàng gọi được. */
 import { request } from "@/lib/api";
 import type { PagedResponse, TableFilterRequest } from "@/types/paging";
 import type {
@@ -7,6 +8,7 @@ import type {
   StatisticProduct,
   StatisticProductField,
   StatisticRevenue,
+  StatisticSlowProduct,
   StatisticStockAlert,
   StatisticTime,
 } from "@/types/statistic";
@@ -32,6 +34,7 @@ export const RANGE_PRESETS = [
   { value: "7-days", label: "7 ngày qua" },
   { value: "30-days", label: "30 ngày qua" },
   { value: "this-month", label: "Tháng này" },
+  { value: "last-month", label: "Tháng trước" },
   { value: "6-months", label: "6 tháng qua" },
   { value: "this-year", label: "Năm nay" },
   { value: "3-years", label: "3 năm qua" },
@@ -57,6 +60,12 @@ export function toRange(preset: RangePreset): DateRange {
       return { from: addDays(to, -29), to };
     case "this-month":
       return { from: `${to.slice(0, 7)}-01`, to };
+    case "last-month":
+      // Ngày 0 của tháng này chính là ngày cuối cùng của tháng trước
+      return {
+        from: new Date(Date.UTC(year, month - 2, 1)).toISOString().slice(0, 10),
+        to: new Date(Date.UTC(year, month - 1, 0)).toISOString().slice(0, 10),
+      };
     case "6-months":
       return { from: new Date(Date.UTC(year, month - 6, 1)).toISOString().slice(0, 10), to };
     case "this-year":
@@ -72,12 +81,18 @@ export function rangeError({ from, to }: DateRange): string {
   return from > to ? "Ngày kết thúc phải lớn hơn hoặc bằng ngày bắt đầu." : "";
 }
 
+/** Số ngày của khoảng thời gian, tính cả ngày đầu và ngày cuối. */
+export function countDays({ from, to }: DateRange): number {
+  return Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000) + 1;
+}
+
 export function formatDate(date: string): string {
   return date.split("-").reverse().join("/");
 }
 
 export function formatPeriod(date: string, period: StatisticPeriod): string {
   if (period === "YEAR") return date.slice(0, 4);
+  if (period === "WEEK") return `Tuần ${formatDate(date)}`;
   return period === "MONTH" ? formatDate(date.slice(0, 7)) : formatDate(date);
 }
 
@@ -101,8 +116,23 @@ function search<T>(path: string, shopId: string, body: SearchBody, signal?: Abor
   });
 }
 
-export function getRevenueStatistic(shopId: string, range: DateRange, signal?: AbortSignal) {
-  return request<StatisticRevenue>(rangeUrl("revenue", shopId, range), { signal });
+/** period bỏ trống thì máy chủ tự chọn: tới 2 tháng xem theo ngày, tới 2 năm xem theo tháng, dài hơn xem theo năm. */
+export function getRevenueStatistic(
+  shopId: string,
+  range: DateRange,
+  period: StatisticPeriod | "",
+  signal?: AbortSignal,
+) {
+  const suffix = period ? `&period=${period}` : "";
+  return request<StatisticRevenue>(rangeUrl("revenue", shopId, range) + suffix, { signal });
+}
+
+/** Hàng còn trong kho mà đã lâu không bán được cái nào. */
+export function getSlowProducts(shopId: string, days: number, signal?: AbortSignal) {
+  return request<StatisticSlowProduct[]>(
+    `/statistic/slow-product?shop_id=${encodeURIComponent(shopId)}&days=${days}`,
+    { signal },
+  );
 }
 
 export function getCategoryStatistics(shopId: string, range: DateRange, signal?: AbortSignal) {

@@ -1,3 +1,4 @@
+/** Tải hết các trang của một danh sách, dùng cho danh sách ngắn như cửa hàng, biến thể. */
 import type { PagedResponse } from "@/types/paging";
 
 const MAX_PAGE_SIZE = 100;

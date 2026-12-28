@@ -1,9 +1,10 @@
 "use client";
 
+/** KHUNG TRANG: thanh menu bên trái (điện thoại thì thu vào nút ba gạch), thanh trên cùng, và phần nội dung. */
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutGrid, Menu, PanelLeftClose, PanelLeftOpen, type LucideIcon } from "lucide-react";
+import { Menu, PanelLeftClose, PanelLeftOpen, type LucideIcon } from "lucide-react";
 import { AccountMenu } from "@/components/layout/account-menu";
 import { Button } from "@/components/ui/button";
 import { Overlay } from "@/components/ui/overlay";
@@ -26,7 +27,9 @@ function Navigation({ items, footerItems, isCollapsed = false, onNavigate }: Nav
   const pathname = usePathname();
 
   function renderItem({ href, label, icon: Icon }: NavItem) {
-    const isActive = pathname === href || pathname.startsWith(`${href}/`);
+    // Địa chỉ trong menu có thể kèm ?shop_id=..., còn pathname thì không, nên cắt phần sau dấu ? rồi mới so
+    const path = href.split("?")[0];
+    const isActive = pathname === path || pathname.startsWith(`${path}/`);
     return (
       <Link
         key={href}
@@ -106,7 +109,6 @@ export function AppShell({ title, icon: Icon, items, footerItems = [], headerAct
           >
             <CollapseIcon className="size-5" strokeWidth={1.75} aria-hidden />
           </Button>
-          <HeaderLink href="/" label="Chức năng" icon={LayoutGrid} />
           {headerActions}
           <AccountMenu />
         </header>

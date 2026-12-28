@@ -1,0 +1,2 @@
+$ grep -rn "setBalance\|\.balance(" backend/src/main/java/com/thesis/backend --include=*.java
+backend/src/main/java/com/thesis/backend/service/stock/StockService.java:177:                    .balance(currentStock.add(amount))

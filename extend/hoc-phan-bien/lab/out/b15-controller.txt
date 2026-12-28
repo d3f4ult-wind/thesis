@@ -1,0 +1,8 @@
+$ grep -nE "@(RestController|RequestMapping|GetMapping|PostMapping|PatchMapping|DeleteMapping)" backend/src/main/java/com/thesis/backend/controller/SaleOrderController.java
+26:@RestController
+27:@RequestMapping("/sale-order")
+32:    @PostMapping("/search")
+39:    @GetMapping("/{id}")
+46:    @PostMapping
+53:    @PatchMapping("/{id}/payment")
+61:    @PostMapping("/{id}/cancel")

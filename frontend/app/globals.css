@@ -1,3 +1,7 @@
+/*
+ * CSS chung của cả app. Dự án dùng Tailwind: viết kiểu dáng bằng tên lớp ngay trong thẻ ("p-4" là đệm 1rem),
+ * nên ở đây chỉ có phông chữ, hiệu ứng thông báo trượt vào và nền trang đăng nhập.
+ */
 @import "tailwindcss";
 
 @theme inline {
@@ -30,6 +34,15 @@
   summary {
     cursor: pointer;
   }
+}
+
+/* Nền trang đăng nhập: các ô vuông như nền gạch lát, vẽ bằng hai lớp đường kẻ chồng lên nhau */
+@utility bg-tiles {
+  background-color: var(--color-amber-50);
+  background-image:
+    linear-gradient(var(--color-amber-200) 1px, transparent 1px),
+    linear-gradient(90deg, var(--color-amber-200) 1px, transparent 1px);
+  background-size: 56px 56px;
 }
 
 @keyframes toast-fade {

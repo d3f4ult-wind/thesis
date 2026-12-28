@@ -1,5 +1,6 @@
 package com.thesis.backend.service.statistic;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.format.DateTimeFormatter;
@@ -26,6 +27,7 @@ import com.thesis.backend.shared.enums.EStatisticPeriod;
 
 import lombok.RequiredArgsConstructor;
 
+/** Xuất toàn bộ thống kê ra một file Excel 9 trang để chủ xem trên máy tính. Sổ kê khai thuế nằm ở RevenueBookService. */
 @Service
 @RequiredArgsConstructor
 public class StatisticExcelService {
@@ -35,7 +37,7 @@ public class StatisticExcelService {
 
     @Transactional(readOnly = true)
     public byte[] export(UserHeader user, UUID shopId, LocalDate fromDate, LocalDate toDate) {
-        StatisticRevenueResponse revenue = _statisticService.getRevenue(user, shopId, fromDate, toDate);
+        StatisticRevenueResponse revenue = _statisticService.getRevenue(user, shopId, fromDate, toDate, null);
         OffsetDateTime from = StatisticServiceExtension.toStart(fromDate);
         OffsetDateTime to = StatisticServiceExtension.toEnd(toDate);
         String keyword = StatisticServiceExtension.toPattern(null);
@@ -70,6 +72,7 @@ public class StatisticExcelService {
         public static String formatPeriod(LocalDate date, EStatisticPeriod period) {
             return switch (period) {
                 case DAY -> DAY_FORMAT.format(date);
+                case WEEK -> "Tuần từ " + DAY_FORMAT.format(date);
                 case MONTH -> MONTH_FORMAT.format(date);
                 case YEAR -> YEAR_FORMAT.format(date);
             };
@@ -98,8 +101,8 @@ public class StatisticExcelService {
                     toRow("Đến ngày", DAY_FORMAT.format(toDate), DAY_FORMAT.format(revenue.getPreviousToDate())),
                     toRow("Doanh thu", current.getRevenue(), previous.getRevenue()),
                     toRow("Giá vốn", current.getCost(), previous.getCost()),
-                    toRow("Lợi nhuận", current.getProfit(), previous.getProfit()),
-                    toRow("Tỷ suất lợi nhuận", toRatio(current.getProfit(), current.getRevenue()),
+                    toRow("Lãi gộp", current.getProfit(), previous.getProfit()),
+                    toRow("Lãi gộp trên doanh thu", toRatio(current.getProfit(), current.getRevenue()),
                             toRatio(previous.getProfit(), previous.getRevenue())),
                     toRow("Số đơn", current.getOrderCount(), previous.getOrderCount()),
                     toRow("Số lượng bán", current.getQuantity(), previous.getQuantity()),
@@ -118,19 +121,19 @@ public class StatisticExcelService {
             rows.add(toRow("Tổng", total.getOrderCount(), total.getQuantity(), total.getDiscount(),
                     total.getRevenue(), total.getCost(), total.getProfit()));
             return new ExcelSheet("Chi tiết theo " + revenue.getPeriod().getComment().toLowerCase(),
-                    List.of("Thời gian", "Số đơn", "Số lượng bán", "Giảm giá", "Doanh thu", "Giá vốn", "Lợi nhuận"),
+                    List.of("Thời gian", "Số đơn", "Số lượng bán", "Giảm giá", "Doanh thu", "Giá vốn", "Lãi gộp"),
                     rows);
         }
 
         public static ExcelSheet toProductSheet(List<ProductRow> products) {
             return new ExcelSheet("Sản phẩm đã bán",
                     List.of("Mã sản phẩm", "Tên sản phẩm", "Đơn vị", "Số lượng bán", "Số đơn", "Doanh thu", "Giá vốn",
-                            "Lợi nhuận", "Ghi chú"),
+                            "Lãi gộp", "Ghi chú"),
                     products.stream()
                             .map(product -> toRow(product.getProductCode(), product.getProductName(),
                                     product.getUnitName(), product.getQuantity(), product.getOrderCount(),
                                     product.getRevenue(), product.getCost(), product.getProfit(),
-                                    product.getProductId() == null ? "Đã xóa" : null))
+                                    product.getProductId() == null ? "Đã xóa ở bản cũ" : null))
                             .toList());
         }
 
@@ -142,7 +145,9 @@ public class StatisticExcelService {
         public static ExcelSheet toCategorySheet(List<StatisticCategoryResponse> categories) {
             long revenue = sum(categories, StatisticCategoryResponse::getRevenue);
             List<List<Object>> rows = new ArrayList<>();
-            rows.add(toRow("Tất cả", sum(categories, StatisticCategoryResponse::getQuantity), revenue,
+            rows.add(toRow("Tất cả", categories.stream()
+                    .map(StatisticCategoryResponse::getQuantity)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add), revenue,
                     sum(categories, StatisticCategoryResponse::getProfit), toRatio(revenue, revenue)));
             List<Object> uncategorized = toRow("Không có danh mục", 0L, 0L, 0L, toRatio(0, revenue));
             for (StatisticCategoryResponse category : categories) {
@@ -159,15 +164,15 @@ public class StatisticExcelService {
             }
             rows.add(uncategorized);
             return new ExcelSheet("Theo danh mục",
-                    List.of("Danh mục", "Số lượng bán", "Doanh thu", "Lợi nhuận", "Tỷ trọng doanh thu"), rows);
+                    List.of("Danh mục", "Số lượng bán", "Doanh thu", "Lãi gộp", "Tỷ trọng doanh thu"), rows);
         }
 
         public static ExcelSheet toAccountSheet(List<StatisticAccountResponse> accounts) {
             long revenue = accounts.stream().mapToLong(StatisticAccountResponse::getRevenue).sum();
-            return new ExcelSheet("Theo nhân viên",
-                    List.of("Nhân viên", "Số đơn", "Doanh thu", "Lợi nhuận", "Tỷ trọng doanh thu"),
+            return new ExcelSheet("Theo người bán",
+                    List.of("Người bán", "Số đơn", "Doanh thu", "Lãi gộp", "Tỷ trọng doanh thu"),
                     accounts.stream()
-                            .map(account -> toRow(account.getAccountPhone(), account.getOrderCount(),
+                            .map(account -> toRow(account.getAccountName(), account.getOrderCount(),
                                     account.getRevenue(), account.getProfit(),
                                     toRatio(account.getRevenue(), revenue)))
                             .toList());
@@ -175,9 +180,10 @@ public class StatisticExcelService {
 
         public static ExcelSheet toStatusSheet(List<StatisticStatusResponse> statuses) {
             long total = statuses.stream().mapToLong(StatisticStatusResponse::getOrderCount).sum();
-            return new ExcelSheet("Theo trạng thái đơn", List.of("Trạng thái", "Số đơn", "Tỷ lệ"),
+            return new ExcelSheet("Theo trạng thái đơn", List.of("Trạng thái", "Số đơn", "Tổng tiền", "Tỷ lệ"),
                     statuses.stream()
                             .map(status -> toRow(status.getStatus().getComment(), status.getOrderCount(),
+                                    status.getTotalAmount(),
                                     toRatio(status.getOrderCount(), total)))
                             .toList());
         }
@@ -199,25 +205,13 @@ public class StatisticExcelService {
         }
 
         public static ExcelSheet toStockAlertSheet(List<StockAlertRow> products) {
-            return new ExcelSheet("Cảnh báo tồn kho",
-                    List.of("Mã sản phẩm", "Tên sản phẩm", "Đơn vị", "Tồn kho", "Tối thiểu", "Tối đa", "Trạng thái"),
+            return new ExcelSheet("Sắp hết và hết hàng",
+                    List.of("Mã sản phẩm", "Tên sản phẩm", "Đơn vị", "Tồn kho", "Ngưỡng sắp hết", "Trạng thái"),
                     products.stream()
                             .map(product -> toRow(product.getProductCode(), product.getProductName(),
                                     product.getUnitName(), product.getStock(), product.getMinStock(),
-                                    product.getMaxStock(), toStockStatus(product)))
+                                    product.getStock().signum() <= 0 ? "Hết hàng" : "Sắp hết"))
                             .toList());
-        }
-
-        public static String toStockStatus(StockAlertRow product) {
-            if (product.getStock() < 0) {
-                return "Tồn âm";
-            }
-            if (product.getStock() == 0) {
-                return "Hết hàng";
-            }
-            return product.getMinStock() != null && product.getStock() < product.getMinStock()
-                    ? "Dưới tối thiểu"
-                    : "Vượt tối đa";
         }
     }
 }

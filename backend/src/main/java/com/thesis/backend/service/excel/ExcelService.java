@@ -24,6 +24,7 @@ import com.thesis.backend.dto.excel.request.ExcelRowRequest;
 import com.thesis.backend.shared.constant.ErrorMessage;
 import com.thesis.backend.shared.enums.EExcelColumnType;
 
+/** Đọc và ghi file .xlsx bằng thư viện Apache POI. Không biết gì về nghiệp vụ, chỉ lo ô, dòng và trang tính. */
 @Service
 public class ExcelService {
     public static final String YES = "Có";
@@ -202,6 +203,8 @@ public class ExcelService {
         public static void writeSheet(Workbook workbook, ExcelSheet data, CellStyle headerStyle) {
             Sheet sheet = workbook.createSheet(data.name());
             CellStyle numberStyle = createFormatStyle(workbook, "#,##0");
+            // Số lượng có phần lẻ (2,5 m²) thì hiện phần lẻ, số chẵn thì không hiện ",00"
+            CellStyle quantityStyle = createFormatStyle(workbook, "#,##0.##");
             CellStyle ratioStyle = createFormatStyle(workbook, "0.0%");
             int[] widths = new int[data.headers().size()];
             Row header = sheet.createRow(0);
@@ -214,7 +217,12 @@ public class ExcelService {
                 for (int index = 0; index < values.size(); index++) {
                     Object value = values.get(index);
                     writeCell(row, index, value,
-                            value instanceof Number ? numberStyle : value instanceof Ratio ? ratioStyle : null);
+                            switch (value) {
+                                case BigDecimal quantity when quantity.stripTrailingZeros().scale() > 0 -> quantityStyle;
+                                case Number number -> numberStyle;
+                                case Ratio ratio -> ratioStyle;
+                                case null, default -> null;
+                            });
                     if (value instanceof String text) {
                         widths[index] = Math.max(widths[index], text.length() + 2);
                     }

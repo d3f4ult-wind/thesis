@@ -16,6 +16,7 @@ import com.thesis.backend.shared.controller.UserHeader;
 
 import lombok.RequiredArgsConstructor;
 
+/** Xem thông tin tài khoản: ai cũng xem được của mình, xem của người khác thì phải là quản trị viên. */
 @Service
 @RequiredArgsConstructor
 public class AccountService {

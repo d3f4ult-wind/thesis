@@ -1,9 +1,12 @@
+# Những thứ KHÔNG chép vào image. Quan trọng nhất là backend/.env*: có mật khẩu database và khóa ký thẻ đăng nhập,
+# lọt vào image thì ai có image cũng đọc được. Riêng frontend/.env.production được chép vì chỉ có địa chỉ API công khai.
 **/.git
 **/.claude
 **/.idea
 **/.vscode
 **/*.md
 design
+extend
 backend/.env*
 backend/target
 backend/docker-compose.yaml

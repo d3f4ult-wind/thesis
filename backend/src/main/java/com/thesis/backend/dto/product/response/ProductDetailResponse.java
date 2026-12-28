@@ -6,6 +6,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 
 import lombok.*;
 
+/** Trang chi tiết: sản phẩm gốc, các thuộc tính và các biến thể. */
 @Data
 @Builder
 @AllArgsConstructor
@@ -16,9 +17,6 @@ public class ProductDetailResponse {
 
     @JsonProperty("attributes")
     private List<ProductAttributeResponse> attributes;
-
-    @JsonProperty("units")
-    private List<ProductUnitResponse> units;
 
     @JsonProperty("variants")
     private List<ProductResponse> variants;

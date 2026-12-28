@@ -1,5 +1,11 @@
 "use client";
 
+/**
+ * CỬA SỔ NỔI: hộp ở giữa, tấm trượt bên phải, bên trái hoặc gần kín màn hình.
+ *
+ * Dùng thẻ <dialog> có sẵn của trình duyệt. showModal() lo sẵn hai việc: làm mờ và khoá phần phía sau, và giữ phím Tab
+ * không chạy ra ngoài cửa sổ. isBusy = true (đang lưu) thì phím Esc và bấm ra ngoài đều không đóng, tránh đóng nhầm giữa chừng.
+ */
 import { useEffect, useId, useRef } from "react";
 import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";

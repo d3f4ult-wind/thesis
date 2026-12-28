@@ -1,0 +1,2 @@
+$ grep -n "static final String" backend/src/main/java/com/thesis/backend/service/errorlog/ErrorLogService.java
+90:        private static final String CODE_CHARACTERS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";

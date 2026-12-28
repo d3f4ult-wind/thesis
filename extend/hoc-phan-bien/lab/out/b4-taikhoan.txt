@@ -1,0 +1,8 @@
+$ SELECT name, phone, is_admin, is_active FROM account ORDER BY created_at;
+     name      |   phone    | is_admin | is_active 
+---------------+------------+----------+-----------
+ Quản trị viên | 0900000001 | t        | t
+ Mẹ            | 0912000002 | f        | t
+ Tí            | 0912000003 | f        | t
+(3 rows)
+

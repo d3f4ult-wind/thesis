@@ -1,0 +1,57 @@
+%%{init: {"theme":"neutral","themeVariables":{"fontSize":"17px","primaryColor":"#ffffff","mainBkg":"#ffffff","primaryBorderColor":"#333333","classText":"#000000","primaryTextColor":"#000000","lineColor":"#333333"}}}%%
+%% THIẾT KẾ CHI TIẾT GÓI – bản Mermaid của class-01-ban-hang-kho.puml (27/12/2026).
+classDiagram
+    direction TB
+    namespace controller {
+        class SaleOrderController
+        class StockController
+        class ProductController
+    }
+    namespace service {
+        class SaleOrderService
+        class CodeService
+        class StockReceiptService
+        class StockService
+        class ProductService
+    }
+    namespace repository {
+        class SaleOrderRepository
+        class StockRepository
+        class ProductRepository
+    }
+    namespace entity {
+        class SaleOrder
+        class SaleOrderProduct
+        class StockReceipt
+        class StockReceiptProduct
+        class Stock
+        class Product
+        class ProductCategory
+        class Supplier
+    }
+    SaleOrderController ..> SaleOrderService
+    StockController ..> StockService
+    StockController ..> StockReceiptService
+    ProductController ..> ProductService
+    SaleOrderService ..> CodeService
+    SaleOrderService ..> StockService
+    StockReceiptService ..> CodeService
+    StockReceiptService ..> StockService
+    ProductService ..> CodeService
+    ProductService ..> StockService
+    SaleOrderService --> SaleOrderRepository
+    SaleOrderService --> ProductRepository
+    StockService --> StockRepository
+    StockService --> ProductRepository
+    ProductService --> ProductRepository
+    SaleOrder "1" *-- "1..*" SaleOrderProduct
+    SaleOrderProduct --> Product
+    StockReceipt "1" *-- "1..*" StockReceiptProduct
+    StockReceipt --> "0..1" Supplier
+    StockReceiptProduct --> Product
+    Stock --> "0..1" SaleOrder
+    Stock --> "0..1" StockReceipt
+    Stock --> "1" Product
+    Product --> "0..1" ProductCategory
+    Product --> "0..1" Supplier
+    Product --> "0..1" Product : sản phẩm gốc

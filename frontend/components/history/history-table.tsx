@@ -1,7 +1,7 @@
 "use client";
 
-import { historyTypeLabel, splitDetail } from "@/components/history/history-format";
-import { Checkbox } from "@/components/ui/checkbox";
+/** Bảng nhật ký thao tác. Bản cũ có ô chọn để xóa nhật ký, đã bỏ: nhật ký xóa được thì không còn dùng để đối chất. */
+import { changedLines, filledLines, historyAction, splitDetail } from "@/components/history/history-format";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TABLE_CLASS } from "@/components/ui/table";
 import { cn, formatDateTime } from "@/lib/utils";
@@ -9,7 +9,7 @@ import type { ActionHistory } from "@/types/history";
 
 const COLUMNS: { label: string; className?: string }[] = [
   { label: "Thời gian", className: "min-w-44" },
-  { label: "Tài khoản", className: "min-w-40" },
+  { label: "Người làm", className: "min-w-40" },
   { label: "Thao tác", className: "min-w-44" },
   { label: "Nội dung", className: "w-full min-w-96" },
 ];
@@ -18,19 +18,31 @@ const HEAD_CLASS =
   "sticky top-0 z-10 whitespace-nowrap border-b border-zinc-200 bg-zinc-50 px-3 py-2.5 font-medium text-zinc-600";
 const CELL_CLASS = "border-b border-zinc-200 px-3 py-2.5 align-top";
 
+function InfoColumn({ title, info, changed }: { title: string; info: string; changed: Set<string> }) {
+  return (
+    <div className="min-w-0 pr-3">
+      <p className="font-medium">{title}</p>
+      {info.split("\n").map(
+        (line, index) =>
+          // Hai dòng đầu là mã và tên, còn lại chỉ hiện dòng đã đổi
+          (index < 2 || changed.has(line)) && (
+            <p key={index} className={cn("break-words", changed.has(line) ? "font-medium" : "text-zinc-500")}>
+              {line}
+            </p>
+          ),
+      )}
+    </div>
+  );
+}
+
 function HistoryContent({ detail }: { detail: string }) {
   const { oldInfo, info } = splitDetail(detail);
-  if (oldInfo === null) return <p className="whitespace-pre-line break-words">{info}</p>;
+  if (oldInfo === null) return <p className="whitespace-pre-line break-words">{filledLines(info).join("\n")}</p>;
+  const changed = changedLines(oldInfo, info);
   return (
-    <div className="grid grid-cols-2 divide-x divide-zinc-200">
-      <div className="min-w-0 pr-3">
-        <p className="font-medium">Thông tin cũ</p>
-        <p className="whitespace-pre-line break-words text-zinc-600">{oldInfo}</p>
-      </div>
-      <div className="min-w-0 pl-3">
-        <p className="font-medium">Thông tin mới</p>
-        <p className="whitespace-pre-line break-words">{info}</p>
-      </div>
+    <div className="grid grid-cols-2 gap-3">
+      <InfoColumn title="Trước" info={oldInfo} changed={changed} />
+      <InfoColumn title="Sau" info={info} changed={changed} />
     </div>
   );
 }
@@ -38,30 +50,15 @@ function HistoryContent({ detail }: { detail: string }) {
 interface HistoryTableProps {
   histories: ActionHistory[] | null;
   isLoading: boolean;
-  selectedIds: string[];
-  onSelect: (ids: string[]) => void;
+  /** Quản trị viên xem nhật ký của nhiều cửa hàng nên cần thêm tên cửa hàng. */
+  isShopShown?: boolean;
 }
 
-export function HistoryTable({ histories, isLoading, selectedIds, onSelect }: HistoryTableProps) {
-  const allIds = histories?.map((history) => history.id) ?? [];
-  const isAllSelected = allIds.length > 0 && selectedIds.length === allIds.length;
-
-  function handleToggle(id: string) {
-    onSelect(selectedIds.includes(id) ? selectedIds.filter((item) => item !== id) : [...selectedIds, id]);
-  }
-
+export function HistoryTable({ histories, isLoading, isShopShown = false }: HistoryTableProps) {
   return (
     <table aria-busy={isLoading} className={TABLE_CLASS}>
       <thead>
         <tr>
-          <th scope="col" className={HEAD_CLASS}>
-            <Checkbox
-              label="Chọn tất cả thao tác trên trang"
-              checked={isAllSelected}
-              disabled={isLoading || !histories}
-              onChange={() => onSelect(isAllSelected ? [] : allIds)}
-            />
-          </th>
           {COLUMNS.map(({ label, className }) => (
             <th key={label} scope="col" className={cn(HEAD_CLASS, className)}>
               {label}
@@ -73,9 +70,6 @@ export function HistoryTable({ histories, isLoading, selectedIds, onSelect }: Hi
         {histories === null
           ? Array.from({ length: 8 }, (_, index) => (
               <tr key={index}>
-                <td className={CELL_CLASS}>
-                  <Skeleton className="size-4" />
-                </td>
                 {COLUMNS.map(({ label }) => (
                   <td key={label} className={CELL_CLASS}>
                     <Skeleton className="h-5 w-28" />
@@ -84,23 +78,17 @@ export function HistoryTable({ histories, isLoading, selectedIds, onSelect }: Hi
               </tr>
             ))
           : histories.map((history) => (
-              <tr key={history.id} className={selectedIds.includes(history.id) ? "bg-yellow-50" : "hover:bg-zinc-50"}>
-                <td className={cn(CELL_CLASS, "pt-3")}>
-                  <Checkbox
-                    label={`Chọn thao tác lúc ${formatDateTime(history.created_at)}`}
-                    checked={selectedIds.includes(history.id)}
-                    disabled={isLoading}
-                    onChange={() => handleToggle(history.id)}
-                  />
-                </td>
+              <tr key={history.id} className="hover:bg-zinc-50">
                 <td className={cn(CELL_CLASS, "whitespace-nowrap tabular-nums")}>
                   {formatDateTime(history.created_at)}
                 </td>
-                <td className={cn(CELL_CLASS, "whitespace-nowrap tabular-nums")}>{history.account_phone}</td>
+                <td className={CELL_CLASS}>
+                  <p className="font-medium">{history.account_name}</p>
+                  <p className="text-xs tabular-nums text-zinc-600">{history.account_phone}</p>
+                </td>
                 <td className={cn(CELL_CLASS, "whitespace-nowrap")}>
-                  {history.type === "STOCK"
-                    ? history.action
-                    : `${history.action} ${historyTypeLabel(history.type).toLowerCase()}`}
+                  <p>{historyAction(history)}</p>
+                  {isShopShown && history.shop_name && <p className="text-xs text-zinc-600">{history.shop_name}</p>}
                 </td>
                 <td className={CELL_CLASS}>
                   <HistoryContent detail={history.detail} />

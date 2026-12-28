@@ -1,0 +1,48 @@
+@startuml
+' Phân hệ Kho hàng – sinh từ gen_usecase.py (bố cục PlantUML tự sắp, có thể khác file .drawio)
+left to right direction
+skinparam defaultFontName "DejaVu Sans"
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam usecase {
+  BackgroundColor white
+  BorderColor black
+}
+skinparam actorStyle stick
+
+actor "Nhân viên" as NV
+rectangle "Phân hệ Kho hàng" {
+  package "Nhập hàng" {
+    usecase "Lập phiếu nhập" as PN
+    usecase "Xem lại phiếu nhập" as LSPN
+    usecase "Đổi giá nhập của sản phẩm" as GIA
+    usecase "Đọc danh sách hàng từ Excel" as EXN
+  }
+  package "Theo dõi tồn kho" {
+    usecase "Xem tồn kho" as XTON
+    usecase "Xem sổ kho" as SK
+    usecase "Lọc hàng sắp hết, hết hàng" as CB
+  }
+  package "Kiểm kê (chỉ Chủ cửa hàng)" {
+    usecase "Tính phần chênh lệch" as DC
+    usecase "Kiểm kê" as KK
+    usecase "Đặt ngưỡng sắp hết" as NGUONG
+  }
+  usecase "Ghi một dòng vào sổ kho" as TON
+}
+actor "Chủ cửa hàng" as CHU
+
+NV -- PN
+NV -- LSPN
+NV -- XTON
+NV -- SK
+KK -- CHU
+NGUONG -- CHU
+GIA ..> PN : <<extend>>
+EXN ..> PN : <<extend>>
+PN ..> TON : <<include>>
+KK ..> DC : <<include>>
+DC ..> TON : <<include>>
+CB ..> XTON : <<extend>>
+CHU --|> NV
+@enduml

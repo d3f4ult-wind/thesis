@@ -1,11 +1,16 @@
 "use client";
 
+/**
+ * SỔ KHO CỦA MỘT MÓN, trả lời câu "vì sao còn đúng bằng này". Đọc từ trên xuống là từ mới tới cũ,
+ * số bên phải là thay đổi, dòng nhỏ dưới nó là tồn còn lại sau lần đó.
+ */
 import { useState } from "react";
+import { StockTypeBadge } from "@/components/stock/stock-type-badge";
 import { Button } from "@/components/ui/button";
 import { Overlay } from "@/components/ui/overlay";
 import { Pagination } from "@/components/ui/pagination";
 import { Skeleton } from "@/components/ui/skeleton";
-import { searchStockSlips } from "@/lib/stock";
+import { searchStockHistory } from "@/lib/stock";
 import { useQuery } from "@/lib/use-query";
 import { cn, formatDateTime, formatNumber } from "@/lib/utils";
 import type { StockItem } from "@/types/warehouse";
@@ -21,7 +26,7 @@ export function StockHistorySheet({ shopId, item, onClose }: StockHistorySheetPr
   const { data, error, isLoading, reload } = useQuery(
     `stock-history:${item.product_id}:${JSON.stringify(paging)}`,
     (signal) =>
-      searchStockSlips(
+      searchStockHistory(
         shopId,
         { filters: [{ name: "product_id", type: "EQUAL", value: item.product_id }], ...paging },
         signal,
@@ -29,7 +34,7 @@ export function StockHistorySheet({ shopId, item, onClose }: StockHistorySheetPr
   );
 
   return (
-    <Overlay title="Lịch sử kho" placement="right" onClose={onClose}>
+    <Overlay title="Sổ kho" placement="right" onClose={onClose}>
       <div className="shrink-0 border-b border-zinc-200 px-5 py-3 text-sm">
         <p className="break-words font-medium">{item.product_name}</p>
         <p className="tabular-nums text-zinc-600">
@@ -45,33 +50,31 @@ export function StockHistorySheet({ shopId, item, onClose }: StockHistorySheetPr
             </Button>
           </div>
         ) : !data ? (
-          <div role="status" aria-label="Đang tải lịch sử kho" className="space-y-3 p-5">
+          <div role="status" aria-label="Đang tải sổ kho" className="space-y-3 p-5">
             {Array.from({ length: 6 }, (_, index) => (
               <Skeleton key={index} className="h-10" />
             ))}
           </div>
         ) : data.items.length === 0 ? (
-          <p className="p-5 text-sm text-zinc-600">Sản phẩm chưa có phiếu nhập hoặc xuất kho.</p>
+          <p className="p-5 text-sm text-zinc-600">Món này chưa nhập, chưa bán lần nào.</p>
         ) : (
           <ul className={cn("divide-y divide-zinc-200 text-sm", isLoading && "opacity-50")}>
-            {data.items.map((slip) => (
-              <li key={slip.id} className="flex items-start justify-between gap-3 px-5 py-2.5">
-                <div className="min-w-0">
-                  <p className="font-medium">{slip.amount > 0 ? "Nhập kho" : "Xuất kho"}</p>
+            {data.items.map((entry) => (
+              <li key={entry.id} className="flex items-start justify-between gap-3 px-5 py-2.5">
+                <div className="min-w-0 space-y-1">
+                  <StockTypeBadge type={entry.type} />
                   <p className="tabular-nums text-zinc-600">
-                    {formatDateTime(slip.created_at)} · {slip.account_phone}
+                    {formatDateTime(entry.created_at)} · {entry.account_name}
                   </p>
-                  {slip.note && <p className="break-words text-zinc-600">{slip.note}</p>}
+                  {entry.note && <p className="break-words text-zinc-600">{entry.note}</p>}
                 </div>
-                <span
-                  className={cn(
-                    "shrink-0 font-medium tabular-nums",
-                    slip.amount > 0 ? "text-emerald-700" : "text-rose-700",
-                  )}
-                >
-                  {slip.amount > 0 && "+"}
-                  {formatNumber(slip.amount)}
-                </span>
+                <div className="shrink-0 text-right tabular-nums">
+                  <p className={cn("font-medium", entry.amount > 0 ? "text-emerald-700" : "text-rose-700")}>
+                    {entry.amount > 0 && "+"}
+                    {formatNumber(entry.amount)}
+                  </p>
+                  <p className="text-xs text-zinc-600">còn {formatNumber(entry.balance)}</p>
+                </div>
               </li>
             ))}
           </ul>

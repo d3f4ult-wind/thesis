@@ -1,3 +1,8 @@
+/**
+ * NÚT BẤM dùng chung. loading = true thì hiện vòng xoay và không cho bấm nữa, để bấm hai lần không gửi hai yêu cầu.
+ *
+ * type mặc định là "button". HTML để trống thì hiểu là "submit", nút Đóng nằm trong form sẽ thành nút gửi form.
+ */
 import type { ComponentProps } from "react";
 import { LoaderCircle } from "lucide-react";
 import { cn } from "@/lib/utils";

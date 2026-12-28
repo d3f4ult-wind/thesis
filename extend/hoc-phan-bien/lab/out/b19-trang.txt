@@ -1,0 +1,2 @@
+$ find frontend/app -name page.tsx | wc -l
+23

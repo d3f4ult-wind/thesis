@@ -5,13 +5,17 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-@Data 
+/** Người đang gọi API, đọc ra từ vé vào cửa. Controller truyền đối tượng này xuống service. */
+@Data
 @Builder 
 @NoArgsConstructor 
 @AllArgsConstructor 
 public class UserHeader {
     @Builder.Default
     private String id = "";
+
+    @Builder.Default
+    private String name = "";
 
     @Builder.Default
     private String phone = "";

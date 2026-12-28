@@ -1,0 +1,2 @@
+$ grep -rl "MoneyField\|MoneyInput" frontend/components --include=*.tsx | wc -l
+6

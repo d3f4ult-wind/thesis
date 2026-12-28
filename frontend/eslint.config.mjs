@@ -1,3 +1,4 @@
+/** Luật kiểm tra code: bộ luật của Next.js cộng luật TypeScript. Chạy: npm run lint */
 import { defineConfig, globalIgnores } from "eslint/config";
 import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";

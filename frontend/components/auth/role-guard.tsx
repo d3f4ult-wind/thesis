@@ -1,6 +1,12 @@
 "use client";
 
-import { useEffect } from "react";
+/**
+ * CỬA VÀO CỦA CÁC TRANG: chưa đăng nhập thì chuyển sang trang đăng nhập, không phải quản trị viên thì không vào /admin.
+ *
+ * key={user.id} ở cuối: đổi sang người khác thì React dựng lại toàn bộ trang từ đầu, để số liệu của người trước
+ * (ví dụ doanh thu mà chủ vừa xem) không còn sót trên màn hình của nhân viên.
+ */
+import { Fragment, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { CloudOff, LoaderCircle, ShieldAlert } from "lucide-react";
 import { useSession } from "@/components/auth/use-session";
@@ -49,12 +55,12 @@ export function RoleGuard({ isAdminOnly = false, children }: RoleGuardProps) {
         <StateMessage
           icon={ShieldAlert}
           title="Bạn không có quyền truy cập"
-          description={`Tài khoản ${user.phone} không phải quản trị viên.`}
-          action={<Button onClick={() => router.replace("/")}>Về màn chọn chức năng</Button>}
+          description={`Tài khoản ${user.name || user.phone} không phải quản trị viên.`}
+          action={<Button onClick={() => router.replace("/")}>Về trang đầu</Button>}
         />
       </main>
     );
   }
 
-  return children;
+  return <Fragment key={user.id}>{children}</Fragment>;
 }

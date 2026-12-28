@@ -1,5 +1,6 @@
 "use client";
 
+/** Ô tìm và các bộ lọc của trang Tài khoản. */
 import { Search, X } from "lucide-react";
 import type { AccountQuery } from "@/components/accounts/use-accounts";
 import { Button } from "@/components/ui/button";
@@ -35,11 +36,11 @@ export function AccountFilters({
         />
         <input
           type="search"
-          aria-label="Tìm theo số điện thoại"
-          placeholder="Tìm số điện thoại"
+          aria-label="Tìm theo tên hoặc số điện thoại"
+          placeholder="Tìm tên, số điện thoại"
           value={keyword}
           onChange={(event) => onKeywordChange(event.target.value)}
-          className={cn(CONTROL_CLASS, "w-full pl-9 tabular-nums")}
+          className={cn(CONTROL_CLASS, "w-full pl-9")}
         />
       </div>
       <select
@@ -50,7 +51,7 @@ export function AccountFilters({
       >
         <option value="">Mọi loại tài khoản</option>
         <option value="true">Quản trị viên</option>
-        <option value="false">Người dùng</option>
+        <option value="false">Người bán</option>
       </select>
       <select
         aria-label="Lọc theo trạng thái"

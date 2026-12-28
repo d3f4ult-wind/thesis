@@ -1,0 +1,2 @@
+$ new BigDecimal("333333").multiply(new BigDecimal("0.05")).setScale(0, RoundingMode.HALF_UP)
+$3 ==> 16667

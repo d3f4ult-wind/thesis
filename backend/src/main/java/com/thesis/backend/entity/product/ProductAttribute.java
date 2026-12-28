@@ -11,6 +11,7 @@ import com.thesis.backend.entity.shop.Shop;
 import jakarta.persistence.*;
 import lombok.*;
 
+/** Thuộc tính của sản phẩm có nhiều loại, ví dụ "Màu", "Kích thước". Gắn vào sản phẩm gốc. */
 @Entity
 @Table(name = "product_attribute")
 @Getter

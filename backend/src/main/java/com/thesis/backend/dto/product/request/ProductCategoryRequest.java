@@ -7,6 +7,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import lombok.Data;
 
+/** Thêm hoặc đổi tên danh mục. */
 @Data
 public class ProductCategoryRequest {
     @NotBlank(message = ErrorMessage.NAME_EMPTY)

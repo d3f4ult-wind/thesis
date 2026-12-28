@@ -1,0 +1,5 @@
+$ SELECT * FROM (SELECT seq, balance, SUM(amount) OVER (PARTITION BY product_id ORDER BY seq) AS cong_don FROM stock) x WHERE balance <> cong_don;
+ seq | balance | cong_don 
+-----+---------+----------
+(0 rows)
+

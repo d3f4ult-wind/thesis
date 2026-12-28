@@ -1,0 +1,2 @@
+$ curl -s -w ' (%{http_code})' -H "Authorization: Bearer ${VE_TI}x" "http://localhost:3000/product/category?shop_id=$QUAN"
+ (401)

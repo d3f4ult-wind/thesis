@@ -1,0 +1,416 @@
+\documentclass[a4paper,13pt,3p,twoside]{report}
+\usepackage{scrextend}
+\changefontsizes{13pt}
+\usepackage[utf8]{vietnam}
+\usepackage[top=2cm, bottom=2cm, left=3.5cm, right=2.5cm]{geometry}
+\raggedbottom % không kéo giãn khoảng trắng để lấp đầy trang (tránh khoảng hở lớn quanh hình đặt cố định [H])
+
+\usepackage{graphicx} % Cho phép chèn hỉnh ảnh
+\usepackage{fancybox} % Tạo khung box
+\usepackage{indentfirst} % Thụt đầu dòng ở dòng đầu tiên trong đoạn
+\usepackage{amsthm} % Cho phép thêm các môi trường định nghĩa
+\usepackage{latexsym} % Các kí hiệu toán học
+\usepackage{amsmath} % Hỗ trợ một số biểu thức toán học
+\usepackage{amssymb} % Bổ sung thêm kí hiệu về toán học
+\usepackage{amsbsy} % Hỗ trợ các kí hiệu in đậm
+\usepackage{times} % Chọn font Time New Romans
+\usepackage{array} % Tạo bảng array
+% Cột kiểu P{độ rộng}: giống p nhưng chữ dồn về bên trái. Dùng cho cột hẹp, vì cột hẹp mà căn đều hai bên thì chữ bị giãn cách ra xấu.
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+\usepackage{enumitem} % Cho phép thay đổi kí hiệu của list
+\usepackage{subfiles} % Chèn các file nhỏ, giúp chia các chapter ra nhiều file hơn
+\usepackage{titlesec} % Giúp chỉnh sửa các tiêu đề, đề mục như chương, phần,..
+\usepackage{titletoc}
+\usepackage{chngcntr} % Dùng để thiết lập lại cách đánh số caption,..
+\usepackage{pdflscape} % Đưa các bảng có kích thước đặt theo chiều ngang giấy
+\usepackage{afterpage}
+\usepackage[ruled,vlined]{algorithm2e}  % Hỗ trợ viết các giải thuật
+\usepackage{capt-of} % Cho phép sử dụng caption lớn đối với landscape page
+\usepackage{multirow} % Merge cells
+\usepackage{longtable} % Bảng dài qua nhiều trang
+\usepackage{booktabs} % Kẻ bảng đẹp (\toprule, \midrule, \bottomrule)
+\usepackage{fancyhdr} % Cho phép tùy biến header và footer
+% \usepackage[natbib,backend=biber,style=ieee]{biblatex} % Giúp chèn tài liệu tham khảo
+\usepackage{appendix}
+
+\usepackage[font=small,labelfont=bf]{caption}
+
+\usepackage{listings}
+\usepackage{float}
+% (26/12/2026) Cho hình tự chạy tới chỗ vừa, chữ phía sau dồn lên lấp chỗ trống. Trước đây hình bị ghim cứng một chỗ ([H]),
+% không vừa thì nhảy sang trang sau và để lại trang trước trống hơn nửa.
+% placeins: hình không được chạy quá mục (section) của nó; above, below: được nằm cùng trang với phần đầu mục kế hoặc cuối mục trước.
+\usepackage[section,above,below]{placeins}
+\renewcommand{\topfraction}{0.9}       % hình ở đầu trang được chiếm tối đa 90% trang
+\renewcommand{\bottomfraction}{0.85}   % hình ở cuối trang được chiếm tối đa 85% trang
+\renewcommand{\textfraction}{0.06}     % trang có hình thì chữ chỉ cần chiếm ít nhất 6%
+\renewcommand{\floatpagefraction}{0.75} % trang chỉ toàn hình thì hình phải chiếm ít nhất 75%
+\setcounter{topnumber}{3}\setcounter{bottomnumber}{2}\setcounter{totalnumber}{4} % số hình nhiều nhất ở đầu, cuối, cả trang
+\usepackage{subcaption}
+\usepackage{xurl}
+
+\usepackage[nonumberlist, nopostdot, nogroupskip, acronym]{glossaries}
+\usepackage{glossary-longragged} % (25/12/2026) đổi từ superragged sang longragged: bảng thuật ngữ dài hơn một trang thì tự ngắt trang đúng chỗ
+\setglossarystyle{longraggedheaderborder}
+\setlength{\glsdescwidth}{0.78\linewidth} % (25/12/2026) cột "Ý nghĩa" rộng ra để bảng thuật ngữ gọn trong một trang
+\usepackage{setspace}
+\usepackage{parskip}
+
+% package content table
+\usepackage{tocbasic}
+
+\usepackage{blindtext}
+
+
+% ===================================================
+
+\renewcommand{\bibname}{Danh_sach_tai_lieu_tham_khao} 
+\usepackage[backend=bibtex,style=ieee,urldate=iso]{biblatex}  %backend=biber is 'better'
+% (25/12/2026) Cho phép ngắt dòng ở bất kỳ chỗ nào trong địa chỉ web của tài liệu tham khảo, nếu không các địa chỉ dài sẽ tràn ra lề phải.
+\setcounter{biburlnumpenalty}{9000}
+\setcounter{biburllcpenalty}{7000}
+\setcounter{biburlucpenalty}{8000}
+% Trang web không ghi năm xuất bản thì kiểu ieee in ra một cặp ngoặc rỗng "()". Dòng dưới bỏ cặp ngoặc đó đi (ngày truy cập vẫn in đủ).
+\AtEveryBibitem{\ifentrytype{online}{\iffieldundef{year}{\DeclareFieldFormat{parens}{}\renewcommand*{\newunitpunct}{\addspace}}{}}{}}
+% Cho phép giãn khoảng trắng thêm một chút khi dòng có tên lớp / tên hàm dài không ngắt được, để chữ không tràn ra lề.
+\emergencystretch=3em
+
+\renewcommand\appendixname{PHỤ LỤC}
+\renewcommand\appendixpagename{PHỤ LỤC}
+\renewcommand\appendixtocname{PHỤ LỤC}
+
+
+\addbibresource{Danh_sach_tai_lieu_tham_khao.bib} % chèn file chứa danh mục tài liệu tham khảo vào 
+
+\include{lstlisting} % Phần này cho phép chèn code và formatting code như C, C++, Python
+
+\input{Tu_viet_tat}
+
+% ===================================================
+
+
+\fancypagestyle{plain}{%
+\fancyhf{} % clear all header and footer fields
+\fancyfoot[RO,RE]{\thepage} %RO=right odd, RE=right even
+\renewcommand{\headrulewidth}{0pt}
+\renewcommand{\footrulewidth}{0pt}}
+
+\setlength{\headheight}{10pt}
+
+\def \TITLE{ĐỒ ÁN TỐT NGHIỆP}
+\def \AUTHOR{LÊ NAM PHONG}
+
+% ===================================================
+\titleformat{\chapter}[hang]{\centering\bfseries}{CHƯƠNG \thechapter.\ }{0pt}{}[]
+
+\titleformat 
+    {\chapter} % command
+    [hang] % shape
+    {\centering\bfseries} % format
+    {CHƯƠNG \thechapter.\ } % label
+    {0pt} %sep
+    {} % before
+    [] % after
+\titlespacing*{\chapter}{0pt}{-20pt}{20pt}
+
+\titleformat
+    {\section} % command
+    [hang] % shape
+    {\bfseries} % format
+    {\thechapter.\arabic{section}\ \ \ \ } % label
+    {0pt} %sep
+    {} % before
+    [] % after
+\titlespacing{\section}{0pt}{\parskip}{0.5\parskip}
+
+\titleformat
+    {\subsection} % command
+    [hang] % shape
+    {\bfseries} % format
+    {\thechapter.\arabic{section}.\arabic{subsection}\ \ \ \ } % label
+    {0pt} %sep
+    {} % before
+    [] % after
+\titlespacing{\subsection}{30pt}{\parskip}{0.5\parskip}
+
+\renewcommand\thesubsubsection{\alph{subsubsection}}
+\titleformat
+    {\subsubsection} % command
+    [hang] % shape
+    {\bfseries} % format
+    {\alph{subsubsection}, \ } % label
+    {0pt} %sep
+    {} % before
+    [] % after
+\titlespacing{\subsubsection}{50pt}{\parskip}{0.5\parskip}
+
+% \newcommand{\titlesize}{\fontsize{18pt}{23pt}\selectfont}
+% \newcommand{\subtitlesize}{\fontsize{16pt}{21pt}\selectfont}
+% \titleclass{\part}{top}
+% \titleformat{\part}[display]
+%   {\normalfont\huge\bfseries}{\centering}{20pt}{\Huge\centering}
+% \titlespacing{\part}{0pt}{em}{1em}
+% \titlespacing{\section}{0pt}{\parskip}{0.5\parskip}
+% \titlespacing{\subsection}{0pt}{\parskip}{0.5\parskip}
+% \titlespacing{\subsubsection}{0pt}{\parskip}{0.5\parskip}
+
+
+
+% ===================================================
+\usepackage{hyperref}
+\hypersetup{pdfborder = {0 0 0}} %
+\hypersetup{pdftitle={\TITLE},
+	pdfauthor={\AUTHOR}}
+	
+\usepackage[all]{hypcap} % Cho phép tham chiếu chính xác đến hình ảnh và bảng biểu
+
+\graphicspath{{Hinhve/}{../Hinhve/}} % Thư mục chứa các hình ảnh
+
+% ---------------------------------------------------------------------------
+% \hinhve[độ rộng]{tên file trong Hinhve/}{chú thích}{nhãn}
+% !htbp = đặt ở đây (h), đầu trang (t), cuối trang (b) hoặc trang riêng (p), chỗ nào vừa thì đặt.
+% Hình nào cần nằm ĐÚNG chỗ gọi nó (không được chạy) thì dùng \hinhvecodinh, cách ghi y hệt \hinhve.
+\newcommand{\vitrihinh}{!htbp}
+% Chèn hình nếu file đã có; nếu CHƯA có thì in một khung "CHÈN HÌNH: ..." để báo cáo
+% vẫn biên dịch được trong lúc chưa xuất xong ảnh. Danh sách hình cần xuất và
+% mã nguồn Mermaid / draw.io tương ứng: xem file HUONG_DAN_HINH.md cùng thư mục.
+% ---------------------------------------------------------------------------
+\newcommand{\hinhve}[4][0.9]{%
+  \edef\mohinh{\noexpand\begin{figure}[\vitrihinh]}\mohinh % thay \vitrihinh bằng chữ thật rồi mới mở môi trường figure
+    \centering
+    \IfFileExists{Hinhve/#2}%
+      {\includegraphics[width=#1\linewidth,height=0.72\textheight,keepaspectratio]{Hinhve/#2}}%
+      {\fbox{\parbox{0.85\linewidth}{\centering\vspace{1.5cm}%
+        \textbf{CHÈN HÌNH:} \texttt{Hinhve/\detokenize{#2}}\\[2pt]%
+        \small (xem HUONG\_DAN\_HINH.md)\vspace{1.5cm}}}}%
+    \caption{#3}
+    \label{#4}
+  \end{figure}}
+% H = ghim cứng tại chỗ. Cặp ngoặc nhọn kép làm cho \vitrihinh chỉ đổi trong riêng hình này.
+\newcommand{\hinhvecodinh}[4][0.9]{{\renewcommand{\vitrihinh}{H}\hinhve[#1]{#2}{#3}{#4}}}
+
+% \canchotrong{chiều cao}: nếu trang hiện tại còn ít chỗ hơn chiều cao này thì sang trang mới luôn. Đặt trước tiêu đề của các bảng đặc tả
+% use case để tiêu đề không nằm trơ một mình ở cuối trang còn bảng thì ở trang sau.
+% (Phải đo chỗ trống rồi \newpage ngay tại đây. Dùng cách "penalty" của gói needspace thì lệnh ngắt trang rơi vào trong bảng longtable
+% kế tiếp, làm thừa ra hai vạch kẻ ngang ở cuối trang này và đầu trang sau.)
+\newcommand{\canchotrong}[1]{\par\penalty0\ifdim\pagegoal<\maxdimen\ifdim\dimexpr\pagegoal-\pagetotal\relax<#1\relax\newpage\fi\fi}
+
+% \hinhvexoay[tỉ lệ]{file}{chú thích}{nhãn}: như \hinhve nhưng XOAY 90° và đặt riêng một trang – dùng cho hình rất rộng
+% (biểu đồ gói, biểu đồ lớp theo gói) để chữ trong hình to hơn khi in.
+\newcommand{\hinhvexoay}[4][0.92]{%
+  \begin{figure}[p]
+    \centering
+    \IfFileExists{Hinhve/#2}%
+      {\includegraphics[width=#1\textheight,height=\linewidth,keepaspectratio,angle=90]{Hinhve/#2}}%
+      {\fbox{\parbox{0.85\linewidth}{\centering\vspace{1.5cm}%
+        \textbf{CHÈN HÌNH:} \texttt{Hinhve/\detokenize{#2}}\\[2pt]%
+        \small (xem HUONG\_DAN\_HINH.md)\vspace{1.5cm}}}}%
+    \caption{#3}
+    \label{#4}
+  \end{figure}}
+
+% \hinhvecao{file}{chú thích}{nhãn}: hình rất CAO (biểu đồ trình tự nhiều bước), nằm riêng một trang và được chiếm gần hết chiều cao trang
+% để chữ trong hình to hơn. \hinhve thường chỉ cho cao tối đa 0.72 trang.
+\newcommand{\hinhvecao}[3]{%
+  \begin{figure}[p]
+    \centering
+    \IfFileExists{Hinhve/#1}%
+      {\includegraphics[width=\linewidth,height=0.88\textheight,keepaspectratio]{Hinhve/#1}}%
+      {\fbox{\parbox{0.85\linewidth}{\centering\vspace{1.5cm}%
+        \textbf{CHÈN HÌNH:} \texttt{Hinhve/\detokenize{#1}}\\[2pt]%
+        \small (xem HUONG\_DAN\_HINH.md)\vspace{1.5cm}}}}%
+    \caption{#2}
+    \label{#3}
+  \end{figure}}
+
+\counterwithin{figure}{chapter} % Đánh số hình ảnh kèm theo chapter. Ví dụ: Hình 1.1, 1.2,..
+
+\title{\bf \TITLE}
+\author{\AUTHOR}
+
+\setcounter{secnumdepth}{3} % Cho phép subsubsection trong report
+% \setcounter{tocdepth}{3} % Chèn subsubsection vào bảng mục lục
+
+\theoremstyle{definition}
+\newtheorem{example}{Ví dụ}[chapter] % Định nghĩa môi trường ví dụ
+
+\onehalfspacing
+%Khoảng cách xuống dòng
+\setlength{\parskip}{6pt}
+%Lùi đầu dòng
+\setlength{\parindent}{15pt}
+
+
+
+% =========================== BODY ===============
+\begin{document}
+% \newgeometry{top=2cm, bottom=2cm, left=2cm, right=2cm}
+\subfile{Bia} % Phần bìa
+\subfile{Bia_lot} % Phần bìa
+
+% (26/12/2026) Bảng nằm trong môi trường table: thêm 3pt phía trên mỗi dòng, không thì dấu của chữ hoa (Ả, Đ...) chạm vào vạch kẻ.
+% Phải đặt SAU hai trang bìa: bìa cũng dùng table để xếp chữ, thêm khoảng cách vào đó là bìa lót tràn sang trang thứ hai.
+\AtBeginEnvironment{table}{\setlength{\extrarowheight}{3pt}}
+% \restoregeometry
+
+% ===================================================
+\pagenumbering{roman}
+% \pagestyle{empty} % Header và footer rỗng
+%\newpage
+%\subfile{chapters/0_1_subject.tex}
+
+\newpage
+\pagenumbering{gobble}
+\subfile{Chuong/0_2_Loi_cam_on.tex}
+
+\newpage
+\pagenumbering{gobble}
+\subfile{Chuong/0_3_Tom_tat_noi_dung.tex}
+
+\newpage
+\pagenumbering{gobble}
+\subfile{Chuong/0_4_Tom_tat_noi_dung_English.tex}
+
+% ===================================================
+% \pagestyle{empty} % Header và footer rỗng
+\newpage
+\pagenumbering{roman} % Xóa page numbering ở cuối trang
+\renewcommand*\contentsname{MỤC LỤC}
+
+\titlecontents{chapter}
+    [0.0cm]             % left margin
+    {\bfseries\vspace{0.3cm}}                  % above code
+    {{\bfseries{\scshape}
+    CHƯƠNG \thecontentslabel.\ }}
+    % numbered format
+    {}         % unnumbered format
+    {\titlerule*[0.3pc]{.}\contentspage}         % filler-page-format, e.g dots
+
+    
+\titlecontents{section}
+    [0.0cm]             % left margin
+    {\vspace{0.3cm}}                  % above code
+    {\thecontentslabel \ } % numbered format
+    {}         % unnumbered format
+    {\titlerule*[0.3pc]{.}\contentspage}         % filler-page-format, e.g dots
+    
+\titlecontents{subsection}
+    [1.0cm]             % left margin
+    {\vspace{0.3cm}}                  % above code
+    {\thecontentslabel \ } % numbered format
+    {}         % unnumbered format
+    {\titlerule*[0.3pc]{.}\contentspage}         % filler-page-format, e.g dots
+
+ % Tạo mục lục tự động
+\addtocontents{toc}{\protect\thispagestyle{empty}}
+\tableofcontents 
+\thispagestyle{empty}
+\cleardoublepage
+
+% \pagenumbering{roman}
+%Tạo danh mục hình vẽ.
+\renewcommand{\listfigurename}{DANH MỤC HÌNH VẼ}
+{\let\oldnumberline\numberline
+\renewcommand{\numberline}{Hình~\oldnumberline}
+\listoffigures} 
+% \phantomsection\addcontentsline{toc}{section}{\numberline {} DANH MỤC HÌNH VẼ}
+\newpage
+
+
+ %Tạo danh mục bảng biểu.
+\renewcommand{\listtablename}{DANH MỤC BẢNG BIỂU}
+{\let\oldnumberline\numberline
+\renewcommand{\numberline}{Bảng~\oldnumberline}
+\listoftables}
+% \phantomsection\addcontentsline{toc}{section}{\numberline {} DANH MỤC BẢNG BIỂU}
+
+\glsaddall 
+ \renewcommand*{\glossaryname}{Danh sách thuật ngữ}
+\renewcommand*{\acronymname}{DANH MỤC THUẬT NGỮ VÀ TỪ VIẾT TẮT}
+\renewcommand*{\entryname}{Thuật ngữ}
+\renewcommand*{\descriptionname}{Ý nghĩa}
+\printnoidxglossaries
+ %\phantomsection\addcontentsline{toc}{section}{\numberline {} DANH MỤC THUẬT NGỮ VÀ TỪ VIẾT TẮT}
+
+% ===================================================
+
+
+\newpage
+\pagenumbering{arabic}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[RE, LO]{\leftmark}
+%\fancyhead[LE]{\rightmark}
+\fancyfoot[RE, LO]{\thepage}
+
+\chapter{GIỚI THIỆU ĐỀ TÀI}
+\label{chapter:Introduction}
+\subfile{Chuong/1_Gioi_thieu} % Phần mở đầu
+
+\newpage
+%\pagestyle{fancy} % Áp dụng header và footer
+\chapter{KHẢO SÁT VÀ PHÂN TÍCH YÊU CẦU}
+\label{chapter:Related_works}
+\subfile{Chuong/2_Khao_sat}
+
+
+\newpage
+%\pagestyle{fancy} % Áp dụng header và footer
+\chapter{NỀN TẢNG LÝ THUYẾT VÀ CÔNG NGHỆ SỬ DỤNG}
+\label{chapter:Methodology}
+\subfile{Chuong/3_Cong_nghe}
+
+\newpage
+%\pagestyle{fancy} % Áp dụng header và footer
+\chapter{THIẾT KẾ, TRIỂN KHAI VÀ ĐÁNH GIÁ HỆ THỐNG}
+\label{chapter:Experiment}
+\subfile{Chuong/4_Ket_qua_thuc_nghiem}
+
+\newpage
+%\pagestyle{fancy} % Áp dụng header và footer
+\chapter{CÁC GIẢI PHÁP VÀ ĐÓNG GÓP NỔI BẬT}
+\label{chapter:SolutionAndContribution}
+\subfile{Chuong/5_Giai_phap_dong_gop}
+\newpage
+%\pagestyle{fancy} % Áp dụng header và footer
+\chapter{KẾT LUẬN VÀ HƯỚNG PHÁT TRIỂN} %Kết luận và hướng phát triển}
+\label{chapter:conclusion}
+\subfile{Chuong/6_Ket_luan}
+
+% Chương "MỘT SỐ LƯU Ý VỀ TÀI LIỆU THAM KHẢO" của mẫu là hướng dẫn, không đưa vào đồ án (xem ở nhánh backup:
+% report_latex/Chuong/7_Luu_y_tai_lieu_tham_khao.tex).
+
+% ===================================================
+\newpage
+\renewcommand\bibname{TÀI LIỆU THAM KHẢO}
+% heading=bibintoc: tự đưa vào mục lục đúng số trang (trước đây mục lục ghi trang cuối của danh mục)
+\printbibliography[heading=bibintoc,title={TÀI LIỆU THAM KHẢO}]
+
+\clearpage\phantomsection
+\addappheadtotoc % đặt TRƯỚC \appendixpage để mục lục ghi đúng trang của tờ "PHỤ LỤC"
+\appendixpage
+\appendices
+
+% \chapter*{PHỤ LỤC} %Kết luận và hướng phát triển}
+
+%\mainmatter
+\titleformat{\chapter}[hang]{\centering\bfseries}{ \thechapter.\ }{0pt}{}[]
+\titlespacing*{\chapter}{0pt}{-20pt}{20pt}
+
+\titlecontents{chapter}
+    [0.0cm]             % left margin
+    {\bfseries\vspace{0.3cm}}                  % above code
+    {{\bfseries{\scshape} \thecontentslabel.\ }} % numbered format
+    {}         % unnumbered format
+    {\titlerule*[0.3pc]{.}\contentspage}         % filler-page-format, e.g dots
+% Mẫu của trường có phụ lục "HƯỚNG DẪN VIẾT ĐỒ ÁN TỐT NGHIỆP" chỉ để đọc, không in vào đồ án. Cần tra cứu thì xem ở nhánh backup:
+% report_latex/Chuong/Phu_luc_A.tex
+\chapter{ĐẶC TẢ USE CASE BỔ SUNG}
+\label{appendix:usecase}
+\subfile{Chuong/Phu_luc_A}
+\newpage
+\chapter{CHI TIẾT KIỂM THỬ VÀ DANH SÁCH API}
+\label{appendix:test}
+\subfile{Chuong/Phu_luc_B}
+\end{document}

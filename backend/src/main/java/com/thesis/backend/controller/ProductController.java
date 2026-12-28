@@ -13,10 +13,8 @@ import com.thesis.backend.dto.product.request.ProductAttributeUpdateRequest;
 import com.thesis.backend.dto.product.request.ProductAttributeValueRequest;
 import com.thesis.backend.dto.product.request.ProductCategoryRequest;
 import com.thesis.backend.dto.product.request.ProductCreateRequest;
-import com.thesis.backend.dto.product.request.ProductDeleteRequest;
+import com.thesis.backend.dto.product.request.ProductActiveRequest;
 import com.thesis.backend.dto.product.request.ProductStockStatusRequest;
-import com.thesis.backend.dto.product.request.ProductUnitCreateRequest;
-import com.thesis.backend.dto.product.request.ProductUnitUpdateRequest;
 import com.thesis.backend.dto.product.request.ProductUpdateRequest;
 import com.thesis.backend.dto.product.response.ProductAttributeResponse;
 import com.thesis.backend.dto.product.response.ProductAttributeValueResponse;
@@ -24,11 +22,9 @@ import com.thesis.backend.dto.product.response.ProductCategoryResponse;
 import com.thesis.backend.dto.product.response.ProductDetailResponse;
 import com.thesis.backend.dto.product.response.ProductImageResponse;
 import com.thesis.backend.dto.product.response.ProductResponse;
-import com.thesis.backend.dto.product.response.ProductUnitResponse;
 import com.thesis.backend.service.product.ProductAttributeService;
 import com.thesis.backend.service.product.ProductCategoryService;
 import com.thesis.backend.service.product.ProductService;
-import com.thesis.backend.service.product.ProductUnitService;
 import com.thesis.backend.shared.controller.BaseController;
 import com.thesis.backend.shared.filter.PagedResponse;
 import com.thesis.backend.shared.filter.TableFilterRequest;
@@ -36,6 +32,7 @@ import com.thesis.backend.shared.filter.TableFilterRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
+/** Địa chỉ API của sản phẩm, danh mục và thuộc tính. Quyền được kiểm tra trong từng service. */
 @RestController
 @RequestMapping("/product")
 @RequiredArgsConstructor
@@ -43,7 +40,6 @@ public class ProductController extends BaseController {
     private final ProductService _productService;
     private final ProductCategoryService _productCategoryService;
     private final ProductAttributeService _productAttributeService;
-    private final ProductUnitService _productUnitService;
 
     @PostMapping("/search")
     public ResponseEntity<PagedResponse<ProductResponse>> search(
@@ -82,18 +78,12 @@ public class ProductController extends BaseController {
         return ResponseEntity.ok(_productService.updateStockStatus(getUserHeader(), shopId, id, request));
     }
 
-    @DeleteMapping("/{id}")
-    public ResponseEntity<Boolean> delete(
-            @PathVariable UUID id,
-            @RequestParam("shop_id") UUID shopId) {
-        return ResponseEntity.ok(_productService.delete(getUserHeader(), shopId, id));
-    }
-
-    @PostMapping("/delete")
-    public ResponseEntity<Boolean> deleteAll(
+    /** Ngừng kinh doanh hoặc kinh doanh lại, một hay nhiều sản phẩm. Không có API xoá hẳn. */
+    @PatchMapping("/active")
+    public ResponseEntity<Boolean> updateActive(
             @RequestParam("shop_id") UUID shopId,
-            @Valid @RequestBody ProductDeleteRequest request) {
-        return ResponseEntity.ok(_productService.deleteAll(getUserHeader(), shopId, request));
+            @Valid @RequestBody ProductActiveRequest request) {
+        return ResponseEntity.ok(_productService.updateActive(getUserHeader(), shopId, request));
     }
 
     @PostMapping(path = "/image", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -182,30 +172,5 @@ public class ProductController extends BaseController {
             @PathVariable UUID valueId,
             @RequestParam("shop_id") UUID shopId) {
         return ResponseEntity.ok(_productAttributeService.deleteValue(getUserHeader(), shopId, id, attributeId, valueId));
-    }
-
-    @PostMapping("/{id}/unit")
-    public ResponseEntity<ProductUnitResponse> createUnit(
-            @PathVariable UUID id,
-            @RequestParam("shop_id") UUID shopId,
-            @Valid @RequestBody ProductUnitCreateRequest request) {
-        return ResponseEntity.ok(_productUnitService.create(getUserHeader(), shopId, id, request));
-    }
-
-    @PutMapping("/{id}/unit/{unitId}")
-    public ResponseEntity<ProductUnitResponse> updateUnit(
-            @PathVariable UUID id,
-            @PathVariable UUID unitId,
-            @RequestParam("shop_id") UUID shopId,
-            @Valid @RequestBody ProductUnitUpdateRequest request) {
-        return ResponseEntity.ok(_productUnitService.update(getUserHeader(), shopId, id, unitId, request));
-    }
-
-    @DeleteMapping("/{id}/unit/{unitId}")
-    public ResponseEntity<Boolean> deleteUnit(
-            @PathVariable UUID id,
-            @PathVariable UUID unitId,
-            @RequestParam("shop_id") UUID shopId) {
-        return ResponseEntity.ok(_productUnitService.delete(getUserHeader(), shopId, id, unitId));
     }
 }

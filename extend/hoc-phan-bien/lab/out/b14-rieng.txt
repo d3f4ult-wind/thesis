@@ -1,0 +1,2 @@
+$ grep -rn "REQUIRES_NEW)" backend/src/main/java/com/thesis/backend/service
+backend/src/main/java/com/thesis/backend/service/errorlog/ErrorLogService.java:75:    @Transactional(propagation = Propagation.REQUIRES_NEW)

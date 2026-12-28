@@ -4,9 +4,10 @@ import { ShopPicker } from "@/components/shops/shop-picker";
 
 export const metadata: Metadata = { title: "Chọn cửa hàng" };
 
+/** Chọn cửa hàng, cho người làm ở nhiều nơi. */
 export default function ShopsPage() {
   return (
-    <SimpleShell hasHomeLink>
+    <SimpleShell>
       <ShopPicker />
     </SimpleShell>
   );

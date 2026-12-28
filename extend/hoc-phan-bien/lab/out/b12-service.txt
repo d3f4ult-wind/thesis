@@ -1,0 +1,16 @@
+$ ls backend/src/main/java/com/thesis/backend/service
+account
+ai
+auth
+cache
+code
+errorlog
+excel
+history
+product
+sale
+shop
+statistic
+stock
+storage
+supplier

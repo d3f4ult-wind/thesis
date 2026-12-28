@@ -6,6 +6,7 @@ import org.springframework.context.annotation.Configuration;
 
 import io.minio.MinioClient;
 
+/** Nối tới MinIO, kho chứa ảnh sản phẩm. Địa chỉ và mật khẩu lấy từ file .env. */
 @Configuration
 public class MinioConfig {
     @Value("${minio.url}")

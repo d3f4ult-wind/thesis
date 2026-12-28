@@ -1,7 +1,9 @@
 "use client";
 
-import { useState } from "react";
+/** Danh sách món để chọn khi bán: ô tìm kiếm (gõ không dấu cũng ra), nút lọc danh mục, và các món đang kinh doanh. */
+import { useEffect, useEffectEvent, useState } from "react";
 import { Plus, Search } from "lucide-react";
+import { ProductPhoto } from "@/components/products/product-photo";
 import { UNCATEGORIZED } from "@/components/products/use-products";
 import { CategoryFilter } from "@/components/sales/category-filter";
 import { ProductSummary } from "@/components/sales/product-summary";
@@ -10,21 +12,25 @@ import { Button } from "@/components/ui/button";
 import { CONTROL_CLASS } from "@/components/ui/field";
 import { Skeleton } from "@/components/ui/skeleton";
 import { searchProducts } from "@/lib/products";
+import { PRODUCT_ACTIVE } from "@/lib/stock";
 import { useQuery } from "@/lib/use-query";
 import { cn } from "@/lib/utils";
 import type { FilterItem } from "@/types/paging";
 import type { Product, ProductField } from "@/types/warehouse";
 
+/** Món đã ngừng kinh doanh thì không hiện để bán. */
 function toFilters(categoryId: string): FilterItem<ProductField>[] {
-  if (!categoryId) return [];
-  if (categoryId === UNCATEGORIZED) return [{ name: "product_category_id", type: "NULL" }];
-  return [{ name: "product_category_id", type: "EQUAL", value: categoryId }];
+  if (!categoryId) return [PRODUCT_ACTIVE];
+  if (categoryId === UNCATEGORIZED) return [PRODUCT_ACTIVE, { name: "product_category_id", type: "NULL" }];
+  return [PRODUCT_ACTIVE, { name: "product_category_id", type: "EQUAL", value: categoryId }];
 }
 
 interface SaleProductPickerProps {
   shopId: string;
   version?: number;
   className?: string;
+  /** Gọi mỗi khi danh sách tải xong, để giỏ hàng cập nhật tồn và giá mới. */
+  onLoaded?: (products: Product[]) => void;
   onSelect: (product: Product) => void;
 }
 
@@ -32,6 +38,7 @@ export function SaleProductPicker({
   shopId,
   version = 0,
   className,
+  onLoaded,
   onSelect,
 }: SaleProductPickerProps) {
   const query = useStockQuery();
@@ -40,6 +47,11 @@ export function SaleProductPicker({
     `sale-products:${version}:${shopId}:${categoryId}:${JSON.stringify(query.paging)}`,
     (signal) => searchProducts(shopId, { filters: toFilters(categoryId), ...query.paging }, signal),
   );
+  // useEffectEvent: gọi được onLoaded mới nhất mà không phải chạy lại effect mỗi khi giỏ hàng thay đổi
+  const handleLoaded = useEffectEvent((products: Product[]) => onLoaded?.(products));
+  useEffect(() => {
+    if (data) handleLoaded(data.items);
+  }, [data]);
   const pageCount = data ? Math.ceil(data.total_items / query.paging.page_size) : 1;
 
   return (
@@ -94,14 +106,20 @@ export function SaleProductPicker({
         ) : (
           <ul className={cn("divide-y divide-zinc-200", isLoading && "opacity-50")}>
             {data.items.map((product) => (
-              <li key={product.id}>
+              <li key={product.id} className="flex items-center hover:bg-yellow-50">
+                {/* Ảnh nằm ngoài nút Thêm, vì bấm vào ảnh là để xem ảnh lớn chứ không phải cho món đó vào đơn */}
+                {product.image_url && (
+                  <span className="flex shrink-0 pl-3">
+                    <ProductPhoto name={product.name} imageUrl={product.image_url} className="size-10" />
+                  </span>
+                )}
                 <button
                   type="button"
                   aria-label={`Thêm ${product.name} vào đơn`}
                   onClick={() => onSelect(product)}
-                  className="flex w-full items-center gap-3 px-3 py-2.5 text-left text-sm hover:bg-yellow-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-yellow-500"
+                  className="flex min-w-0 flex-1 items-center gap-3 px-3 py-2.5 text-left text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-yellow-500"
                 >
-                  <ProductSummary product={product} />
+                  <ProductSummary product={product} hasImage={!product.image_url} />
                   <Plus className="size-4 shrink-0 text-amber-700" strokeWidth={1.75} aria-hidden />
                 </button>
               </li>

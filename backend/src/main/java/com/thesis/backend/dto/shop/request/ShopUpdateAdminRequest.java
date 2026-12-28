@@ -10,6 +10,7 @@ import jakarta.validation.constraints.NotNull;
 import lombok.Getter;
 import lombok.Setter;
 
+/** Quản trị viên đổi tên cửa hàng và danh sách người làm. */
 @Getter
 @Setter
 public class ShopUpdateAdminRequest extends ShopUpdateRequest {

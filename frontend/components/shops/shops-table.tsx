@@ -1,5 +1,6 @@
 "use client";
 
+/** Bảng các cửa hàng, dùng ở phần quản trị. */
 import { ArrowDown, ArrowUp, ChevronsUpDown, Pencil, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";

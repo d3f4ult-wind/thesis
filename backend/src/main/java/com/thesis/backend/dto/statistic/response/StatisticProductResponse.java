@@ -1,11 +1,13 @@
 package com.thesis.backend.dto.statistic.response;
 
+import java.math.BigDecimal;
 import java.util.UUID;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 
 import lombok.*;
 
+/** Doanh thu của một sản phẩm. */
 @Data
 @Builder
 @AllArgsConstructor
@@ -27,7 +29,7 @@ public class StatisticProductResponse {
     private Long orderCount;
 
     @JsonProperty("quantity")
-    private Long quantity;
+    private BigDecimal quantity;
 
     @JsonProperty("revenue")
     private Long revenue;

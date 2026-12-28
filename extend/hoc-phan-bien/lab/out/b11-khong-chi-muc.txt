@@ -1,0 +1,15 @@
+$ EXPLAIN (ANALYZE, COSTS OFF, TIMING OFF) SELECT sum(amount) FROM stock WHERE product_id = (SELECT id FROM product WHERE code = 'THU00200');
+                     QUERY PLAN                      
+-----------------------------------------------------
+ Aggregate (actual rows=1 loops=1)
+   InitPlan 1 (returns $0)
+     ->  Seq Scan on product (actual rows=1 loops=1)
+           Filter: ((code)::text = 'THU00200'::text)
+           Rows Removed by Filter: 401
+   ->  Seq Scan on stock (actual rows=100 loops=1)
+         Filter: (product_id = $0)
+         Rows Removed by Filter: 39908
+ Planning Time: 0.076 ms
+ Execution Time: 2.343 ms
+(10 rows)
+

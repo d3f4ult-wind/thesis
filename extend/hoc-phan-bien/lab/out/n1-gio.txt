@@ -1,0 +1,7 @@
+$ grep -n localStorage frontend/lib/cart.ts
+7: * Mọi chỗ đọc ghi đều nằm trong try/catch, vì có chế độ trình duyệt chặn localStorage. Khi đó chỉ mất phần "nhớ",
+30:    const saved = JSON.parse(localStorage.getItem(KEY_PREFIX + shopId) ?? "null") as Partial<OrderDraft> | null;
+50:    if (isEmpty) localStorage.removeItem(KEY_PREFIX + shopId);
+51:    else localStorage.setItem(KEY_PREFIX + shopId, JSON.stringify(draft));
+60:    Object.keys(localStorage)
+62:      .forEach((key) => localStorage.removeItem(key));

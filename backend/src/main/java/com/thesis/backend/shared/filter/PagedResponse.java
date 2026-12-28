@@ -11,6 +11,7 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+/** Một trang của danh sách dài, kèm tổng số dòng để giao diện vẽ nút chuyển trang. */
 @Data
 @AllArgsConstructor
 @NoArgsConstructor

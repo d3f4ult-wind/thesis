@@ -1,0 +1,58 @@
+%% USE CASE – Phân hệ Tài khoản, đăng nhập và cửa hàng. Sinh từ gen_usecase.py (27/12/2026) – bản phụ: Mermaid không có kiểu use case,
+%% nên tác nhân vẽ bằng hình chữ nhật, use case bằng hình viên thuốc. Bản chính: usecase.drawio.
+%% Nét liền không mũi tên = tác nhân thực hiện use case; «include»: gốc -> phần luôn làm kèm;
+%% «extend»: phần mở rộng -> use case gốc (chỉ xảy ra khi có điều kiện); «tổng quát hoá»: con -> cha.
+flowchart LR
+    ND["Người dùng"]
+    NV["Nhân viên"]
+    AD["Quản trị viên"]
+    subgraph HT["Phân hệ Tài khoản, đăng nhập và cửa hàng"]
+        subgraph G0["Đăng nhập và đổi người"]
+            DN(["Đăng nhập bằng số điện thoại"])
+            DX(["Đăng xuất"])
+            DMK(["Đổi mật khẩu của mình"])
+            DPIN(["Đổi PIN của mình"])
+            DOI(["Đổi người nhanh bằng PIN"])
+            XT(["Xác thực số điện thoại và mật khẩu"])
+            CHON(["Chọn cửa hàng"])
+            KHOADN(["Khóa tạm khi sai 5 lần"])
+            KTPIN(["Kiểm tra PIN"])
+            KHOAPIN(["Khóa PIN khi sai 5 lần"])
+        end
+        subgraph G1["Quản trị hệ thống"]
+            TAO(["Tạo tài khoản, đặt PIN"])
+            SUA(["Sửa tên, số điện thoại"])
+            KHOA(["Khóa / mở khóa tài khoản"])
+            RS(["Đặt lại mật khẩu / PIN"])
+            QL(["Quản lý tài khoản (xem danh sách)"])
+            TCH(["Tạo, sửa cửa hàng"])
+            GAN(["Gán người làm, chọn vai trò"])
+            QLCH(["Quản lý cửa hàng (xem danh sách)"])
+            DXL(["Đánh dấu lỗi đã xử lý / mở lại"])
+            NKT(["Xem nhật ký tài khoản"])
+            NKL(["Xem nhật ký lỗi hệ thống"])
+        end
+    end
+    ND --- DN
+    ND --- DX
+    ND --- DMK
+    NV --- DPIN
+    NV --- DOI
+    AD --- QL
+    AD --- QLCH
+    AD --- NKL
+    AD --- NKT
+    NV -->|"«tổng quát hoá»"| ND
+    AD -->|"«tổng quát hoá»"| ND
+    DN -.->|"«include»"| XT
+    KHOADN -.->|"«extend»"| XT
+    CHON -.->|"«extend»"| DN
+    DOI -.->|"«include»"| KTPIN
+    KHOAPIN -.->|"«extend»"| KTPIN
+    TAO -.->|"«extend»"| QL
+    SUA -.->|"«extend»"| QL
+    KHOA -.->|"«extend»"| QL
+    RS -.->|"«extend»"| QL
+    TCH -.->|"«extend»"| QLCH
+    GAN -.->|"«extend»"| QLCH
+    DXL -.->|"«extend»"| NKL

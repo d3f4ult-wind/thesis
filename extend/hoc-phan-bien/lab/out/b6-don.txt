@@ -1,0 +1,7 @@
+$ SELECT code, goods_total, discount, total_amount, paid_amount, total_amount - paid_amount AS con_no FROM sale_order ORDER BY code;
+   code   | goods_total | discount | total_amount | paid_amount | con_no 
+----------+-------------+----------+--------------+-------------+--------
+ DH000001 |     1580000 |    20000 |      1560000 |     1560000 |      0
+ DH000002 |      320000 |        0 |       320000 |      320000 |      0
+(2 rows)
+

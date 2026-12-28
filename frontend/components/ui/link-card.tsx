@@ -1,3 +1,4 @@
+/** Thẻ to bấm được, có hình, tiêu đề và mô tả. Dùng ở trang Cài đặt và trang chọn cửa hàng. */
 import Link from "next/link";
 import { ChevronRight, type LucideIcon } from "lucide-react";
 

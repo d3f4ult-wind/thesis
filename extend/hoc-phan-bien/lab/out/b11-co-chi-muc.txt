@@ -1,0 +1,17 @@
+$ EXPLAIN (ANALYZE, COSTS OFF, TIMING OFF) SELECT sum(amount) FROM stock WHERE product_id = (SELECT id FROM product WHERE code = 'THU00200');
+                                         QUERY PLAN                                         
+--------------------------------------------------------------------------------------------
+ Aggregate (actual rows=1 loops=1)
+   InitPlan 1 (returns $0)
+     ->  Seq Scan on product (actual rows=1 loops=1)
+           Filter: ((code)::text = 'THU00200'::text)
+           Rows Removed by Filter: 401
+   ->  Bitmap Heap Scan on stock (actual rows=100 loops=1)
+         Recheck Cond: (product_id = $0)
+         Heap Blocks: exact=2
+         ->  Bitmap Index Scan on idx_stock_product_id_created_at (actual rows=100 loops=1)
+               Index Cond: (product_id = $0)
+ Planning Time: 0.264 ms
+ Execution Time: 0.077 ms
+(12 rows)
+

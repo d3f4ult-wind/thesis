@@ -1,0 +1,29 @@
+%%{init: {"theme":"neutral","themeVariables":{"noteBkgColor":"#f2f2f2","noteTextColor":"#000000","noteBorderColor":"#999999","actorLineColor":"#888888","signalColor":"#000000","signalTextColor":"#000000","actorTextColor":"#000000","labelTextColor":"#000000","loopTextColor":"#000000"},"sequence":{"mirrorActors":false,"actorMargin":14,"width":140,"height":68,"boxMargin":6,"noteMargin":8,"messageMargin":28,"wrap":true,"messageFontSize":18,"noteFontSize":17,"actorFontSize":18}}}%%
+%% SEQUENCE – ĐỔI NGƯỜI ĐANG LÀM BẰNG PIN (Chương 5, mục 5.3 – Hình "seq_doi_nguoi_pin.png"). Khớp AuthService.getSwitchable, switchAccount. 28/12/2026.
+sequenceDiagram
+    actor U as Người sắp bán
+    participant FE as Giao diện web
+    participant C as AuthController
+    participant S as AuthService
+    participant R as Redis
+    participant DB as PostgreSQL
+
+    U->>FE: Bấm "Đổi người"
+    FE->>C: GET /auth/switchable
+    C->>S: getSwitchable(người đang làm)
+    S->>DB: Người làm chung cửa hàng, đã có PIN, chưa bị khóa
+    S-->>FE: Mã và tên, không có số điện thoại
+    U->>FE: Chọn tên mình, gõ mã PIN
+    FE->>C: POST /auth/switch
+    C->>S: switchAccount(người cần đổi, PIN)
+    S->>R: Refresh token có đúng của người đang làm không
+    S->>R: Đếm trước 1 lần gõ PIN sai cho người cần đổi
+    S->>DB: Lấy lại danh sách được đổi, lấy PIN đã băm
+    alt PIN sai
+        S-->>FE: 403, sai 5 lần thì khóa đổi người vào tài khoản này
+    else PIN đúng
+        S->>R: Xóa số lần sai, hủy token của người cũ trên máy này
+        S->>R: Lưu token của người mới
+        S-->>FE: Access token, cookie của người mới
+        FE-->>U: Đang làm bằng tên mới, giỏ hàng vẫn còn
+    end

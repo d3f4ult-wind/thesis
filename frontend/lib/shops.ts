@@ -1,5 +1,6 @@
+/** Cửa hàng. Quản trị viên tạo cửa hàng và gán người, chủ sửa thông tin in trên hoá đơn. */
 import type { PagedResponse, TableFilterRequest } from "@/types/paging";
-import type { Shop, ShopAccount, ShopField, ShopSaveRequest } from "@/types/warehouse";
+import type { Shop, ShopAccount, ShopField, ShopInfoRequest, ShopSaveRequest } from "@/types/warehouse";
 import { request } from "@/lib/api";
 import { loadAllPages } from "@/lib/paging";
 
@@ -22,8 +23,8 @@ export function updateShopAsAdmin(id: string, body: ShopSaveRequest) {
   return request<Shop>(`/admin/shop/${id}`, { method: "PATCH", body });
 }
 
-export function updateShop(id: string, name: string) {
-  return request<Shop>(`/shop/${id}`, { method: "PATCH", body: { name } });
+export function updateShop(id: string, body: ShopInfoRequest) {
+  return request<Shop>(`/shop/${id}`, { method: "PATCH", body });
 }
 
 export function deleteShop(id: string) {

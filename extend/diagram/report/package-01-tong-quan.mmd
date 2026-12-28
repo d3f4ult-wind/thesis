@@ -1,0 +1,31 @@
+%%{init: {"theme":"neutral","themeVariables":{"fontSize":"17px","primaryColor":"#ffffff","primaryBorderColor":"#333333","primaryTextColor":"#000000","lineColor":"#333333","clusterBkg":"#ffffff","clusterBorder":"#555555","edgeLabelBackground":"#ffffff"},"flowchart":{"nodeSpacing":24,"rankSpacing":36,"padding":9,"curve":"linear"}}}%%
+%% BIỂU ĐỒ GÓI – bản Mermaid của package-01-tong-quan.puml (27/12/2026). Mermaid không có ký hiệu gói UML nên dùng khung.
+%% Gần như gói con nào của service cũng gọi shop (kiểm tra vai trò) và history (ghi nhật ký), không vẽ mũi tên cho đỡ rối.
+flowchart TB
+    frontend -. REST .-> controller
+    subgraph BE["com.thesis.backend"]
+        config; middleware; controller; worker
+        subgraph service
+            sale; statistic; ai; account; excel; product; stock; auth; supplier; code; storage; cache
+            chung["shop, history"]; errorlog
+        end
+        mapper; repository; entity; dto; shared
+    end
+    DB[("PostgreSQL")]
+    RD[("Redis")]
+    MN[("MinIO")]
+    config -.-> middleware
+    middleware -.-> auth & errorlog
+    controller -.-> service
+    worker -.-> storage
+    service -.-> repository & mapper & shared
+    mapper -.-> dto
+    repository -.-> entity & DB
+    account -.-> auth -.-> cache -.-> RD
+    storage -.-> MN
+    sale -.-> stock & code
+    statistic -.-> excel
+    ai -.-> excel & storage
+    excel -.-> product & stock
+    product -.-> stock & supplier & storage & code
+    stock -.-> product & supplier & code

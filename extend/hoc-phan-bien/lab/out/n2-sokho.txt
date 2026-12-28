@@ -1,0 +1,13 @@
+$ SELECT seq, type, amount, balance, note FROM stock ORDER BY seq;
+ seq | type | amount | balance |        note        
+-----+------+--------+---------+--------------------
+   1 |    0 |  10.00 |   10.00 | Tồn ban đầu
+   2 |    0 |  20.00 |   20.00 | Tồn ban đầu
+   3 |    3 |   5.00 |   15.00 | Nhập hàng PN000001
+   4 |    1 |  -2.00 |   13.00 | Đơn hàng DH000001
+   5 |    1 |  -3.50 |   16.50 | Đơn hàng DH000001
+   6 |    1 |  -1.00 |   12.00 | Đơn hàng DH000002
+   7 |    2 |   1.00 |   13.00 | Hủy đơn DH000002
+   8 |    4 |  -1.00 |   12.00 | 1 cái vỡ vòi
+(8 rows)
+

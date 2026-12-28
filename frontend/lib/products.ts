@@ -1,4 +1,5 @@
-import type { PagedResponse, TableFilterRequest } from "@/types/paging";
+/** Sản phẩm, danh mục, thuộc tính và biến thể. */
+import type { FilterItem, PagedResponse, TableFilterRequest } from "@/types/paging";
 import type {
   Product,
   ProductAttribute,
@@ -7,11 +8,11 @@ import type {
   ProductCreateRequest,
   ProductDetail,
   ProductField,
-  ProductUnit,
   ProductUpdateRequest,
   VariantCreateRequest,
 } from "@/types/warehouse";
 import { request } from "@/lib/api";
+import { compressImage, PRODUCT_LIMIT } from "@/lib/image";
 import { loadAllPages } from "@/lib/paging";
 
 function url(shopId: string, path = "") {
@@ -22,13 +23,29 @@ export function searchProducts(shopId: string, body: TableFilterRequest<ProductF
   return request<PagedResponse<Product>>(url(shopId, "/search"), { method: "POST", body, signal });
 }
 
-export async function getVariants(shopId: string, parentIds: string[], signal?: AbortSignal): Promise<Product[]> {
+/** Tìm đúng một món theo id. Trang chi tiết (getProduct) chỉ chủ gọi được, hàm này thì nhân viên cũng dùng được. */
+export async function findProduct(shopId: string, id: string, signal?: AbortSignal): Promise<Product | undefined> {
+  const body: TableFilterRequest<ProductField> = {
+    filters: [{ name: "id", type: "EQUAL", value: id }],
+    page_index: 1,
+    page_size: 1,
+  };
+  return (await searchProducts(shopId, body, signal)).items[0];
+}
+
+/** Biến thể của các sản phẩm gốc đang hiện trên trang. filters để lọc thêm, ví dụ chỉ lấy món đang bán. */
+export async function getVariants(
+  shopId: string,
+  parentIds: string[],
+  filters: FilterItem<ProductField>[],
+  signal?: AbortSignal,
+): Promise<Product[]> {
   if (parentIds.length === 0) return [];
   return loadAllPages((paging) =>
     searchProducts(
       shopId,
       {
-        filters: [{ name: "parent_id", type: "IN", values: parentIds }],
+        filters: [...filters, { name: "parent_id", type: "IN", values: parentIds }],
         sort: { name: "created_at", direction: "ASC" },
         ...paging,
       },
@@ -57,17 +74,14 @@ export function updateStockStatus(shopId: string, id: string, hasStock: boolean)
   return request<Product>(url(shopId, `/${id}/stock-status`), { method: "PATCH", body: { has_stock: hasStock } });
 }
 
-export function deleteProduct(shopId: string, id: string) {
-  return request<boolean>(url(shopId, `/${id}`), { method: "DELETE" });
+/** Ngừng kinh doanh hoặc kinh doanh lại. Không xoá sản phẩm, vì đơn hàng cũ và sổ kho vẫn cần tới nó. */
+export function updateProductActive(shopId: string, ids: string[], isActive: boolean) {
+  return request<boolean>(url(shopId, "/active"), { method: "PATCH", body: { ids, is_active: isActive } });
 }
 
-export function deleteProducts(shopId: string, ids: string[]) {
-  return request<boolean>(url(shopId, "/delete"), { method: "POST", body: { ids } });
-}
-
-export function uploadProductImage(shopId: string, file: File) {
+export async function uploadProductImage(shopId: string, file: File) {
   const body = new FormData();
-  body.append("file", file);
+  body.append("file", await compressImage(file, PRODUCT_LIMIT));
   return request<{ image_url: string }>(url(shopId, "/image"), { method: "POST", body });
 }
 
@@ -115,25 +129,4 @@ export function updateAttributeValue(shopId: string, productId: string, attribut
 
 export function deleteAttributeValue(shopId: string, productId: string, attributeId: string, id: string) {
   return request<boolean>(url(shopId, `/${productId}/attribute/${attributeId}/value/${id}`), { method: "DELETE" });
-}
-
-export function createUnit(
-  shopId: string,
-  productId: string,
-  body: { parent_id: string | null; name: string; conversion_rate: number | null },
-) {
-  return request<ProductUnit>(url(shopId, `/${productId}/unit`), { method: "POST", body });
-}
-
-export function updateUnit(
-  shopId: string,
-  productId: string,
-  id: string,
-  body: { name: string; conversion_rate: number | null },
-) {
-  return request<ProductUnit>(url(shopId, `/${productId}/unit/${id}`), { method: "PUT", body });
-}
-
-export function deleteUnit(shopId: string, productId: string, id: string) {
-  return request<boolean>(url(shopId, `/${productId}/unit/${id}`), { method: "DELETE" });
 }

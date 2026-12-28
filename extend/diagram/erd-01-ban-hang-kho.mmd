@@ -1,0 +1,93 @@
+%%{init: {"theme":"neutral","themeVariables":{"fontSize":"15px","primaryColor":"#ffffff","mainBkg":"#ffffff","primaryBorderColor":"#333333","primaryTextColor":"#000000","lineColor":"#333333","attributeBackgroundColorOdd":"#ffffff","attributeBackgroundColorEven":"#f2f2f2","rowOdd":"#ffffff","rowEven":"#f2f2f2"},"er":{"layoutDirection":"LR","entityPadding":4,"nodeSpacing":46,"rankSpacing":48}}}%%
+%% ERD PHẦN BÁN HÀNG VÀ KHO (Chương 4, mục 4.2.3 – Hình "erd.png"). 27/12/2026.
+%% Nguồn: backend/src/main/resources/db/migration V0001 đến V0018 (đọc lại từ database sau khi chạy hết các file).
+%% PK = khóa chính, FK = khóa ngoại, UK = không được trùng trong một cửa hàng. Tiền: BIGINT đồng; số lượng: NUMERIC(12,2).
+%% Bảng nào cũng có thêm shop_id (cửa hàng), lược bớt cùng updated_at, product_code, sort_order, description cho hình đủ to. Phần còn lại ở erd-02-tai-khoan-san-pham.mmd.
+erDiagram
+    direction LR
+    sale_order {
+        uuid id PK
+        varchar code UK "mã đơn DH000001"
+        timestamptz created_at "giờ bán"
+        uuid account_id FK "người bán"
+        varchar customer_name
+        varchar customer_phone
+        bigint goods_total "tiền hàng"
+        bigint discount "giảm giá"
+        bigint total_amount "phải trả"
+        bigint paid_amount "đã trả"
+        int payment_method "tiền mặt, chuyển khoản"
+        int status "hoàn thành hoặc hủy"
+        varchar note
+        uuid client_request_id UK "mã giỏ hàng"
+        timestamptz cancelled_at
+        varchar cancel_reason
+    }
+    stock_receipt {
+        uuid id PK
+        varchar code UK "mã phiếu PN000001"
+        timestamptz created_at
+        uuid account_id FK "người lập"
+        uuid supplier_id FK "nhà phân phối"
+        bigint total_amount
+        varchar note
+        uuid client_request_id UK "mã lần bấm lưu"
+    }
+    sale_order_product {
+        uuid id PK
+        uuid sale_order_id FK
+        uuid product_id FK
+        varchar product_name "tên lúc bán"
+        varchar product_unit_name
+        numeric product_quantity
+        bigint product_sale_price "giá niêm yết"
+        bigint product_unit_price "giá bán thật"
+        bigint product_cost_price "giá nhập lúc bán"
+        bigint line_total "thành tiền"
+    }
+    stock_receipt_product {
+        uuid id PK
+        uuid stock_receipt_id FK
+        uuid product_id FK
+        varchar product_name
+        varchar product_unit_name
+        numeric quantity
+        bigint cost_price "giá nhập"
+        bigint line_total "thành tiền"
+    }
+    product {
+        uuid id PK
+        varchar code UK "mã SP000001"
+        varchar name
+        uuid product_category_id FK "danh mục"
+        uuid supplier_id FK "nhà phân phối"
+        uuid parent_id FK "sản phẩm gốc"
+        varchar unit_name "đơn vị tính"
+        bigint sale_price "giá bán"
+        bigint cost_price "giá nhập"
+        numeric min_stock "ngưỡng sắp hết"
+        boolean has_stock "có theo dõi tồn"
+        boolean is_active "còn kinh doanh"
+        text image_url "đường dẫn ảnh"
+    }
+    stock {
+        uuid id PK
+        bigint seq UK "số thứ tự dòng"
+        uuid product_id FK
+        int type "tồn đầu, bán, hủy, nhập, kiểm kê"
+        numeric amount "cộng hoặc trừ"
+        numeric balance "còn lại"
+        uuid sale_order_id FK
+        uuid stock_receipt_id FK
+        uuid account_id FK "người làm"
+        varchar note
+        timestamptz created_at
+    }
+
+    sale_order ||--|{ sale_order_product : "gồm"
+    stock_receipt ||--|{ stock_receipt_product : "gồm"
+    sale_order_product }o--|| product : "bán"
+    stock_receipt_product }o--|| product : "nhập"
+    stock }o--|| product : "sổ kho của"
+    sale_order |o--o{ stock : "trừ kho"
+    stock_receipt |o--o{ stock : "cộng kho"

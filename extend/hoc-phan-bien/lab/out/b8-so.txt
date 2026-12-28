@@ -1,0 +1,11 @@
+$ SELECT s.seq, s.type, s.amount, s.balance, a.name FROM stock s JOIN product p ON p.id = s.product_id JOIN account a ON a.id = s.account_id WHERE p.code = 'SP000001' ORDER BY s.seq;
+ seq | type | amount | balance | name 
+-----+------+--------+---------+------
+   1 |    0 |  10.00 |   10.00 | Mẹ
+   3 |    3 |   5.00 |   15.00 | Tí
+   4 |    1 |  -2.00 |   13.00 | Tí
+   6 |    1 |  -1.00 |   12.00 | Mẹ
+   7 |    2 |   1.00 |   13.00 | Mẹ
+   8 |    4 |  -1.00 |   12.00 | Mẹ
+(6 rows)
+

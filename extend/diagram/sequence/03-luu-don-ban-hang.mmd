@@ -1,0 +1,43 @@
+%%{init: {"theme":"neutral","themeVariables":{"noteBkgColor":"#f2f2f2","noteTextColor":"#000000","noteBorderColor":"#999999","actorLineColor":"#888888","signalColor":"#000000","signalTextColor":"#000000","actorTextColor":"#000000","labelTextColor":"#000000","loopTextColor":"#000000"},"sequence":{"mirrorActors":false,"actorMargin":14,"width":128,"height":68,"boxMargin":6,"noteMargin":8,"messageMargin":28,"wrap":true,"messageFontSize":18,"noteFontSize":17,"actorFontSize":18}}}%%
+%% SEQUENCE – LƯU ĐƠN BÁN HÀNG (Chương 4, mục 4.2.2 – Hình "seq_xac_nhan_don.png"). Khớp SaleOrderService.create. 28/12/2026.
+%% Phần trong khung xám chạy trong MỘT giao dịch CSDL: lỗi ở bước nào thì hủy hết.
+sequenceDiagram
+    actor U as Người bán
+    participant FE as Giao diện web
+    participant C as SaleOrder Controller
+    participant S as SaleOrder Service
+    participant K as CodeService
+    participant L as StockService Extension
+    participant DB as PostgreSQL
+
+    U->>FE: Bấm Thanh toán, nhập số tiền, Xác nhận
+    FE->>C: POST /sale-order (mã giỏ, sản phẩm, số lượng, đơn giá, tiền trả)
+    C->>C: Kiểm tra dữ liệu gửi lên
+    C->>S: create(người bán, cửa hàng, đơn)
+    rect rgb(240,240,240)
+        S->>DB: Người này có làm ở cửa hàng không
+        S->>K: generate("DH")
+        K->>DB: Khóa sổ mã của cửa hàng, lấy số tiếp theo
+        S->>DB: Tìm đơn đã lưu với cùng mã giỏ
+        alt Đã có đơn
+            S-->>FE: Trả lại đơn đã lưu
+        else Chưa có
+            S->>L: lockProducts(các sản phẩm)
+            L->>DB: SELECT ... FOR UPDATE, theo mã tăng dần
+            S->>L: getCurrentStocks()
+            L->>DB: Cộng sổ kho ra số tồn
+            S->>S: So tồn với số lượng bán
+            opt Thiếu hàng và chưa chọn "Vẫn bán"
+                S-->>FE: 409 kèm danh sách món thiếu
+            end
+            S->>S: Tính tiền từng dòng và cả đơn
+            S->>DB: Lưu đơn và các dòng hàng
+            loop Từng sản phẩm có theo dõi tồn
+                S->>L: record(trừ số lượng bán)
+                L->>DB: Thêm một dòng vào sổ kho
+            end
+        end
+    end
+    S-->>C: Đơn đã lưu
+    C-->>FE: 200, mã đơn, tổng tiền
+    FE-->>U: Báo đã lưu, nút In hóa đơn

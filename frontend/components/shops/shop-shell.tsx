@@ -1,22 +1,40 @@
 "use client";
 
+/**
+ * KHUNG TRANG CỦA MỘT CỬA HÀNG: kiểm tra người này có làm ở cửa hàng không, rồi dựng menu theo vai trò.
+ *
+ * Nhân viên thấy: Bán hàng, Đơn hàng, Sản phẩm (chỉ xem), Kho.
+ * Chủ thấy thêm: Thống kê, Cài đặt, và các nút sửa ở những trang chung.
+ */
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeftRight, ChartColumn, CircleAlert, LoaderCircle, Package, ReceiptText, Settings, ShoppingCart, Store, Warehouse } from "lucide-react";
+import {
+  ArrowLeftRight,
+  ChartColumn,
+  CircleAlert,
+  LoaderCircle,
+  Package,
+  ReceiptText,
+  Settings,
+  ShoppingCart,
+  Store,
+  Warehouse,
+} from "lucide-react";
 import { AppShell, HeaderLink } from "@/components/layout/app-shell";
 import { INITIAL_PRODUCT_QUERY } from "@/components/products/use-products";
 import { ShopContext } from "@/components/shops/shop-context";
 import { Button } from "@/components/ui/button";
 import { StateMessage } from "@/components/ui/state-message";
-import { hasRole, ROLE_MANAGE, ROLE_SALE } from "@/lib/roles";
+import { canWork, isManagerCode } from "@/lib/roles";
 import { getShops } from "@/lib/shops";
 import { useQuery } from "@/lib/use-query";
 
 export function ShopShell({ shopId, children }: { shopId: string; children: React.ReactNode }) {
   const router = useRouter();
-  const { data: shops, error, reload } = useQuery("shops", getShops);
+  const { data, error, reload } = useQuery("shops", getShops);
   const [productQuery, setProductQuery] = useState(INITIAL_PRODUCT_QUERY);
-  const shop = shops?.find((item) => item.id === shopId && hasRole(item.role_code, ROLE_MANAGE));
+  const shops = data?.filter((item) => canWork(item.role_code));
+  const shop = shops?.find((item) => item.id === shopId);
 
   if (error || (shops && !shop)) {
     return (
@@ -24,12 +42,12 @@ export function ShopShell({ shopId, children }: { shopId: string; children: Reac
         <StateMessage
           icon={CircleAlert}
           title="Không mở được cửa hàng"
-          description={error || "Cửa hàng không tồn tại hoặc không thuộc quyền quản lý của bạn."}
+          description={error || "Cửa hàng không tồn tại, hoặc bạn không làm ở cửa hàng này."}
           action={
             error ? (
               <Button onClick={reload}>Thử lại</Button>
             ) : (
-              <Button onClick={() => router.replace("/shops")}>Chọn cửa hàng khác</Button>
+              <Button onClick={() => router.replace("/")}>Về trang đầu</Button>
             )
           }
         />
@@ -37,7 +55,7 @@ export function ShopShell({ shopId, children }: { shopId: string; children: Reac
     );
   }
 
-  if (!shop) {
+  if (!shops || !shop) {
     return (
       <main role="status" aria-label="Đang tải" className="flex min-h-dvh items-center justify-center">
         <LoaderCircle className="size-6 animate-spin text-amber-700" strokeWidth={1.75} aria-hidden />
@@ -45,22 +63,21 @@ export function ShopShell({ shopId, children }: { shopId: string; children: Reac
     );
   }
 
+  const isManager = isManagerCode(shop.role_code);
   return (
-    <ShopContext value={{ shop, reloadShop: reload, productQuery, setProductQuery }}>
+    <ShopContext value={{ shop, isManager, reloadShop: reload, productQuery, setProductQuery }}>
       <AppShell
         title={shop.name}
         icon={Store}
         items={[
-          ...(hasRole(shop.role_code, ROLE_SALE)
-            ? [{ href: `/sales?shop_id=${shopId}`, label: "Bán hàng", icon: ShoppingCart }]
-            : []),
+          { href: `/shops/${shopId}/sales`, label: "Bán hàng", icon: ShoppingCart },
           { href: `/shops/${shopId}/orders`, label: "Đơn hàng", icon: ReceiptText },
           { href: `/shops/${shopId}/products`, label: "Sản phẩm", icon: Package },
           { href: `/shops/${shopId}/stock`, label: "Kho", icon: Warehouse },
-          { href: `/shops/${shopId}/statistics`, label: "Thống kê", icon: ChartColumn },
+          ...(isManager ? [{ href: `/shops/${shopId}/statistics`, label: "Thống kê", icon: ChartColumn }] : []),
         ]}
-        footerItems={[{ href: `/shops/${shopId}/settings`, label: "Cài đặt", icon: Settings }]}
-        headerActions={<HeaderLink href="/shops" label="Đổi cửa hàng" icon={ArrowLeftRight} />}
+        footerItems={isManager ? [{ href: `/shops/${shopId}/settings`, label: "Cài đặt", icon: Settings }] : []}
+        headerActions={shops.length > 1 && <HeaderLink href="/shops" label="Đổi cửa hàng" icon={ArrowLeftRight} />}
       >
         {children}
       </AppShell>

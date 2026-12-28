@@ -12,6 +12,7 @@ import com.thesis.backend.repository.statistic.StatisticRepository.ProductRow;
 import com.thesis.backend.repository.statistic.StatisticRepository.StockAlertRow;
 import com.thesis.backend.repository.statistic.StatisticRepository.TotalRow;
 
+/** Đổi kết quả câu SQL thống kê thành dạng trả về cho giao diện. */
 @Mapper(componentModel = "spring")
 public interface StatisticMapper {
     StatisticSummaryResponse toSummaryResponse(TotalRow row);

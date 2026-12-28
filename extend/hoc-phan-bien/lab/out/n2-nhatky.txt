@@ -1,0 +1,19 @@
+$ SELECT account_name, action FROM action_history ORDER BY created_at;
+ account_name  |         action          
+---------------+-------------------------
+ Quản trị viên | Tạo tài khoản
+ Quản trị viên | Tạo tài khoản
+ Quản trị viên | Tạo cửa hàng
+ Quản trị viên | Thêm người vào cửa hàng
+ Quản trị viên | Thêm người vào cửa hàng
+ Mẹ            | Tạo mới
+ Mẹ            | Tạo mới
+ Mẹ            | Tạo mới
+ Tí            | Nhập hàng
+ Mẹ            | Thu nợ
+ Mẹ            | Hủy đơn
+ Mẹ            | Kiểm kê
+ Mẹ            | Đổi giá
+ Mẹ            | Ngừng
+(14 rows)
+

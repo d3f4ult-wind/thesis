@@ -1,0 +1,5 @@
+$ grep -nE "ddl-auto|open-in-view|lock_timeout|swagger-ui" backend/src/main/resources/application.properties
+21:springdoc.swagger-ui.enabled=${SWAGGER_ENABLED:false}
+41:spring.jpa.hibernate.ddl-auto=validate
+45:spring.jpa.open-in-view=false
+50:spring.datasource.hikari.connection-init-sql=SET lock_timeout = '10s'

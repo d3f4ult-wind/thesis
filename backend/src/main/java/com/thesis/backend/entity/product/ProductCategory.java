@@ -8,6 +8,7 @@ import com.thesis.backend.entity.shop.Shop;
 import jakarta.persistence.*;
 import lombok.*;
 
+/** Danh mục sản phẩm: "Gạch ốp lát", "Điện nước". Tên không trùng nhau trong một cửa hàng (V0013). */
 @Entity
 @Table(name = "product_category")
 @Getter

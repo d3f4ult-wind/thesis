@@ -1,5 +1,6 @@
 package com.thesis.backend.mapper.product;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
 
@@ -13,22 +14,21 @@ import com.thesis.backend.dto.product.response.ProductAttributeResponse;
 import com.thesis.backend.dto.product.response.ProductAttributeValueResponse;
 import com.thesis.backend.dto.product.response.ProductCategoryResponse;
 import com.thesis.backend.dto.product.response.ProductResponse;
-import com.thesis.backend.dto.product.response.ProductUnitResponse;
 import com.thesis.backend.entity.product.Product;
 import com.thesis.backend.entity.product.ProductAttribute;
 import com.thesis.backend.entity.product.ProductAttributeValue;
 import com.thesis.backend.entity.product.ProductCategory;
-import com.thesis.backend.entity.product.ProductUnit;
 
+/** Đổi sản phẩm trong database thành dạng trả về, và chép dữ liệu form vào sản phẩm khi sửa. */
 @Mapper(componentModel = "spring")
 public interface ProductMapper {
     @Mapping(target = "shopId", source = "product.shop.id")
     @Mapping(target = "parentId", source = "product.parent.id")
     @Mapping(target = "productCategoryId", source = "product.productCategory.id")
-    @Mapping(target = "unitId", source = "product.unit.id")
+    @Mapping(target = "supplierId", source = "product.supplier.id")
     @Mapping(target = "attributeValueIds", source = "attributeValueIds")
     @Mapping(target = "stock", source = "stock")
-    ProductResponse toResponse(Product product, List<UUID> attributeValueIds, Long stock);
+    ProductResponse toResponse(Product product, List<UUID> attributeValueIds, BigDecimal stock);
 
     @BeanMapping(ignoreByDefault = true)
     @Mapping(target = "name", expression = "java(request.getName().trim())")
@@ -46,9 +46,4 @@ public interface ProductMapper {
     ProductAttributeResponse toAttributeResponse(ProductAttribute attribute, List<ProductAttributeValue> values);
 
     ProductAttributeValueResponse toAttributeValueResponse(ProductAttributeValue value);
-
-    @Mapping(target = "parentId", source = "parent.id")
-    ProductUnitResponse toUnitResponse(ProductUnit unit);
-
-    List<ProductUnitResponse> toUnitResponses(List<ProductUnit> units);
 }

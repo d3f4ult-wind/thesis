@@ -1,0 +1,6 @@
+$ docker compose config --services
+minio
+postgres
+redis
+backend
+frontend

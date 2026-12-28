@@ -1,0 +1,25 @@
+%%{init: {"theme":"neutral","themeVariables":{"fontSize":"17px","primaryColor":"#ffffff","primaryBorderColor":"#333333","primaryTextColor":"#000000","lineColor":"#333333","edgeLabelBackground":"#ffffff"},"flowchart":{"nodeSpacing":34,"rankSpacing":26,"padding":8,"wrappingWidth":420,"curve":"linear"}}}%%
+%% ACTIVITY – HÀNG HÓA RA VÀO KHO VÀ SỔ KHO (Chương 2, mục 2.2 – Hình "activity_kho.png"). 27/12/2026.
+%% Mọi thay đổi tồn đều đi qua một hàm duy nhất: StockServiceExtension.record. Sổ kho chỉ thêm dòng, không sửa, không xóa.
+%% Ký hiệu UML: chấm đen = bắt đầu, vòng tròn đôi = kết thúc, hình thoi = rẽ nhánh (điều kiện ghi trong ngoặc vuông trên mũi tên).
+flowchart TD
+    S(( )) --> T{ }
+    T --> A1["Tạo sản phẩm<br/>có tồn ban đầu<br/>(cộng)"]
+    T --> A2["Nhập hàng<br/>(cộng)"]
+    T --> A3["Bán hàng<br/>(trừ)"]
+    T --> A4["Hủy đơn<br/>(cộng lại)"]
+    T --> A5["Kiểm kê<br/>(cộng hoặc trừ<br/>phần lệch)"]
+    A1 & A2 & A3 & A4 & A5 --> L["Khóa sản phẩm, đọc tồn từ sổ kho,<br/>thêm một dòng: số thay đổi và số còn lại"]
+    L --> C{ }
+    C -- "[còn lại ≤ ngưỡng sắp hết]" --> W[Hiện khi lọc hàng sắp hết,<br/>bấm một nút để nhập thêm] --> E(((" ")))
+    C -- "[còn nhiều]" --> E
+    classDef may fill:#e6e6e6,stroke:#333,color:#000
+    classDef nguoi fill:#ffffff,stroke:#333,color:#000
+    classDef re fill:#ffffff,stroke:#333
+    classDef dau fill:#000,stroke:#000
+    classDef cuoi fill:#ffffff,stroke:#000,stroke-width:2px
+    class A1,A2,A3,A4,A5 nguoi
+    class L,W may
+    class T,C re
+    class S dau
+    class E cuoi

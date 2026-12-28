@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 
 import lombok.*;
 
+/** Vé vào cửa 15 phút. Thẻ dài ngày không nằm ở đây mà nằm trong cookie HttpOnly. */
 @Data
 @Builder
 @AllArgsConstructor

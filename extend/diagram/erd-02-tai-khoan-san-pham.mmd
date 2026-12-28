@@ -1,0 +1,99 @@
+%%{init: {"theme":"neutral","themeVariables":{"fontSize":"15px","primaryColor":"#ffffff","mainBkg":"#ffffff","primaryBorderColor":"#333333","primaryTextColor":"#000000","lineColor":"#333333","attributeBackgroundColorOdd":"#ffffff","attributeBackgroundColorEven":"#f2f2f2","rowOdd":"#ffffff","rowEven":"#f2f2f2"},"er":{"layoutDirection":"LR","entityPadding":4,"nodeSpacing":16,"rankSpacing":44}}}%%
+%% ERD PHẦN TÀI KHOẢN, CỬA HÀNG, DANH MỤC VÀ NHẬT KÝ (Chương 4, mục 4.2.3 – Hình "erd_tai_khoan.png"). 27/12/2026.
+%% Nguồn: backend/src/main/resources/db/migration V0001 đến V0018 (đọc lại từ database sau khi chạy hết các file).
+%% PK = khóa chính, FK = khóa ngoại, UK = không được trùng. product viết tắt ở đây, xem đủ cột ở erd-01-ban-hang-kho.mmd.
+%% Lược bớt created_at, updated_at và shop_id của các bảng danh mục cho hình đủ to.
+erDiagram
+    direction LR
+    account {
+        uuid id PK
+        varchar phone UK "để đăng nhập"
+        varchar name "tên hiển thị"
+        varchar pw_hashed "mật khẩu đã băm"
+        varchar pin_hashed "PIN đã băm"
+        boolean is_admin "quản trị viên"
+        boolean is_active "false = bị khóa"
+    }
+    shop {
+        uuid id PK
+        varchar name "tên cửa hàng"
+        varchar address
+        varchar phone
+        varchar tax_code "mã số thuế"
+        varchar description
+    }
+    shop_account {
+        uuid shop_id PK,FK
+        uuid account_id PK,FK
+        varchar role_code "11 chủ, 01 nhân viên"
+    }
+    action_history {
+        uuid id PK
+        timestamptz created_at
+        uuid shop_id FK "trống = việc hệ thống"
+        uuid account_id FK "người làm"
+        varchar account_name "tên lúc làm"
+        int type "loại đối tượng"
+        uuid reference_id "mã đối tượng"
+        text action "việc đã làm"
+        text detail "nội dung thay đổi"
+    }
+    error_log {
+        uuid id PK
+        varchar code UK "mã E-7K2M9P"
+        timestamptz created_at
+        uuid account_id FK "người gặp lỗi"
+        varchar method
+        varchar path "chức năng"
+        varchar error_type "loại lỗi"
+        text message
+        text stack_trace "vết lỗi"
+        timestamptz resolved_at "lúc xử lý xong"
+    }
+    supplier {
+        uuid id PK
+        varchar name "nhà phân phối"
+        varchar phone
+        varchar address
+        varchar note
+        boolean is_active "còn hợp tác"
+    }
+    product_category {
+        uuid id PK
+        varchar name UK "tên danh mục"
+    }
+    product {
+        uuid id PK "xem hình trước"
+        uuid product_category_id FK
+        uuid supplier_id FK
+        uuid parent_id FK "sản phẩm gốc"
+    }
+    product_attribute {
+        uuid id PK
+        uuid product_id FK "sản phẩm gốc"
+        varchar name "ví dụ Kích thước"
+    }
+    product_attribute_value {
+        uuid id PK
+        uuid attribute_id FK
+        varchar value "ví dụ 60x60"
+    }
+    product_attribute_link {
+        uuid product_id PK,FK "biến thể"
+        uuid attribute_id PK,FK
+        uuid value_id FK
+    }
+
+    shop ||--o{ shop_account : "có người làm"
+    account ||--o{ shop_account : "làm ở"
+    account ||--o{ action_history : "ghi"
+    account |o--o{ error_log : "gặp"
+    shop |o--o{ action_history : "thuộc"
+    shop ||--o{ product : "bán"
+    product_category |o--o{ product : "gồm"
+    supplier |o--o{ product : "cung cấp"
+    product |o--o{ product : "biến thể"
+    product ||--o{ product_attribute : "có"
+    product_attribute ||--o{ product_attribute_value : "nhận"
+    product ||--o{ product_attribute_link : "mang"
+    product_attribute_value ||--o{ product_attribute_link : "được chọn"

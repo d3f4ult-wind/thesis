@@ -1,12 +1,16 @@
 "use client";
 
-import { Pencil, Plus, Trash2 } from "lucide-react";
+/** Bảng biến thể của một sản phẩm. Đang thêm mới thì bỏ được khỏi danh sách, đã lưu rồi thì chỉ ngừng kinh doanh. */
+import { CirclePlay, CircleStop, Pencil, Plus, Trash2 } from "lucide-react";
+import { CostPrice, RevealAllButton } from "@/components/products/cost-price";
 import { DetailCard } from "@/components/products/detail-card";
-import { ProductImage } from "@/components/products/product-image";
+import { ProductPhoto } from "@/components/products/product-photo";
+import { useCostReveal } from "@/components/products/use-cost-reveal";
 import { StockButton } from "@/components/stock/stock-button";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { TABLE_CLASS } from "@/components/ui/table";
-import { cn, formatNumber } from "@/lib/utils";
+import { cn, formatMoney, formatNumber } from "@/lib/utils";
 import type { Product, ProductDetail } from "@/types/warehouse";
 
 const HEAD_CLASS = "whitespace-nowrap border-b border-zinc-200 bg-zinc-50 px-3 py-2.5 font-medium text-zinc-600";
@@ -18,10 +22,21 @@ interface VariantSectionProps {
   onStockChanged?: () => void;
   onCreate: () => void;
   onEdit: (product: Product) => void;
-  onDelete: (product: Product) => void;
+  /** Chỉ có khi sản phẩm chưa lưu. */
+  onRemove?: (product: Product) => void;
+  /** Chỉ có khi sản phẩm đã lưu. */
+  onActiveChange?: (product: Product) => void;
 }
 
-export function VariantSection({ root, onStockChanged, onCreate, onEdit, onDelete }: VariantSectionProps) {
+export function VariantSection({
+  root,
+  onStockChanged,
+  onCreate,
+  onEdit,
+  onRemove,
+  onActiveChange,
+}: VariantSectionProps) {
+  const reveal = useCostReveal();
   return (
     <DetailCard
       title={root.variants.length > 0 ? `Biến thể (${root.variants.length})` : "Biến thể"}
@@ -44,16 +59,16 @@ export function VariantSection({ root, onStockChanged, onCreate, onEdit, onDelet
                 <th scope="col" className={cn(HEAD_CLASS, "w-15")}>Ảnh</th>
                 <th scope="col" className={cn(HEAD_CLASS, "w-48")}>Thông tin</th>
                 <th scope="col" className={cn(HEAD_CLASS, "w-28")}>Thuộc tính</th>
-                <th scope="col" className={cn(HEAD_CLASS, "w-24")}>Đơn vị tính</th>
                 <th scope="col" className={cn(HEAD_CLASS, "w-24 text-right")}>Tồn kho</th>
-                <th scope="col" className={cn(HEAD_CLASS, "min-w-36 text-right")}>Giá bán</th>
-                <th scope="col" className={cn(HEAD_CLASS, "min-w-36 text-right")}>Giá vốn</th>
+                <th scope="col" className={cn(HEAD_CLASS, "min-w-28 text-right")}>Giá bán</th>
+                <th scope="col" className={cn(HEAD_CLASS, "min-w-28 text-right")}>
+                  Giá nhập <RevealAllButton reveal={reveal} />
+                </th>
                 <th scope="col" className={cn(HEAD_CLASS, PINNED_CLASS, "w-24 text-right")}>Thao tác</th>
               </tr>
             </thead>
             <tbody className="[&>tr:last-child>td]:border-b-0">
               {root.variants.map((variant) => {
-                const unit = root.units.find((item) => item.id === variant.unit_id);
                 const attributes = root.attributes.flatMap((attribute) =>
                   attribute.values
                     .filter((value) => variant.attribute_value_ids.includes(value.id))
@@ -62,11 +77,13 @@ export function VariantSection({ root, onStockChanged, onCreate, onEdit, onDelet
                 return (
                   <tr key={variant.id} className="group hover:bg-zinc-50">
                     <td className={CELL_CLASS}>
-                      <ProductImage imageUrl={variant.image_url} className="size-9" />
+                      <ProductPhoto name={variant.name} imageUrl={variant.image_url} className="size-9" />
                     </td>
                     <td className={cn(CELL_CLASS, "min-w-40")}>
-                      <p className="break-words font-medium">{variant.name}</p>
-                      <p className="font-mono text-xs tabular-nums text-zinc-600">{variant.code || "Mã tự sinh"}</p>
+                      <p className="break-words font-medium">
+                        {variant.name} {!variant.is_active && <Badge tone="neutral">Đã ngừng</Badge>}
+                      </p>
+                      <p className="font-mono text-xs tabular-nums text-zinc-600">{variant.code || "Mã tự cấp"}</p>
                     </td>
                     <td className={cn(CELL_CLASS, "min-w-24")}>
                       {attributes.length === 0
@@ -77,7 +94,6 @@ export function VariantSection({ root, onStockChanged, onCreate, onEdit, onDelet
                             </p>
                           ))}
                     </td>
-                    <td className={cn(CELL_CLASS, "break-words")}>{unit?.name ?? "—"}</td>
                     <td className={cn(CELL_CLASS, "whitespace-nowrap text-right tabular-nums")}>
                       {onStockChanged ? (
                         <StockButton shopId={variant.shop_id} product={variant} onChanged={onStockChanged} />
@@ -86,12 +102,13 @@ export function VariantSection({ root, onStockChanged, onCreate, onEdit, onDelet
                       ) : (
                         "—"
                       )}
+                      <div className="text-xs text-zinc-600">{variant.unit_name}</div>
                     </td>
                     <td className={cn(CELL_CLASS, "whitespace-nowrap text-right font-medium tabular-nums")}>
-                      {formatNumber(variant.sale_price)} ₫
+                      {formatMoney(variant.sale_price)}
                     </td>
                     <td className={cn(CELL_CLASS, "whitespace-nowrap text-right tabular-nums text-zinc-600")}>
-                      {formatNumber(variant.cost_price)} ₫
+                      <CostPrice product={variant} reveal={reveal} />
                     </td>
                     <td className={cn(CELL_CLASS, PINNED_CLASS, "whitespace-nowrap bg-white text-right group-hover:bg-zinc-50")}>
                       <Button
@@ -103,16 +120,33 @@ export function VariantSection({ root, onStockChanged, onCreate, onEdit, onDelet
                       >
                         <Pencil className="size-4" strokeWidth={1.75} aria-hidden />
                       </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        title="Xóa"
-                        aria-label={`Xóa biến thể ${variant.name}`}
-                        className="hover:bg-rose-50 hover:text-rose-700"
-                        onClick={() => onDelete(variant)}
-                      >
-                        <Trash2 className="size-4" strokeWidth={1.75} aria-hidden />
-                      </Button>
+                      {onRemove && (
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          title="Bỏ"
+                          aria-label={`Bỏ biến thể ${variant.name}`}
+                          className="hover:bg-rose-50 hover:text-rose-700"
+                          onClick={() => onRemove(variant)}
+                        >
+                          <Trash2 className="size-4" strokeWidth={1.75} aria-hidden />
+                        </Button>
+                      )}
+                      {onActiveChange && (
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          title={variant.is_active ? "Ngừng kinh doanh" : "Kinh doanh lại"}
+                          aria-label={`${variant.is_active ? "Ngừng kinh doanh" : "Kinh doanh lại"} ${variant.name}`}
+                          onClick={() => onActiveChange(variant)}
+                        >
+                          {variant.is_active ? (
+                            <CircleStop className="size-4" strokeWidth={1.75} aria-hidden />
+                          ) : (
+                            <CirclePlay className="size-4" strokeWidth={1.75} aria-hidden />
+                          )}
+                        </Button>
+                      )}
                     </td>
                   </tr>
                 );

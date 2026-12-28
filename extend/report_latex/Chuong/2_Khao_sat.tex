@@ -1,0 +1,308 @@
+\documentclass[../DoAn.tex]{subfiles}
+\begin{document}
+% =====================================================================
+% CHƯƠNG 2 – KHẢO SÁT VÀ PHÂN TÍCH YÊU CẦU (mẫu yêu cầu 9–11 trang). Bản cho nhánh main, viết ngày 28/12/2026.
+% Hình: dùng \hinhve{file}{chú thích}{nhãn} (định nghĩa trong DoAn.tex).
+% Mỗi hình đều ghi rõ nguồn để tự xuất ảnh – xem HUONG_DAN_HINH.md.
+% =====================================================================
+
+Chương \ref{chapter:Introduction} đã nói sơ qua bài toán của cửa hàng. Chương này đi vào yêu cầu cụ thể của hệ thống và gồm bốn phần: mục \ref{section:2.1} là kết quả khảo sát, so sánh với các phần mềm đã có và góp ý của chủ cửa hàng sau buổi chạy thử; mục \ref{section:2.2} mô tả chức năng bằng biểu đồ use case và quy trình nghiệp vụ; mục \ref{section:2.3} đặc tả các use case quan trọng; mục \ref{section:2.4} nêu các yêu cầu phi chức năng.
+
+\section{Khảo sát hiện trạng}
+\label{section:2.1}
+
+\subsection{Cách khảo sát}
+Em lấy yêu cầu từ ba nguồn: (i) phỏng vấn trực tiếp chủ cửa hàng, (ii) xem cách cửa hàng đang ghi chép, và (iii) tìm hiểu các phần mềm quản lý bán hàng phổ biến. Phần phỏng vấn gồm hai buổi với 24 câu hỏi, chia thành tám nhóm: thông tin chung, quy trình bán hàng, quản lý hàng hóa và tồn kho, doanh thu và báo cáo, phần mềm từng dùng, bảo mật dữ liệu, thuế và xuất dữ liệu, tình huống thực tế để kiểm thử. Khi ghi lại câu trả lời, em tách riêng ba loại: điều khách hàng đã chốt, điều chỉ là ví dụ do em đưa ra khi hỏi, và điều chưa có câu trả lời. Chủ cửa hàng không cho chụp sổ vì không muốn lộ chuyện làm ăn, nên cách ghi chép hiện tại em chỉ mô tả lại theo lời kể.
+% TODO(SV): nếu có, ghi ngày cụ thể của 2 buổi phỏng vấn.
+
+\subsection{Hiện trạng tại cửa hàng}
+Bảng \ref{table:hien_trang} tóm tắt tình hình ở cửa hàng và yêu cầu em rút ra từ mỗi điểm. Cột nguồn ghi số thứ tự câu hỏi phỏng vấn để tiện đối chiếu. Những chỗ ghi \textit{trao đổi thêm} là thông tin em hỏi được ngoài 24 câu hỏi.
+
+\begin{longtable}{|P{0.6cm}|P{5.8cm}|P{1.2cm}|P{5.6cm}|}
+\caption{Hiện trạng tại cửa hàng và yêu cầu rút ra}
+\label{table:hien_trang}\\
+\hline
+\textbf{TT} & \textbf{Hiện trạng} & \textbf{Nguồn} & \textbf{Yêu cầu rút ra} \\ \hline
+\endfirsthead
+\hline
+\textbf{TT} & \textbf{Hiện trạng} & \textbf{Nguồn} & \textbf{Yêu cầu rút ra} \\ \hline
+\endhead \hline \endlastfoot
+1 & Ba người cùng quản lý và bán hàng, dùng chung một máy tính tại quầy, ai cũng đi giao hàng & Câu 2; trao đổi thêm & Mỗi người một tài khoản; đổi người nhanh trên máy chung; dùng được trên điện thoại \\ \hline
+2 & Bảy nhóm hàng rất khác nhau; gạch, ống bán theo mét vuông, mét & Câu 1 & Danh mục do cửa hàng tự đặt; số lượng cho phép số lẻ \\ \hline
+3 & Mỗi nhóm hàng ghi một quyển sổ; tra cứu chậm, dễ nhầm, thiếu & Câu 5–7 & Một nơi lưu tập trung; tìm nhanh theo tên, mã \\ \hline
+4 & Tính tiền, nhớ giá thủ công; giá có thể thương lượng với khách quen & Câu 9, 14 & Tự điền giá, tự tính tổng; cho phép sửa giá và giảm giá \\ \hline
+5 & Thanh toán tiền mặt, chuyển khoản; có đặt cọc và nợ & Câu 10, 11 & Ghi nhận số tiền khách trả; trạng thái trả đủ, còn nợ, chưa trả; thu nợ sau \\ \hline
+6 & Không theo dõi tồn kho; khách chờ rồi mới biết hết hàng & Câu 12, 13, 24 & Theo dõi tồn kho; thấy tồn ngay khi lập đơn; cảnh báo sắp hết \\ \hline
+7 & Cần quản lý thêm giá nhập và nhà phân phối & Câu 15 & Lưu giá nhập, nhà phân phối; phiếu nhập đổi được giá nhập \\ \hline
+8 & Chưa tổng hợp doanh thu, lợi nhuận định kỳ & Câu 16–18 & Thống kê doanh thu ngày, tuần, tháng; bán chạy; bán chậm \\ \hline
+9 & Từng bỏ phần mềm thương mại vì quá phức tạp, chỉ 1/3 người dùng được & Câu 19 & Màn hình bán hàng đơn giản, ít bước \\ \hline
+10 & Yêu cầu bảo mật doanh thu, không cho chụp sổ & Câu 20, 21 & Phân quyền; chỉ chủ cửa hàng xem thống kê \\ \hline
+11 & Kê khai thuế theo mẫu hộ kinh doanh doanh thu dưới 1 tỷ đồng/năm; cần xuất Excel & Câu 22, 23 & Xuất sổ doanh thu Excel theo mẫu S1a-HKD \cite{tt152} \\
+\end{longtable}
+
+Khi em hỏi trong các vấn đề trên thì muốn giải quyết cái nào trước, chủ cửa hàng chọn quản lý số lượng tồn kho (câu 14). Chuyện khách chờ lấy hàng mà hàng đã hết (câu 24) cũng là tình huống thực tế duy nhất khách hàng đưa ra để em dùng làm bài kiểm thử. Vì vậy em coi việc giữ cho số tồn kho đúng là yêu cầu quan trọng nhất.
+
+\subsection{So sánh với các phần mềm hiện có}
+Em tìm hiểu hai phần mềm quản lý bán hàng phổ biến ở Việt Nam là KiotViet \cite{kiotviet} và Sapo \cite{sapo}, và so cả với cách cứ tiếp tục ghi sổ tay. Bảng \ref{table:so_sanh} so sánh theo những tiêu chí rút ra từ khảo sát.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{|P{3.4cm}|P{2.5cm}|P{3.3cm}|P{4.0cm}|}
+\hline
+\textbf{Tiêu chí} & \textbf{Sổ tay} & \textbf{KiotViet, Sapo} & \textbf{Hệ thống của đồ án} \\ \hline
+Theo dõi tồn kho tự động & Không & Có & Có, kèm sổ kho truy vết \\ \hline
+Tự tính tiền, sửa giá, giảm giá & Không & Có & Có \\ \hline
+Đặt cọc, ghi nợ, thu nợ & Ghi tay & Có (quản lý công nợ khách hàng) & Có, ở mức đơn hàng \\ \hline
+Thống kê doanh thu, bán chạy & Không & Có, rất nhiều loại & Có, để riêng ở trang của chủ \\ \hline
+Xuất sổ theo mẫu hộ kinh doanh & Ghi tay & Có ở một số gói & Có (mẫu S1a-HKD) \\ \hline
+Độ phức tạp với người lớn tuổi & Thấp & Cao (cửa hàng đã bỏ) & Thấp, người bán chỉ thấy bốn mục \\ \hline
+Dùng chung một máy tại quầy & – & Phải đăng xuất, đăng nhập hoặc dùng chung tài khoản & Đổi người bằng PIN 4–6 số \\ \hline
+Ảnh sản phẩm & Không & Có & Có, không bắt buộc \\ \hline
+In hóa đơn & Viết tay trên hóa đơn in sẵn & Có, cần máy in hợp với phần mềm & Có, in từ trình duyệt ra A4, A5 hoặc giấy cuộn \\ \hline
+Chi phí & Không & Thuê bao hàng tháng & Tiền điện máy tại quầy hoặc tiền thuê máy chủ (mục \ref{section:4.5}) \\ \hline
+Tùy biến theo yêu cầu riêng & – & Hạn chế & Toàn quyền \\ \hline
+\end{tabular}
+\caption{So sánh các phương án quản lý bán hàng}
+\label{table:so_sanh}
+\end{table}
+
+Phần mềm thương mại hơn hẳn về số chức năng, độ ổn định và có người hỗ trợ, hợp với cửa hàng có nhân viên được hướng dẫn hoặc bán trên nhiều kênh. Nhưng cũng vì nhiều chức năng mà cửa hàng này không dùng được. Sổ tay thì đơn giản nhưng không giúp gì cho chuyện tồn kho và cộng số liệu. Hệ thống của đồ án nằm ở giữa hai cách này: người bán ở quầy chỉ thấy vài màn hình cần dùng, phần thống kê và thiết lập để riêng cho chủ, và có thêm vài thứ riêng cho cửa hàng như đổi người bằng PIN trên máy dùng chung.
+
+\subsection{Các tính năng cần phát triển}
+Từ khảo sát và phiếu giao nhiệm vụ, em chia chức năng cần làm thành năm nhóm: (i) tài khoản và đăng nhập, gồm phân quyền, đổi người nhanh và gán người làm cho cửa hàng; (ii) sản phẩm và danh mục, gồm nhà phân phối, ảnh sản phẩm và nhập nhiều sản phẩm cùng lúc; (iii) kho hàng, gồm nhập hàng, xem tồn, sổ kho, cảnh báo sắp hết và kiểm kê; (iv) bán hàng, gồm lập giỏ, thanh toán và lưu đơn, in hóa đơn, tra cứu đơn, thu nợ và hủy đơn; (v) thống kê, gồm doanh thu, hàng bán chạy, hàng bán chậm, lãi gộp, xuất sổ doanh thu và nhật ký thao tác. Ảnh sản phẩm và in hóa đơn được thêm sau buổi chạy thử (mục \ref{subsection:gop_y}). Những thứ khách hàng chưa chốt như số sê-ri, bảo hành và hóa đơn điện tử thì em ghi lại nhưng chưa làm.
+
+\subsection{Góp ý của chủ cửa hàng sau buổi chạy thử}
+\label{subsection:gop_y}
+Khi bản đầu của website đã chạy được các chức năng chính, em mang tới cho chủ cửa hàng dùng thử. Chủ cửa hàng chấm 9/10 điểm, thấy đổi người bằng PIN dễ dùng và yên tâm vì doanh thu được giữ kín. Em có đề xuất tăng PIN lên 8 số cho an toàn hơn, nhưng chủ cửa hàng muốn giữ 4 số vì cả nhà phải gõ nhiều lần trong ngày. Vì giữ PIN ngắn nên phần chống dò PIN phải làm kỹ hơn, em trình bày ở mục \ref{section:5.3}. Chủ cửa hàng cũng đưa ra năm góp ý, em đánh mã từ GY-1 tới GY-5 cho dễ theo dõi. Bảng \ref{table:gop_y} ghi cách bản hiện tại làm theo từng góp ý. Bản hiện tại chưa được chủ cửa hàng chạy thử lại, đây là việc em phải làm tiếp.
+% TODO(SV): cho chủ cửa hàng chạy thử bản này rồi sửa lại câu cuối ở trên, ghi ngày và nhận xét mới.
+
+\begin{longtable}{|P{1.0cm}|P{5.2cm}|P{5.9cm}|P{0.9cm}|}
+\caption{Góp ý sau buổi chạy thử và cách làm}
+\label{table:gop_y}\\
+\hline
+\textbf{Mã} & \textbf{Góp ý} & \textbf{Cách làm} & \textbf{Mục} \\ \hline
+\endfirsthead
+\hline
+\textbf{Mã} & \textbf{Góp ý} & \textbf{Cách làm} & \textbf{Mục} \\ \hline
+\endhead \hline \endlastfoot
+GY-1 & Có chỗ thêm và xem ảnh sản phẩm để cho khách xem kiểu dáng trước khi vào kho lấy hàng; ảnh không bắt buộc & Mỗi sản phẩm có thể có một ảnh, cất ở kho ảnh riêng; ảnh thu nhỏ hiện trong danh sách và khi tìm hàng lúc bán, bấm vào để phóng to & \ref{section:4.2} \\ \hline
+GY-2 & Lập đơn xong thì in được hóa đơn ngay. Cửa hàng đang dùng hai khổ hóa đơn (A4 và khổ nhỏ hơn) có nội dung giống nhau, chưa rõ máy in loại nào & Nút in hóa đơn ngay sau khi lưu đơn và trong chi tiết đơn; hóa đơn theo đúng bố cục mẫu giấy của cửa hàng; chọn được A4, A5 dọc hoặc ngang, giấy cuộn 80 hoặc 58 mm & \ref{section:4.2} \\ \hline
+GY-3 & Trang Sản phẩm phải che giá nhập (có nút để hiện) vì khách có thể nhìn lén; giá bán vẫn hiện bình thường & Cột giá nhập hiện dấu che. Bấm vào ô của món nào thì chỉ hiện giá món đó, hoặc bấm ``Hiện hết'' để xem cả cột; sau 30 giây tự che lại. Ô giá nhập trong trang sửa cũng được che & \ref{section:4.2} \\ \hline
+GY-4 & Ô nhập tiền nên tự thêm dấu chấm ngay khi gõ (gõ 80000 thì hiện 80.000), dòng chữ nhỏ bên dưới đọc số tiền bằng chữ & Áp dụng cho mọi ô tiền: giá bán, giá nhập, giảm giá, tiền khách trả, tiền thu nợ & \ref{section:4.2} \\ \hline
+GY-5 & Cần biết chi phí để quyết định đặt hệ thống trên máy chủ đám mây hay tại cửa hàng & Tra cứu giá thực tế và lập bảng so sánh chi phí 1 năm, 3 năm cho từng phương án & \ref{section:4.5} \\
+\end{longtable}
+
+GY-1 và GY-2 thêm chức năng mới nên em vẽ thêm vào biểu đồ use case ở mục \ref{section:2.2}. GY-3 và GY-4 chỉ đổi giao diện. Hóa đơn ở GY-2 là hóa đơn bán hàng nội bộ của cửa hàng, không phải hóa đơn điện tử theo quy định về thuế. Hộ kinh doanh có doanh thu từ 1 tỷ đồng một năm trở xuống hiện chưa bắt buộc phải dùng hóa đơn điện tử \cite{nd141}.
+
+\section{Tổng quan chức năng}
+\label{section:2.2}
+
+\subsection{Biểu đồ use case tổng quát}
+\label{subsection:2.2.1}
+% NGUỒN HÌNH: extend/diagram/usecase.drawio – trang 1 "Hệ thống quản lý bán hàng và tồn kho"
+% (mã Mermaid / PlantUML tương ứng: extend/diagram/usecase/00-tong-quat.mmd, .puml). Ảnh sinh bằng
+% extend/diagram/scripts/gen_usecase.py; sửa tay trong draw.io thì xuất PNG đè đúng tên file này.
+\hinhve[1.0]{usecase_tong_quat.png}{Biểu đồ use case tổng quát}{fig:uc_tong_quat}
+
+Hình \ref{fig:uc_tong_quat} là biểu đồ use case tổng quát. Hệ thống có bốn tác nhân, tác nhân này kế thừa tác nhân kia. \textit{Người dùng} là tác nhân trừu tượng, chỉ chung mọi người có tài khoản, được đăng nhập, đăng xuất và đổi mật khẩu của mình. \textit{Quản trị viên} kế thừa Người dùng, quản lý tài khoản, tạo cửa hàng, gán người làm, xem nhật ký lỗi và nhật ký tài khoản; quản trị viên không vào được cửa hàng nên không bán hàng, không đụng tới kho và không xem được doanh thu. \textit{Nhân viên} kế thừa Người dùng, được đổi PIN của mình, đổi người nhanh bằng PIN, xem và tìm sản phẩm (kèm ảnh nếu có), lập phiếu nhập, xem tồn kho và hàng sắp hết, lập và lưu đơn, tra cứu đơn và thu nợ. \textit{Chủ cửa hàng} kế thừa Nhân viên nên làm được mọi việc của nhân viên, thêm các use case quản lý sản phẩm, danh mục, nhà phân phối, nhập sản phẩm từ Excel hoặc từ ảnh, kiểm kê, hủy đơn, xem thống kê, xuất sổ doanh thu, xem nhật ký thao tác và sửa thông tin cửa hàng. Use case \textit{In hóa đơn} mở rộng cả lập đơn và tra cứu đơn, vì có thể in ngay sau khi lưu hoặc in lại từ đơn cũ. Quyền trên biểu đồ khớp với quyền kiểm tra ở phía máy chủ (Phụ lục \ref{appendix:test}).
+
+Ở cửa hàng này, cả ba người trong nhà đều là chủ cửa hàng. Vai trò nhân viên để dành cho trường hợp cửa hàng thuê thêm người. Quản trị viên là người lo phần kỹ thuật, hiện giờ là em. Vai trò gắn với từng cửa hàng chứ không gắn với tài khoản, nên một người có thể là chủ ở cửa hàng này và nhân viên ở cửa hàng khác. Em chia vai trò như vậy vì chủ cửa hàng yêu cầu giữ kín doanh thu (câu 20), mà nhiều người lại dùng chung một máy ở quầy.
+
+\subsection{Biểu đồ use case phân rã Tài khoản, đăng nhập và cửa hàng}
+% NGUỒN HÌNH: extend/diagram/usecase.drawio – trang "Phân hệ Tài khoản, đăng nhập và cửa hàng" (mã: usecase/01-tai-khoan.mmd, .puml)
+\hinhve[1.0]{usecase_tai_khoan.png}{Biểu đồ use case phân rã Tài khoản, đăng nhập và cửa hàng}{fig:uc_tai_khoan}
+
+Hình \ref{fig:uc_tai_khoan} là phần tài khoản. Người dùng đăng nhập bằng số điện thoại và mật khẩu; use case \textit{Đăng nhập} bao gồm bước xác thực, bước này bị khóa tạm khi gõ sai 5 lần, và được mở rộng bởi \textit{Chọn cửa hàng} khi một người làm ở nhiều cửa hàng. Đóng trình duyệt rồi mở lại thì vẫn đang đăng nhập. Để 15 ngày không mở thì phải đăng nhập lại, còn dùng liên tục thì tối đa 30 ngày cũng phải gõ lại mật khẩu một lần. Ai cũng đổi được mật khẩu của mình, còn đổi PIN và đổi người nhanh chỉ dành cho nhân viên và chủ cửa hàng vì quản trị viên không có PIN. Use case \textit{Đổi người nhanh bằng PIN} bao gồm bước \textit{Kiểm tra PIN}, bước này được mở rộng bởi \textit{Khóa PIN khi sai 5 lần}.
+
+Phía quản trị viên, use case \textit{Quản lý tài khoản} được mở rộng bởi tạo tài khoản và đặt PIN, sửa tên hoặc số điện thoại, khóa và mở khóa, đặt lại mật khẩu hoặc PIN. Use case \textit{Quản lý cửa hàng} được mở rộng bởi tạo, sửa cửa hàng và gán người làm với vai trò chủ hoặc nhân viên. Quản trị viên còn xem được nhật ký lỗi hệ thống (mục \ref{section:5.5}) và nhật ký tài khoản, ví dụ ai vừa bị khóa vì gõ sai mật khẩu nhiều lần.
+
+\subsection{Biểu đồ use case phân rã Sản phẩm và danh mục}
+% NGUỒN HÌNH: extend/diagram/usecase.drawio – trang "Phân hệ Sản phẩm và danh mục" (mã: usecase/02-san-pham.mmd, .puml)
+\hinhve[1.0]{usecase_san_pham.png}{Biểu đồ use case phân rã Sản phẩm và danh mục}{fig:uc_san_pham}
+
+Hình \ref{fig:uc_san_pham} là phần sản phẩm. Nhân viên xem được danh sách sản phẩm kèm số lượng tồn, có thể tìm theo tên hoặc mã (gõ không dấu cũng ra), lọc theo danh mục và bấm vào ảnh nhỏ để xem ảnh lớn. Nhân viên không thấy giá nhập ở bất kỳ đâu; chủ cửa hàng thì thấy nhưng giá bị che sẵn, bấm vào mới hiện (góp ý GY-3). Chủ cửa hàng được thêm sản phẩm, đổi giá, ngừng kinh doanh và mở lại sản phẩm, quản lý danh mục và nhà phân phối. Khi thêm hoặc sửa, hệ thống kiểm tra mã không trùng, giá không âm, và hỏi lại nếu giá bán thấp hơn giá nhập. Sản phẩm có nhiều cỡ thì tạo biến thể, mỗi biến thể có mã, giá và tồn riêng.
+
+Hệ thống không có chức năng xóa sản phẩm, chỉ có ngừng kinh doanh, vì đơn hàng và sổ kho cũ vẫn cần tới nó. Khi mới bắt đầu dùng, cửa hàng có hàng trăm món phải nhập, nên chủ cửa hàng được đưa cả danh sách vào từ tệp Excel hoặc từ ảnh chụp bảng giá. Cả hai cách đều phải qua bước \textit{Xem lại và sửa từng dòng} rồi mới lưu (mục \ref{section:5.4}).
+
+\subsection{Biểu đồ use case phân rã Kho hàng}
+% NGUỒN HÌNH: extend/diagram/usecase.drawio – trang "Phân hệ Kho hàng" (mã: usecase/03-kho.mmd, .puml)
+\hinhve[1.0]{usecase_kho.png}{Biểu đồ use case phân rã Kho hàng}{fig:uc_kho}
+
+Hình \ref{fig:uc_kho} là phần kho. Nhân viên được lập phiếu nhập, xem lại phiếu cũ, xem tồn kho, xem sổ kho và lọc hàng sắp hết hoặc hết hàng. Lập phiếu nhập bao gồm ghi vào sổ kho, có thể đọc danh sách hàng từ Excel và có thể đổi luôn giá nhập của sản phẩm. Chủ cửa hàng có thêm hai use case: kiểm kê, tức là gõ số đếm được ngoài kho để hệ thống tự ghi phần chênh lệch, và đặt ngưỡng sắp hết cho từng sản phẩm. Em không làm cảnh báo kho đầy vì cửa hàng không cần.
+
+\subsection{Biểu đồ use case phân rã Bán hàng}
+% NGUỒN HÌNH: extend/diagram/usecase.drawio – trang "Phân hệ Bán hàng" (mã: usecase/04-ban-hang.mmd, .puml)
+\hinhve[1.0]{usecase_ban_hang.png}{Biểu đồ use case phân rã Bán hàng}{fig:uc_ban_hang}
+
+Hình \ref{fig:uc_ban_hang} là phần bán hàng, phần quan trọng nhất của hệ thống. Giỏ hàng chỉ nằm trên máy đang dùng, chưa lưu lên máy chủ nên chưa ảnh hưởng gì tới kho. Use case \textit{Lập giỏ hàng} bao gồm thêm sản phẩm vào giỏ và được mở rộng bởi sửa số lượng hoặc xóa sản phẩm, nhập thông tin khách và ghi chú, xóa giỏ. Khi thêm sản phẩm, người bán thấy ngay số tồn và tổng tiền; sửa đơn giá hoặc giảm giá cả đơn là phần mở rộng. Lúc tìm hàng, sản phẩm nào có ảnh thì bấm vào ảnh để cho khách xem kiểu dáng (GY-1). Use case \textit{Thanh toán, lưu đơn} bao gồm kiểm tra tồn kho, ghi số tiền khách trả và trừ kho. Nếu không đủ hàng thì hệ thống hiện danh sách món thiếu để người bán sửa đơn hoặc chọn vẫn bán. Người bán ghi trên đơn luôn là người đang đăng nhập.
+
+Use case \textit{In hóa đơn} (GY-2) có ở hai chỗ: ngay sau khi lưu đơn và khi xem lại một đơn cũ. Trước khi in, người dùng chọn khổ giấy và cỡ chữ, máy nhớ lựa chọn này cho lần sau. Người dùng cũng có thể sửa tạm tên, số điện thoại, điền địa chỉ khách lên hóa đơn. Phần sửa tạm chỉ dùng cho lần in đó, không lưu lại.
+
+Ở phần tra cứu, người dùng tìm đơn theo mã đơn, tên khách, số điện thoại hoặc tên người bán, lọc theo ngày, trạng thái, sản phẩm đã mua hoặc đơn còn nợ, xem chi tiết và thu nợ. Chủ cửa hàng có thêm hai use case: sửa giảm số tiền khách đã trả khi lỡ ghi nhầm, phải ghi lý do (nhân viên chỉ được ghi tăng), và hủy đơn đã hoàn thành, khi đó hàng được cộng lại vào kho. Không ai sửa hay xóa được đơn đã lưu, đơn sai thì hủy rồi lập đơn khác.
+
+\subsection{Biểu đồ use case phân rã Thống kê}
+% NGUỒN HÌNH: extend/diagram/usecase.drawio – trang "Phân hệ Thống kê" (mã: usecase/05-bao-cao.mmd, .puml)
+\hinhve[1.0]{usecase_bao_cao.png}{Biểu đồ use case phân rã Thống kê}{fig:uc_bao_cao}
+
+Hình \ref{fig:uc_bao_cao} là phần thống kê, chỉ chủ cửa hàng mới vào được. Các use case gồm xem doanh thu, lãi gộp và số còn nợ theo ngày, tuần, tháng hoặc năm, xem hàng bán chạy và bán ít, xem hàng bán chậm (mặc định là 30 ngày không bán được) kèm số vốn đang nằm trong kho, xem hàng sắp hết, xem theo người bán và theo giờ bán, xuất sổ doanh thu ra Excel theo mẫu S1a-HKD và xem nhật ký thao tác. Doanh thu, hàng bán chạy và thống kê theo người bán đều có bước chọn khoảng thời gian; hàng bán chậm thì dùng số ngày không bán; xuất Excel là phần mở rộng của xem doanh thu. Nhật ký thao tác cho biết ai đã thu nợ, sửa tiền, hủy đơn, nhập hàng, kiểm kê hay đổi giá, vào lúc nào. Lãi gộp là chức năng em đề xuất thêm vì đã có sẵn giá nhập, giữ lại hay bỏ thì tùy cửa hàng sau khi dùng thử.
+
+\subsection{Quy trình nghiệp vụ}
+\label{subsection:2.2.3}
+Hệ thống có hai quy trình nghiệp vụ quan trọng, mỗi quy trình đi qua nhiều use case: quy trình bán hàng và quy trình hàng hóa ra vào kho.
+
+% NGUỒN HÌNH: extend/diagram/report/activity-01-quy-trinh-ban-hang.mmd -> Hinhve/activity_ban_hang.png
+\hinhve[0.62]{activity_ban_hang.png}{Biểu đồ hoạt động quy trình bán hàng}{fig:act_ban_hang}
+% Hình của quy trình thứ hai đặt luôn ở đây để chữ chảy liền, không để trống cuối trang.
+% NGUỒN HÌNH: extend/diagram/report/activity-02-luan-chuyen-kho.mmd -> Hinhve/activity_kho.png
+\hinhve[0.8]{activity_kho.png}{Biểu đồ hoạt động hàng hóa ra vào kho và sổ kho}{fig:act_kho}
+
+\textbf{Quy trình bán hàng.} Ở câu 8, chủ cửa hàng kể cách bán hiện tại: khách đến, người bán hỏi khách cần gì, tư vấn nếu cần, đi lấy hàng, tính tiền rồi thu tiền. Hình \ref{fig:act_ban_hang} là quy trình đó khi đã có hệ thống, ô nền xám là việc máy tự làm. Chỗ khác quan trọng nhất là người bán tìm sản phẩm và xem số tồn \textit{trước khi} bảo khách chờ, nên không còn cảnh khách chờ rồi mới biết hết hàng. Sản phẩm nào có ảnh thì cho khách xem ngay trên màn hình rồi mới vào kho lấy. Khi khách đồng ý mua, người bán bấm Thanh toán, ghi số tiền khách trả rồi xác nhận; nếu khách chỉ đặt cọc hoặc mua chịu thì đơn được ghi là còn nợ và thu sau. Khách cần hóa đơn thì bấm in ngay. Khách đổi ý giữa chừng thì xóa giỏ, kho không thay đổi gì. Đơn đã lưu mà phải hủy, do khách trả hàng hoặc lập nhầm, thì chủ cửa hàng hủy và hệ thống cộng hàng lại vào kho.
+
+\textbf{Quy trình hàng hóa ra vào kho.} Hàng vào cửa hàng qua phiếu nhập từ nhà phân phối, ra khỏi kho qua đơn bán, quay lại kho khi đơn bị hủy, và được sửa lại số khi kiểm kê. Lần nào cũng có một dòng ghi thêm vào sổ kho, gồm số lượng thay đổi và số còn lại. Khi tồn của một sản phẩm bằng hoặc thấp hơn ngưỡng sắp hết, sản phẩm được đánh dấu để cửa hàng biết mà nhập thêm. Hình \ref{fig:act_kho} vẽ lại quy trình này.
+
+
+\section{Đặc tả chức năng}
+\label{section:2.3}
+Mục này đặc tả năm use case ảnh hưởng nhiều nhất tới tiền và tồn kho. Các use case còn lại nằm ở Phụ lục \ref{appendix:usecase}.
+
+% Định dạng bảng đặc tả: 2 cột, cột trái 3.3cm, cột phải 11.2cm (lề trang rộng 15cm).
+\providecommand{\ucrow}[2]{\textbf{#1} & #2 \\ \hline}
+% \ucbuoc{chữ ở cột trái}{số bước}{nội dung}: một bước của luồng sự kiện. Mỗi bước là một dòng riêng nên bảng ngắt trang được ở giữa
+% luồng (để cả luồng trong một ô thì không vừa là nhảy hết sang trang sau, để lại khoảng trắng lớn).
+\providecommand{\ucbuoc}[3]{\textbf{#1} & \hangindent=1.6em\hangafter=1\makebox[1.6em][l]{#2}#3 \\}
+
+\canchotrong{9\baselineskip}
+\subsection{Đặc tả use case Lập giỏ và lưu đơn}
+\label{subsection:uc_xac_nhan_don}
+Use case này có nhiều bước nên em vẽ thêm Hình \ref{fig:act_xac_nhan} để thấy rõ phía máy chủ làm gì khi người bán bấm Xác nhận. Điểm cần chú ý là phải khóa sản phẩm trước rồi mới đọc tồn, lý do được giải thích ở mục \ref{section:5.1}.
+
+\begin{longtable}{|P{3.0cm}|p{11.05cm}|}
+\caption{Đặc tả use case Lập giỏ và lưu đơn}\label{table:uc_don}\\ \hline
+\endfirsthead \hline \endhead \hline \endfoot \hline \endlastfoot
+\ucrow{Mã use case}{UC-B01}
+\ucrow{Tác nhân}{Nhân viên, Chủ cửa hàng}
+\ucrow{Mô tả}{Người bán lập giỏ gồm nhiều sản phẩm, hệ thống tự tính tiền. Khách đồng ý mua thì người bán thanh toán, hệ thống lưu đơn và trừ kho.}
+\ucrow{Tiền điều kiện}{Người dùng đã đăng nhập và đang làm ở cửa hàng với vai trò nhân viên hoặc chủ cửa hàng.}
+\ucbuoc{Luồng sự kiện}{1.}{Người bán tìm sản phẩm theo tên hoặc mã, hoặc bấm vào danh mục.}
+\ucbuoc{chính}{2.}{Hệ thống hiển thị danh sách sản phẩm kèm giá bán, số lượng tồn và ảnh thu nhỏ (nếu có).}
+\ucbuoc{}{3.}{Người bán bấm vào sản phẩm để thêm vào giỏ; hệ thống điền sẵn giá bán và tính thành tiền.}
+\ucbuoc{}{4.}{Người bán sửa số lượng, đơn giá, giảm giá cả đơn (theo tiền hoặc theo phần trăm); hệ thống cập nhật tổng tiền. Ô tiền tự thêm dấu chấm ngăn cách khi gõ và đọc số tiền bằng chữ ở dòng dưới.}
+\ucbuoc{}{5.}{Người bán bấm Thanh toán, chọn tiền mặt hoặc chuyển khoản, nhập số tiền khách trả, có thể ghi tên, số điện thoại khách và ghi chú, rồi bấm Xác nhận.}
+\ucbuoc{}{6.}{Hệ thống lấy mã đơn, khóa các sản phẩm trong đơn, đọc số tồn từ sổ kho và kiểm tra.}
+\ucbuoc{}{7.}{Hệ thống tự tính lại thành tiền từng dòng và tổng đơn, lưu đơn với người bán là người đang đăng nhập, rồi ghi mỗi món một dòng trừ vào sổ kho.}
+\ucbuoc{}{8.}{Hệ thống báo đã lưu, hiện mã đơn, số tiền còn nợ (nếu có) và nút In hóa đơn, rồi xóa giỏ.} \hline
+\ucbuoc{Luồng sự kiện phát sinh}{a.}{Tại bước 3 hoặc 4, số lượng vượt tồn: hệ thống ghi ngay dưới tên sản phẩm là vượt tồn nhưng vẫn cho làm tiếp.}
+\ucbuoc{}{b.}{Tại bước 4 hoặc 5, người bán nhập số không hợp lệ (bằng 0, quá lớn, quá 2 chữ số thập phân, ô khách trả để trống): hệ thống hiện lý do cạnh ô đó và không gửi đơn.}
+\ucbuoc{}{c.}{Tại bước 6, không đủ hàng: hệ thống hiện danh sách sản phẩm thiếu (cần bao nhiêu, còn bao nhiêu). Người bán chọn Sửa đơn, hoặc Vẫn bán khi hàng thực tế có trên kệ nhưng sổ sách lệch. Chọn Vẫn bán thì tồn được phép âm và sẽ được sửa bằng kiểm kê.}
+\ucbuoc{}{d.}{Tại bước 6, một sản phẩm vừa bị chủ cửa hàng ngừng kinh doanh: hệ thống báo lỗi kèm tên sản phẩm, người bán bỏ sản phẩm khỏi giỏ.}
+\ucbuoc{}{e.}{Tại bước 7, giảm giá lớn hơn tổng tiền hàng hoặc số tiền khách trả lớn hơn tổng đơn: hệ thống báo lỗi, không lưu gì.}
+\ucbuoc{}{f.}{Tại bất kỳ bước nào trước bước 6, khách đổi ý: người bán bấm Xóa giỏ; kho không thay đổi.}
+\ucbuoc{}{g.}{Tại bước 7, mất mạng nên người bán không biết đơn đã lưu chưa: người bán bấm Xác nhận lại; hệ thống nhận ra giỏ này đã lưu, trả về đơn cũ, không tạo đơn thứ hai và không trừ kho lần nữa.}
+\ucbuoc{}{h.}{Sau bước 8, khách cần hóa đơn: người bán bấm In hóa đơn, thực hiện use case In hóa đơn (Phụ lục \ref{appendix:usecase}).} \hline
+\textbf{Hậu điều kiện} & Đơn được lưu ở trạng thái hoàn thành; tồn kho mỗi sản phẩm giảm đúng số lượng bán; mỗi sản phẩm có theo dõi tồn có một dòng sổ kho loại bán hàng. Nếu có lỗi ở bất kỳ bước nào, không có dữ liệu nào được lưu. \\
+\end{longtable}
+
+% NGUỒN HÌNH: extend/diagram/report/activity-03-xac-nhan-don.mmd -> Hinhve/activity_xac_nhan_don.png
+% Đặt SAU bảng để bảng lấp hết phần còn lại của trang, và ghim tại chỗ: phía sau là một loạt bảng dài, hình mà chạy được thì phải chờ hết các bảng đó mới có chỗ, lạc xa mấy trang.
+\hinhvecodinh[0.95]{activity_xac_nhan_don.png}{Biểu đồ hoạt động xử lý lưu đơn ở máy chủ}{fig:act_xac_nhan}
+
+
+\canchotrong{9\baselineskip}
+\subsection{Đặc tả use case Thu nợ}
+\begin{longtable}{|P{3.0cm}|p{11.05cm}|}
+\caption{Đặc tả use case Thu nợ}\label{table:uc_thu_no}\\ \hline
+\endfirsthead \hline \endhead \hline \endfoot \hline \endlastfoot
+\ucrow{Mã use case}{UC-B03}
+\ucrow{Tác nhân}{Nhân viên, Chủ cửa hàng}
+\ucrow{Mô tả}{Ghi nhận khoản tiền khách trả thêm cho đơn còn nợ (đặt cọc hoặc mua chịu).}
+\ucrow{Tiền điều kiện}{Đơn tồn tại, ở trạng thái hoàn thành và chưa trả đủ.}
+\ucbuoc{Luồng sự kiện}{1.}{Người dùng mở trang Đơn hàng, tích ô ``Khách còn nợ''.}
+\ucbuoc{chính}{2.}{Hệ thống hiển thị các đơn còn nợ kèm tổng tiền và số còn nợ.}
+\ucbuoc{}{3.}{Người dùng mở đơn, bấm Thu nợ và nhập số tiền khách đưa thêm.}
+\ucbuoc{}{4.}{Hệ thống khóa dòng đơn, kiểm tra số đã trả trên màn hình còn khớp với cơ sở dữ liệu, rồi cập nhật số đã trả và ghi nhật ký.}
+\ucbuoc{}{5.}{Hệ thống hiển thị trạng thái mới (đã trả đủ hoặc còn nợ bao nhiêu).} \hline
+\ucbuoc{Luồng sự kiện}{a.}{Tổng đã trả vượt tổng đơn: hệ thống báo lỗi.}
+\ucbuoc{phát sinh}{b.}{Đơn đã bị hủy: hệ thống báo lỗi và tải lại đơn.}
+\ucbuoc{}{c.}{Máy khác vừa thu tiền của đơn này nên số trên màn hình đã cũ: hệ thống báo số tiền vừa thay đổi và tải lại đơn, người dùng xem lại rồi nhập lại.}
+\ucbuoc{}{d.}{Đã ghi nhầm và cần sửa giảm: nhân viên không được sửa; chủ cửa hàng được sửa nhưng phải ghi lý do, lý do nằm trong nhật ký thao tác.} \hline
+\textbf{Hậu điều kiện} & Số đã trả của đơn được cập nhật. Doanh thu không thay đổi vì doanh thu tính theo tổng đơn. Nhật ký thao tác có một dòng ghi ai đã thu hoặc sửa, từ bao nhiêu thành bao nhiêu. \\
+\end{longtable}
+
+\canchotrong{9\baselineskip}
+\subsection{Đặc tả use case Hủy đơn đã hoàn thành}
+\begin{longtable}{|P{3.0cm}|p{11.05cm}|}
+\caption{Đặc tả use case Hủy đơn đã hoàn thành}\label{table:uc_huy_don}\\ \hline
+\endfirsthead \hline \endhead \hline \endfoot \hline \endlastfoot
+\ucrow{Mã use case}{UC-B04}
+\ucrow{Tác nhân}{Chủ cửa hàng}
+\ucrow{Mô tả}{Hủy một đơn đã lưu (khách trả hàng hoặc lập nhầm) và cộng hàng lại vào kho.}
+\ucrow{Tiền điều kiện}{Người dùng có vai trò chủ cửa hàng; đơn ở trạng thái hoàn thành.}
+\ucbuoc{Luồng sự kiện}{1.}{Chủ cửa hàng mở chi tiết đơn và chọn Hủy đơn.}
+\ucbuoc{chính}{2.}{Hệ thống hiển thị hộp xác nhận; nếu khách đã trả tiền, hộp xác nhận nhắc trả lại số tiền đó cho khách.}
+\ucbuoc{}{3.}{Chủ cửa hàng ghi lý do (không bắt buộc) và xác nhận.}
+\ucbuoc{}{4.}{Hệ thống khóa dòng đơn, kiểm tra đơn chưa bị hủy, khóa các sản phẩm trong đơn, rồi ghi vào sổ kho một dòng cộng lại cho mỗi món đã trừ lúc bán.}
+\ucbuoc{}{5.}{Hệ thống chuyển đơn sang trạng thái đã hủy, ghi thời điểm, lý do và nhật ký thao tác.} \hline
+\ucbuoc{Luồng sự kiện phát sinh}{a.}{Đơn đã bị hủy trước đó (hai người cùng hủy, hoặc bấm hai lần): hệ thống báo đơn đã hủy, kho không bị cộng lần thứ hai.}
+\ucbuoc{}{b.}{Người dùng không phải chủ cửa hàng: hệ thống từ chối.} \hline
+\textbf{Hậu điều kiện} & Đơn ở trạng thái đã hủy, không còn được tính trong thống kê và danh sách nợ; kho được cộng lại đúng một lần; dòng bán hàng cũ trong sổ kho vẫn còn nguyên. \\
+\end{longtable}
+
+\canchotrong{9\baselineskip}
+\subsection{Đặc tả use case Lập phiếu nhập}
+\begin{longtable}{|P{3.0cm}|p{11.05cm}|}
+\caption{Đặc tả use case Lập phiếu nhập}\label{table:uc_nhap}\\ \hline
+\endfirsthead \hline \endhead \hline \endfoot \hline \endlastfoot
+\ucrow{Mã use case}{UC-K01}
+\ucrow{Tác nhân}{Nhân viên, Chủ cửa hàng}
+\ucrow{Mô tả}{Ghi nhận hàng nhập từ nhà phân phối, cộng tồn kho và đổi giá nhập.}
+\ucrow{Tiền điều kiện}{Các sản phẩm cần nhập đã có trong hệ thống và đang kinh doanh.}
+\ucbuoc{Luồng sự kiện chính}{1.}{Người dùng mở trang Kho, mục Nhập hàng, bấm Lập phiếu nhập và chọn nhà phân phối (không bắt buộc).}
+\ucbuoc{}{2.}{Người dùng thêm từng sản phẩm với số lượng và giá nhập, hoặc đọc danh sách từ tệp Excel; hệ thống tính thành tiền và tổng phiếu.}
+\ucbuoc{}{3.}{Người dùng chọn có đổi giá nhập của sản phẩm theo phiếu này hay không (mặc định có) và lưu phiếu.}
+\ucbuoc{}{4.}{Hệ thống lấy mã phiếu, kiểm tra nhà phân phối còn hợp tác, khóa các sản phẩm và kiểm tra còn kinh doanh.}
+\ucbuoc{}{5.}{Hệ thống lưu phiếu, ghi vào sổ kho mỗi món một dòng cộng, đổi giá nhập nếu được chọn và ghi nhật ký thao tác.} \hline
+\ucbuoc{Luồng sự kiện phát sinh}{a.}{Nhà phân phối đã ngừng hợp tác hoặc sản phẩm đã ngừng kinh doanh: hệ thống báo lỗi, không lưu gì.}
+\ucbuoc{}{b.}{Số lượng, giá nhập không hợp lệ hoặc tổng phiếu vượt giới hạn: hệ thống báo lỗi.}
+\ucbuoc{}{c.}{Mất mạng khi đang lưu: người dùng bấm lưu lại, hệ thống nhận ra phiếu đã lưu và không cộng kho lần nữa.} \hline
+\textbf{Hậu điều kiện} & Phiếu nhập được lưu và không sửa, không xóa được nữa; tồn kho tăng đúng số lượng nhập; giá nhập của sản phẩm bằng giá của lần nhập này (nếu được chọn). \\
+\end{longtable}
+
+\canchotrong{9\baselineskip}
+\subsection{Đặc tả use case Kiểm kê}
+\begin{longtable}{|P{3.0cm}|p{11.05cm}|}
+\caption{Đặc tả use case Kiểm kê}\label{table:uc_kiem_ke}\\ \hline
+\endfirsthead \hline \endhead \hline \endfoot \hline \endlastfoot
+\ucrow{Mã use case}{UC-K04}
+\ucrow{Tác nhân}{Chủ cửa hàng}
+\ucrow{Mô tả}{Sửa tồn kho trên hệ thống cho khớp với số lượng đếm được ngoài kho.}
+\ucrow{Tiền điều kiện}{Người dùng có vai trò chủ cửa hàng; sản phẩm có theo dõi tồn.}
+\ucbuoc{Luồng sự kiện chính}{1.}{Chủ cửa hàng mở trang Kho, mục Kiểm kê; hệ thống hiện danh sách sản phẩm kèm số tồn trên máy.}
+\ucbuoc{}{2.}{Đếm tới món nào thì chủ cửa hàng gõ số đếm được của món đó, ghi chú nếu cần, rồi bấm Lưu.}
+\ucbuoc{}{3.}{Hệ thống khóa sản phẩm, kiểm tra số tồn trên màn hình còn đúng, tính chênh lệch giữa số đếm được và số tồn.}
+\ucbuoc{}{4.}{Hệ thống ghi chênh lệch thành một dòng kiểm kê trong sổ kho và ghi nhật ký thao tác.} \hline
+\ucbuoc{Luồng sự kiện}{a.}{Số đếm được bằng số trên máy: không có gì để lưu.}
+\ucbuoc{phát sinh}{b.}{Có người vừa bán hoặc nhập món đó trong lúc đang đếm: hệ thống từ chối, tải lại số tồn mới và yêu cầu đếm lại.} \hline
+\textbf{Hậu điều kiện} & Tồn kho bằng số đếm được; sổ kho có dòng ghi lại chênh lệch để giải thích sau này. \\
+\end{longtable}
+
+\section{Yêu cầu phi chức năng}
+\label{section:2.4}
+
+Ngoài các chức năng ở trên, hệ thống còn phải đáp ứng sáu nhóm yêu cầu phi chức năng.
+
+\textbf{Dễ dùng.} Yêu cầu này có từ chuyện cửa hàng đã bỏ phần mềm cũ. Giao diện phải dùng tiếng Việt, ít bước, người bán chỉ thấy những mục mình cần. Thông báo lỗi phải là câu tiếng Việt mà người không rành máy tính cũng hiểu, và nằm cạnh ô nhập sai. Ô số thì không cho nhập chữ, và hệ thống không được tự đoán khi người dùng gõ sai.
+
+\textbf{Dùng được trên nhiều thiết bị.} Cả ba người đều đi giao hàng nên toàn bộ việc bán hàng phải làm được trên điện thoại. Trên điện thoại, bảng chỉ giữ các cột quan trọng, thanh Thanh toán nằm cố định ở cuối màn hình. Hóa đơn phải in được trên máy in giấy A4, A5 thông thường lẫn máy in nhiệt khổ 80 hoặc 58 mm mà không cần cài thêm phần mềm, vì cửa hàng chưa chốt mua máy in nào. Ảnh chụp bằng điện thoại thường nặng vài MB nên phải thu nhỏ trước khi lưu, để danh sách sản phẩm vẫn tải nhanh bằng mạng di động.
+
+\textbf{Số liệu phải đúng.} Tiền được lưu bằng số nguyên đồng, không dùng số thực; số lượng cho phép tối đa hai chữ số thập phân. Lưu đơn và trừ kho phải nằm trong một giao dịch. Khi nhiều người bán cùng lúc, hai người không được cùng bán một món cuối cùng mà máy không báo gì. Bấm lưu hai lần vì mất mạng thì chỉ được tính một lần. Đơn hàng, phiếu nhập và sổ kho không bao giờ bị xóa, sai thì hủy hoặc ghi thêm dòng sửa.
+
+\textbf{Bảo mật.} Hệ thống liên quan tới tiền nên phần này phải làm cẩn thận. Mật khẩu và PIN được băm, không lưu bản rõ, và gõ sai nhiều lần thì bị khóa tạm. Chỉ chủ cửa hàng xem được doanh thu, quyền phải được kiểm tra ở phía máy chủ chứ không chỉ ẩn nút trên giao diện. Tài khoản bị khóa hoặc vừa đổi mật khẩu thì các máy khác đang dùng tài khoản đó phải mất quyền ngay. Ứng dụng phải chống được các kiểu tấn công web thường gặp như chèn mã kịch bản, chèn câu lệnh SQL và giả mạo yêu cầu. Việc nào làm thay đổi tiền, tồn kho hoặc tài khoản thì phải ghi lại ai làm và làm lúc nào. Giá nhập cũng không nên để khách đứng ở quầy nhìn thấy nên mặc định bị che (GY-3).
+
+\textbf{Tin cậy.} Một lỗi bất ngờ chỉ được làm hỏng yêu cầu đang chạy, không làm dừng ứng dụng và không để lại dữ liệu lưu dở. Lỗi phải được ghi lại để quản trị viên tra cứu. Phần phụ bị hỏng, ví dụ kho ảnh hoặc dịch vụ đọc ảnh của Google, thì vẫn phải bán hàng được. Thời gian tính theo múi giờ Việt Nam để đơn bán sáng sớm được ghi đúng ngày.
+
+\textbf{Dễ bảo trì.} Mã nguồn chia theo tầng và theo nghiệp vụ, có chú thích tiếng Việt để người sau đọc được. Mỗi thay đổi về cấu trúc cơ sở dữ liệu nằm trong một tệp có đánh số thứ tự. Cả hệ thống chạy lên được bằng một lệnh, không phải cài tay từng phần.
+
+Tóm lại, chương này đã rút ra yêu cầu của hệ thống từ khảo sát và từ góp ý sau buổi chạy thử. Hệ thống có năm phần chính và bốn tác nhân. Hai quy trình quan trọng nhất là bán hàng và hàng hóa ra vào kho, hai yêu cầu quan trọng nhất là số tồn kho phải đúng và thao tác phải đơn giản. Chương tiếp theo giới thiệu các công nghệ được chọn để làm được những yêu cầu này.
+
+\end{document}

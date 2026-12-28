@@ -1,0 +1,34 @@
+%%{init: {"theme":"neutral","themeVariables":{"noteBkgColor":"#f2f2f2","noteTextColor":"#000000","noteBorderColor":"#999999","actorLineColor":"#888888","signalColor":"#000000","signalTextColor":"#000000","actorTextColor":"#000000","labelTextColor":"#000000","loopTextColor":"#000000"},"sequence":{"mirrorActors":false,"actorMargin":14,"width":140,"height":68,"boxMargin":6,"noteMargin":8,"messageMargin":28,"wrap":true,"messageFontSize":18,"noteFontSize":17,"actorFontSize":18}}}%%
+%% SEQUENCE – ĐĂNG NHẬP VÀ TỰ XIN LẠI ACCESS TOKEN (Chương 5, mục 5.3 – Hình "seq_dang_nhap.png"). Khớp AuthService.login, refresh. 28/12/2026.
+sequenceDiagram
+    actor U as Người dùng
+    participant FE as Giao diện web
+    participant C as AuthController
+    participant S as AuthService
+    participant R as Redis
+    participant DB as PostgreSQL
+
+    U->>FE: Gõ số điện thoại, mật khẩu
+    FE->>C: POST /auth/login
+    C->>S: login(số điện thoại, mật khẩu, địa chỉ máy)
+    S->>R: Đếm trước 1 lần sai cho cặp số điện thoại và máy
+    alt Đang bị khóa tạm
+        S-->>FE: 429, báo chờ bao lâu
+    else Chưa bị khóa
+        S->>DB: Tìm tài khoản theo số điện thoại
+        S->>S: So mật khẩu với chuỗi băm bcrypt
+        alt Sai
+            S-->>FE: 401 "Số điện thoại hoặc mật khẩu không đúng"
+        else Đúng
+            S->>R: Xóa số lần sai, lưu hai token
+            S-->>FE: Access token 15 phút, refresh token nằm trong cookie HttpOnly
+            FE-->>U: Vào trang bán hàng
+        end
+    end
+    Note over FE,R: Sau 15 phút, access token hết hạn
+    FE->>C: POST /auth/refresh (trình duyệt tự gửi cookie)
+    C->>S: refresh(refresh token)
+    S->>R: Lấy ra và xóa luôn refresh token cũ
+    S->>DB: Tài khoản còn hoạt động không
+    S->>R: Lưu hai token mới
+    S-->>FE: Access token mới, cookie mới

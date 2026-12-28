@@ -1,0 +1,31 @@
+%%{init: {"theme":"neutral","themeVariables":{"noteBkgColor":"#f2f2f2","noteTextColor":"#000000","noteBorderColor":"#999999","actorLineColor":"#888888","signalColor":"#000000","signalTextColor":"#000000","actorTextColor":"#000000","labelTextColor":"#000000","loopTextColor":"#000000"},"sequence":{"mirrorActors":false,"actorMargin":14,"width":140,"height":68,"boxMargin":6,"noteMargin":8,"messageMargin":28,"wrap":true,"messageFontSize":18,"noteFontSize":17,"actorFontSize":18}}}%%
+%% SEQUENCE – HỦY ĐƠN, TRẢ HÀNG VỀ KHO (Chương 4, mục 4.2.2 – Hình "seq_huy_don.png"). Khớp SaleOrderService.cancel. 28/12/2026.
+sequenceDiagram
+    actor U as Chủ cửa hàng
+    participant FE as Giao diện web
+    participant S as SaleOrder Service
+    participant L as StockService Extension
+    participant N as ActionHistory Service
+    participant DB as PostgreSQL
+
+    U->>FE: Bấm "Hủy đơn", gõ lý do, xác nhận
+    FE->>S: POST /sale-order/{id}/cancel (qua SaleOrderController)
+    rect rgb(240,240,240)
+        S->>DB: Có phải chủ cửa hàng không
+        S->>DB: Khóa đơn (FOR UPDATE), đọc trạng thái mới nhất
+        alt Đơn đã bị hủy trước đó
+            S-->>FE: 409 "Đơn hàng đã hủy trước đó"
+        else Đơn còn hoàn thành
+            S->>L: revertSaleOrder(đơn)
+            L->>DB: Đọc các dòng trừ kho của đơn
+            L->>DB: Khóa sản phẩm, cộng sổ kho ra tồn
+            loop Từng dòng đã trừ
+                L->>DB: Thêm một dòng cộng lại đúng số đó
+            end
+            S->>DB: Đơn thành "Đã hủy", ghi lúc hủy, lý do
+            S->>N: Ghi nhật ký: ai hủy, đơn nào, gồm gì
+            N->>DB: Thêm một dòng nhật ký
+            S-->>FE: Đơn đã hủy
+        end
+    end
+    FE-->>U: Đơn hiện "Đã hủy", tồn kho đã cộng lại

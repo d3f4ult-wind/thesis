@@ -1,0 +1,8 @@
+$ SELECT name, left(pw_hashed, 20) AS dau, length(pw_hashed) AS dai FROM account ORDER BY created_at;
+     name      |         dau          | dai 
+---------------+----------------------+-----
+ Quản trị viên | $2a$12$HNEk1KyWM0yZX |  60
+ Mẹ            | $2a$12$0n1pN5/MkTppN |  60
+ Tí            | $2a$12$Mo8IgRsa6Hnrf |  60
+(3 rows)
+

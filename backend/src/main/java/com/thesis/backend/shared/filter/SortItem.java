@@ -8,6 +8,7 @@ import com.thesis.backend.shared.constant.ErrorMessage;
 import jakarta.validation.constraints.NotBlank;
 import lombok.Data;
 
+/** Xếp theo cột nào, tăng (ASC) hay giảm (DESC). */
 @Data
 public class SortItem {
     @NotBlank(message = ErrorMessage.FILTER_INVALID_SORT)

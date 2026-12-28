@@ -1,10 +1,17 @@
+# DATABASE, REDIS, KHO ẢNH CHO LÚC LẬP TRÌNH. Backend và frontend thì chạy thẳng trên máy để sửa code thấy ngay.
+# Gõ ở thư mục backend:
+#   docker compose --env-file .env.development up -d
+#   ./mvnw spring-boot:run            (Windows: mvnw.cmd spring-boot:run)
+# Muốn chạy trọn bộ trong Docker thì dùng file docker-compose.yaml ở thư mục gốc.
+#
+# Cổng nào cũng có 127.0.0.1 phía trước, để máy khác trong mạng không vào được database bằng mật khẩu thử.
 services:
   postgres:
     image: postgres:16-alpine
     container_name: postgres
     restart: unless-stopped
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     environment:
       POSTGRES_DB: ${POSTGRES_DB}
       POSTGRES_USER: ${POSTGRES_USER}
@@ -35,12 +42,13 @@ services:
       retries: 5
 
   minio:
-    image: dhi.io/minio:latest
+    # Bản MinIO do cộng đồng giữ tiếp, lý do xem docker-compose.yaml ở thư mục gốc
+    image: ${MINIO_IMAGE:-pgsty/silo:RELEASE.2026-10-18T00-00-00Z}
     container_name: minio
     restart: unless-stopped
     ports:
-      - "9000:9000"
-      - "9001:9001"
+      - "127.0.0.1:9000:9000"
+      - "127.0.0.1:9001:9001"
     environment:
       MINIO_ROOT_USER: ${MINIO_ROOT_USER}
       MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}

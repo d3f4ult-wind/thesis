@@ -1,5 +1,6 @@
 package com.thesis.backend.shared.filter;
 
+/** Các phép so sánh khi lọc. LT là nhỏ hơn, LTE là nhỏ hơn hoặc bằng, GT và GTE ngược lại. */
 public enum FilterType {
     NULL,
     NOT_NULL,

@@ -1,3 +1,5 @@
+/** Khuôn chung của mọi danh sách có tìm kiếm, lọc, sắp xếp và phân trang. Giống hệt TableFilterRequest ở máy chủ. */
+
 export type FilterType =
   | "NULL"
   | "NOT_NULL"

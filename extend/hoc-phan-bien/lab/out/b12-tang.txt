@@ -1,0 +1,12 @@
+$ ls backend/src/main/java/com/thesis/backend
+BackendApplication.java
+config
+controller
+dto
+entity
+mapper
+middleware
+repository
+service
+shared
+worker

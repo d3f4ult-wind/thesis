@@ -1,5 +1,6 @@
 "use client";
 
+/** Khung danh sách có ô tìm, bộ lọc, bảng và phân trang. Trang kho, đơn hàng, thống kê và lỗi hệ thống dùng chung. */
 import { CircleAlert, Search, SearchX, Warehouse, type LucideIcon } from "lucide-react";
 import type { StockQuery } from "@/components/stock/use-stock-query";
 import { Button } from "@/components/ui/button";
@@ -31,10 +32,12 @@ interface StockPanelProps<T> {
   query: StockQuery;
   result: { data: PagedResponse<T> | null; error: string; isLoading: boolean; reload: () => void };
   columns: StockColumn[];
-  selectAll?: React.ReactNode;
   emptyTitle: string;
   emptyDescription: string;
+  /** Nút hoặc bộ lọc nằm bên phải ô tìm. */
   action?: React.ReactNode;
+  /** Nút hiện giữa bảng khi chưa có dữ liệu nào. */
+  emptyAction?: React.ReactNode;
   renderRow: (item: T) => React.ReactNode;
 }
 
@@ -49,10 +52,10 @@ export function StockPanel<T>({
   query,
   result: { data, error, isLoading, reload },
   columns,
-  selectAll,
   emptyTitle,
   emptyDescription,
   action,
+  emptyAction,
   renderRow,
 }: StockPanelProps<T>) {
   const isEmpty = data?.items.length === 0 && !isLoading;
@@ -62,8 +65,8 @@ export function StockPanel<T>({
       aria-label={label}
       className="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-xs"
     >
-      <div className="flex shrink-0 justify-between gap-2 border-b border-zinc-200 p-3">
-        <div className="relative min-w-0 flex-1 lg:max-w-80">
+      <div className="flex shrink-0 flex-wrap justify-between gap-2 border-b border-zinc-200 p-3">
+        <div className="relative min-w-40 flex-1 lg:max-w-80">
           <Search
             className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-zinc-400"
             strokeWidth={1.75}
@@ -112,18 +115,13 @@ export function StockPanel<T>({
           }
         />
       ) : isEmpty ? (
-        <StateMessage icon={emptyIcon} title={emptyTitle} description={emptyDescription} action={action} />
+        <StateMessage icon={emptyIcon} title={emptyTitle} description={emptyDescription} action={emptyAction} />
       ) : (
         <>
           <div className="min-h-0 flex-1 overflow-auto">
             <table aria-busy={isLoading} className={TABLE_CLASS}>
               <thead>
                 <tr>
-                  {selectAll && (
-                    <th scope="col" className={cn(HEAD_CLASS, "w-10")}>
-                      {selectAll}
-                    </th>
-                  )}
                   {columns.map((column) => (
                     <th key={column.label} scope="col" className={cn(HEAD_CLASS, column.className)}>
                       {column.label}
@@ -136,13 +134,8 @@ export function StockPanel<T>({
                   ? data.items.map(renderRow)
                   : Array.from({ length: 8 }, (_, index) => (
                       <tr key={index}>
-                        {selectAll && (
-                          <td className={cn(CELL_CLASS, "w-10")}>
-                            <Skeleton className="size-4" />
-                          </td>
-                        )}
                         {columns.map((column) => (
-                          <td key={column.label} className={CELL_CLASS}>
+                          <td key={column.label} className={cn(CELL_CLASS, column.className)}>
                             <Skeleton className="h-5 w-24" />
                           </td>
                         ))}

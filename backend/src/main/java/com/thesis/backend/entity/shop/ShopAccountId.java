@@ -7,6 +7,7 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Embeddable;
 import lombok.*;
 
+/** Khoá chính gồm hai cột (cửa hàng, tài khoản), nên một người chỉ có một dòng ở mỗi cửa hàng. */
 @Embeddable
 @Data
 @NoArgsConstructor

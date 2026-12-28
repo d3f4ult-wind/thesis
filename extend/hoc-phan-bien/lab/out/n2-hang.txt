@@ -1,0 +1,7 @@
+$ SELECT code, name, sale_price, cost_price FROM product ORDER BY code;
+   code   |         name          | sale_price | cost_price 
+----------+-----------------------+------------+------------
+ SP000001 | Ấm siêu tốc 1.7L      |     350000 |     280000
+ SP000002 | Gạch thẻ ốp trang trí |     280000 |     205000
+(2 rows)
+

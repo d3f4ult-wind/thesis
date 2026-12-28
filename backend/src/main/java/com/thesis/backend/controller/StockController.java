@@ -5,10 +5,13 @@ import java.util.UUID;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import com.thesis.backend.dto.stock.request.StockCreateRequest;
-import com.thesis.backend.dto.stock.request.StockDeleteRequest;
+import com.thesis.backend.dto.stock.request.StockAdjustRequest;
+import com.thesis.backend.dto.stock.request.StockReceiptCreateRequest;
+import com.thesis.backend.dto.stock.request.StockSearchRequest;
 import com.thesis.backend.dto.stock.response.StockHistoryResponse;
+import com.thesis.backend.dto.stock.response.StockReceiptResponse;
 import com.thesis.backend.dto.stock.response.StockResponse;
+import com.thesis.backend.service.stock.StockReceiptService;
 import com.thesis.backend.service.stock.StockService;
 import com.thesis.backend.shared.controller.BaseController;
 import com.thesis.backend.shared.filter.PagedResponse;
@@ -17,16 +20,21 @@ import com.thesis.backend.shared.filter.TableFilterRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
+/**
+ * Địa chỉ API của kho: tồn kho, sổ kho, kiểm kê, nhập hàng.
+ * Không có API sửa hay xoá dòng sổ kho và phiếu nhập.
+ */
 @RestController
 @RequestMapping("/stock")
 @RequiredArgsConstructor
 public class StockController extends BaseController {
     private final StockService _stockService;
+    private final StockReceiptService _stockReceiptService;
 
     @PostMapping("/search")
     public ResponseEntity<PagedResponse<StockResponse>> search(
             @RequestParam("shop_id") UUID shopId,
-            @Valid @RequestBody TableFilterRequest request) {
+            @Valid @RequestBody StockSearchRequest request) {
         return ResponseEntity.ok(_stockService.search(getUserHeader(), shopId, request));
     }
 
@@ -37,31 +45,24 @@ public class StockController extends BaseController {
         return ResponseEntity.ok(_stockService.searchHistory(getUserHeader(), shopId, request));
     }
 
-    @PostMapping("/import")
-    public ResponseEntity<StockHistoryResponse> importStock(
+    @PostMapping("/adjust")
+    public ResponseEntity<StockHistoryResponse> adjust(
             @RequestParam("shop_id") UUID shopId,
-            @Valid @RequestBody StockCreateRequest request) {
-        return ResponseEntity.ok(_stockService.importStock(getUserHeader(), shopId, request));
+            @Valid @RequestBody StockAdjustRequest request) {
+        return ResponseEntity.ok(_stockService.adjust(getUserHeader(), shopId, request));
     }
 
-    @PostMapping("/export")
-    public ResponseEntity<StockHistoryResponse> exportStock(
+    @PostMapping("/receipt/search")
+    public ResponseEntity<PagedResponse<StockReceiptResponse>> searchReceipts(
             @RequestParam("shop_id") UUID shopId,
-            @Valid @RequestBody StockCreateRequest request) {
-        return ResponseEntity.ok(_stockService.exportStock(getUserHeader(), shopId, request));
+            @Valid @RequestBody TableFilterRequest request) {
+        return ResponseEntity.ok(_stockReceiptService.search(getUserHeader(), shopId, request));
     }
 
-    @DeleteMapping("/{id}")
-    public ResponseEntity<Boolean> delete(
-            @PathVariable UUID id,
-            @RequestParam("shop_id") UUID shopId) {
-        return ResponseEntity.ok(_stockService.delete(getUserHeader(), shopId, id));
-    }
-
-    @PostMapping("/delete")
-    public ResponseEntity<Boolean> deleteAll(
+    @PostMapping("/receipt")
+    public ResponseEntity<StockReceiptResponse> createReceipt(
             @RequestParam("shop_id") UUID shopId,
-            @Valid @RequestBody StockDeleteRequest request) {
-        return ResponseEntity.ok(_stockService.deleteAll(getUserHeader(), shopId, request));
+            @Valid @RequestBody StockReceiptCreateRequest request) {
+        return ResponseEntity.ok(_stockReceiptService.create(getUserHeader(), shopId, request));
     }
 }

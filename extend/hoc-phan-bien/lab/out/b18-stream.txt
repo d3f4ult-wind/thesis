@@ -1,0 +1,2 @@
+$ List.of(300000, 980000, 320000).stream().filter(x -> x > 310000).mapToInt(x -> x).sum()
+$7 ==> 1300000

@@ -21,8 +21,11 @@ import com.thesis.backend.dto.shop.response.ShopResponse;
 import com.thesis.backend.entity.shop.Shop;
 import com.thesis.backend.entity.shop.ShopAccount;
 import com.thesis.backend.mapper.shop.ShopMapper;
+import com.thesis.backend.repository.product.ProductRepository;
+import com.thesis.backend.repository.sale.SaleOrderRepository;
 import com.thesis.backend.repository.shop.ShopAccountRepository;
 import com.thesis.backend.repository.shop.ShopRepository;
+import com.thesis.backend.repository.stock.StockRepository;
 import com.thesis.backend.service.account.AdminService.AdminServiceExtension;
 import com.thesis.backend.service.account.RoleService;
 import com.thesis.backend.service.history.ActionHistoryService.ActionHistoryServiceExtension;
@@ -41,11 +44,19 @@ import jakarta.persistence.criteria.Root;
 import jakarta.persistence.criteria.Subquery;
 import lombok.RequiredArgsConstructor;
 
+/**
+ * CỬA HÀNG. Quản trị viên tạo cửa hàng và gán người vào. Chủ sửa thông tin in trên hoá đơn.
+ *
+ * ShopServiceExtension ở cuối file là nơi kiểm tra quyền của mọi chức năng khác, xem getWorkingShop và getManagedShop.
+ */
 @Service
 @RequiredArgsConstructor
 public class ShopService {
     private final ShopRepository _shopRepository;
     private final ShopAccountRepository _shopAccountRepository;
+    private final ProductRepository _productRepository;
+    private final SaleOrderRepository _saleOrderRepository;
+    private final StockRepository _stockRepository;
     private final ShopAccountService _shopAccountService;
     private final ShopMapper _shopMapper;
     private final ActionHistoryService _actionHistoryService;
@@ -82,6 +93,8 @@ public class ShopService {
         Shop shop = _shopRepository.save(Shop.builder()
                 .name(request.getName().trim())
                 .build());
+        _actionHistoryService.create(user, shop, ETypeReference.SHOP, shop.getId(), ActionMessage.SHOP_CREATE,
+                ShopServiceExtension.toHistoryInfo(shop));
         if (request.getAccounts() != null) {
             _shopAccountService.updateAll(user, shop, request.getAccounts());
         }
@@ -110,11 +123,25 @@ public class ShopService {
         return response;
     }
 
+    /**
+     * Xoá cửa hàng tạo nhầm. Chỉ xoá được khi còn trống.
+     *
+     * Lý do: trước đây bấm xoá là mất hết sản phẩm, đơn hàng, sổ kho và nhật ký của cả cửa hàng, không lấy lại được.
+     *
+     * @throws ResponseStatusException 409 khi cửa hàng đã có sản phẩm, đơn hàng hoặc dòng sổ kho
+     */
     @Transactional
     public boolean delete(UserHeader user, UUID shopId) {
         AdminServiceExtension.checkAdmin(user);
 
-        ShopServiceExtension.getShop(_shopRepository, shopId);
+        Shop shop = ShopServiceExtension.getShop(_shopRepository, shopId);
+        if (_productRepository.existsByShopId(shopId) || _saleOrderRepository.existsByShopId(shopId)
+                || _stockRepository.existsByShopId(shopId)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, ErrorMessage.SHOP_HAS_DATA);
+        }
+        // Ghi nhật ký trước khi xoá. Xoá xong thì dòng này vẫn còn, chỉ cột cửa hàng về trống
+        _actionHistoryService.create(user, null, ETypeReference.SHOP, shopId, ActionMessage.SHOP_DELETE,
+                ShopServiceExtension.toHistoryInfo(shop));
         _shopRepository.deleteDirectly(shopId);
 
         return true;
@@ -139,8 +166,24 @@ public class ShopService {
             };
         }
 
+        /**
+         * Dùng cho việc CHỈ CHỦ được làm: sửa sản phẩm, kiểm kê, huỷ đơn, xem doanh thu.
+         *
+         * @throws ResponseStatusException 403 nếu người gọi không phải chủ của cửa hàng này
+         */
         public static Shop getManagedShop(ShopRepository shopRepository, UserHeader user, UUID shopId) {
             return getShopByRoles(shopRepository, user, shopId, ERole.MANAGE);
+        }
+
+        /** Dùng cho việc cả chủ và nhân viên đều làm: bán hàng, xem đơn, thu nợ, nhập hàng, xem kho. */
+        public static Shop getWorkingShop(ShopRepository shopRepository, UserHeader user, UUID shopId) {
+            return getShopByRoles(shopRepository, user, shopId, ERole.MANAGE, ERole.SALE);
+        }
+
+        /** Người này có phải chủ không. Dùng để quyết định có gửi giá nhập về cho họ xem hay không. */
+        public static boolean isManager(ShopRepository shopRepository, UserHeader user, UUID shopId) {
+            return RoleService.hasRole(
+                    shopRepository.findRoleCode(shopId, UUID.fromString(user.getId())).orElse(null), ERole.MANAGE);
         }
 
         public static Shop getShopByRoles(ShopRepository shopRepository, UserHeader user, UUID shopId,
@@ -160,11 +203,17 @@ public class ShopService {
             String oldInfo = toHistoryInfo(shop);
 
             shopMapper.update(request, shop);
+            // null = giao diện không gửi trường này thì giữ nguyên; chuỗi rỗng = người dùng xoá trắng ô đó.
+            // Nhờ vậy quản trị viên đổi tên cửa hàng không làm mất địa chỉ mà chủ đã nhập
+            shop.setDescription(resolveText(request.getDescription(), shop.getDescription()));
+            shop.setAddress(resolveText(request.getAddress(), shop.getAddress()));
+            shop.setPhone(resolveText(request.getPhone(), shop.getPhone()));
+            shop.setTaxCode(resolveText(request.getTaxCode(), shop.getTaxCode()));
             Shop updatedShop = shopRepository.saveAndFlush(shop);
 
             String newInfo = toHistoryInfo(updatedShop);
             if (!oldInfo.equals(newInfo)) {
-                actionHistoryService.create(user, updatedShop, ETypeReference.SHOP, ActionMessage.UPDATE,
+                actionHistoryService.create(user, updatedShop, ETypeReference.SHOP, shop.getId(), ActionMessage.UPDATE,
                         ActionHistoryServiceExtension.toUpdateDetail(oldInfo, newInfo));
             }
 
@@ -178,9 +227,20 @@ public class ShopService {
             return PagedResponse.of(page, shopMapper::toResponses);
         }
 
+        public static String resolveText(String value, String current) {
+            if (value == null) {
+                return current;
+            }
+            return value.isBlank() ? null : value.trim();
+        }
+
         public static String toHistoryInfo(Shop shop) {
             return String.join("\n",
-                    "Tên shop: " + shop.getName());
+                    "Tên cửa hàng: " + shop.getName(),
+                    "Ngành hàng: " + (shop.getDescription() == null ? "" : shop.getDescription()),
+                    "Địa chỉ: " + (shop.getAddress() == null ? "" : shop.getAddress()),
+                    "Điện thoại: " + (shop.getPhone() == null ? "" : shop.getPhone()),
+                    "Mã số thuế: " + (shop.getTaxCode() == null ? "" : shop.getTaxCode()));
         }
     }
 }

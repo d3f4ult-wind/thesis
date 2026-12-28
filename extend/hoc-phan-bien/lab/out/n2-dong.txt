@@ -1,0 +1,8 @@
+$ SELECT d.product_name, d.product_quantity, d.product_sale_price, d.product_unit_price, d.product_cost_price FROM sale_order_product d JOIN sale_order o ON o.id = d.sale_order_id ORDER BY o.code, d.sort_order;
+     product_name      | product_quantity | product_sale_price | product_unit_price | product_cost_price 
+-----------------------+------------------+--------------------+--------------------+--------------------
+ Ấm siêu tốc 1.7L      |             2.00 |             320000 |             300000 |             280000
+ Gạch thẻ ốp trang trí |             3.50 |             280000 |             280000 |             205000
+ Ấm siêu tốc 1.7L      |             1.00 |             320000 |             320000 |             280000
+(3 rows)
+

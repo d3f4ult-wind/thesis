@@ -1,5 +1,6 @@
 "use client";
 
+/** Cột danh mục bên trái trang sản phẩm. Nhân viên chỉ bấm để lọc, chủ thêm sửa xóa được. */
 import { Pencil, Plus, Trash2 } from "lucide-react";
 import { UNCATEGORIZED } from "@/components/products/use-products";
 import { Button } from "@/components/ui/button";
@@ -11,6 +12,7 @@ interface CategoryPanelProps {
   categories: ProductCategory[] | null;
   error: string;
   selectedId: string;
+  isReadOnly: boolean;
   onSelect: (categoryId: string) => void;
   onCreate: () => void;
   onEdit: (category: ProductCategory) => void;
@@ -22,6 +24,7 @@ export function CategoryPanel({
   categories,
   error,
   selectedId,
+  isReadOnly,
   onSelect,
   onCreate,
   onEdit,
@@ -49,6 +52,33 @@ export function CategoryPanel({
     );
   }
 
+  function renderActions(category: ProductCategory) {
+    return (
+      <span className="flex shrink-0">
+        <Button
+          variant="ghost"
+          size="icon"
+          className="size-8"
+          title="Sửa"
+          aria-label={`Sửa danh mục ${category.name}`}
+          onClick={() => onEdit(category)}
+        >
+          <Pencil className="size-3.5" strokeWidth={1.75} aria-hidden />
+        </Button>
+        <Button
+          variant="ghost"
+          size="icon"
+          className="size-8 hover:bg-rose-50 hover:text-rose-700"
+          title="Xóa"
+          aria-label={`Xóa danh mục ${category.name}`}
+          onClick={() => onDelete(category)}
+        >
+          <Trash2 className="size-3.5" strokeWidth={1.75} aria-hidden />
+        </Button>
+      </span>
+    );
+  }
+
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="min-h-0 flex-1 overflow-y-auto p-2">
@@ -69,43 +99,20 @@ export function CategoryPanel({
           <ul className="space-y-0.5">
             {renderOption("", "Tất cả sản phẩm")}
             {categories.map((category) =>
-              renderOption(
-                category.id,
-                category.name,
-                <span className="flex shrink-0">
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="size-8"
-                    title="Sửa"
-                    aria-label={`Sửa danh mục ${category.name}`}
-                    onClick={() => onEdit(category)}
-                  >
-                    <Pencil className="size-3.5" strokeWidth={1.75} aria-hidden />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="size-8 hover:bg-rose-50 hover:text-rose-700"
-                    title="Xóa"
-                    aria-label={`Xóa danh mục ${category.name}`}
-                    onClick={() => onDelete(category)}
-                  >
-                    <Trash2 className="size-3.5" strokeWidth={1.75} aria-hidden />
-                  </Button>
-                </span>,
-              ),
+              renderOption(category.id, category.name, isReadOnly ? null : renderActions(category)),
             )}
             {renderOption(UNCATEGORIZED, "Chưa phân loại")}
           </ul>
         )}
       </div>
-      <div className="border-t border-zinc-200 p-2">
-        <Button variant="ghost" className="w-full" onClick={onCreate}>
-          <Plus className="size-4" strokeWidth={1.75} aria-hidden />
-          Thêm danh mục
-        </Button>
-      </div>
+      {!isReadOnly && (
+        <div className="border-t border-zinc-200 p-2">
+          <Button variant="ghost" className="w-full" onClick={onCreate}>
+            <Plus className="size-4" strokeWidth={1.75} aria-hidden />
+            Thêm danh mục
+          </Button>
+        </div>
+      )}
     </div>
   );
 }

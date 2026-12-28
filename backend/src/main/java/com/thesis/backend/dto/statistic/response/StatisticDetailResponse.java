@@ -1,11 +1,13 @@
 package com.thesis.backend.dto.statistic.response;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 
 import lombok.*;
 
+/** Doanh thu của một ngày, một tuần, một tháng hoặc một năm: một cột trên biểu đồ. */
 @Data
 @Builder
 @AllArgsConstructor
@@ -21,7 +23,7 @@ public class StatisticDetailResponse {
     private Long orderCount;
 
     @JsonProperty("quantity")
-    private Long quantity;
+    private BigDecimal quantity;
 
     @JsonProperty("revenue")
     private Long revenue;

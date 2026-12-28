@@ -1,24 +1,44 @@
+# CHẠY CẢ HỆ THỐNG BẰNG MỘT LỆNH, gõ ở thư mục này:
+#
+#   docker compose up -d --build        (lần đầu mất vài phút để tải và build)
+#
+# rồi mở http://localhost:3001. Trước đó phải có file backend/.env.production (chép từ .env.production.example rồi điền).
+#
+# Các lệnh hay dùng:
+#   docker compose ps                   xem từng phần đang chạy hay hỏng
+#   docker compose logs -f backend      xem log máy chủ
+#   docker compose down                 tắt hết, dữ liệu vẫn còn trong volume
+#   docker compose down -v              tắt và XÓA SẠCH dữ liệu, cẩn thận
+#
+# Năm phần nói chuyện với nhau bằng tên trong mạng riêng của Docker (postgres, redis, minio, backend).
+# Ra ngoài chỉ mở: 3001 (giao diện), 3000 (API, vì trình duyệt gọi thẳng), 9001 (trang xem kho ảnh).
+# Database và Redis không mở cổng nào, từ máy khác không với tới được.
+#
+# ${TEN:-gia_tri} nghĩa là: có biến môi trường TEN thì dùng, không có thì lấy giá trị sau dấu :-
 name: thesis
 
 services:
+  # Database. Muốn gõ SQL: docker compose exec postgres psql -U thesis thesis
   postgres:
     image: postgres:16-alpine
     restart: unless-stopped
-    env_file: ./backend/.env.${APP_ENVIRONMENT:?phải là development hoặc production}
-    ports:
-      - "127.0.0.1:5432:5432"
+    env_file: ./backend/.env.${APP_ENVIRONMENT:-production}
     volumes:
       - postgres_data:/var/lib/postgresql/data
+      # Tạo tài khoản database riêng cho app, chỉ chạy một lần lúc database còn trống
+      - ./backend/docker/postgres:/docker-entrypoint-initdb.d:ro
     healthcheck:
+      # $$ là một dấu $ thật, để container tự đọc biến chứ không phải docker compose đọc
       test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
       interval: 10s
       timeout: 5s
       retries: 5
 
+  # Bộ nhớ tạm: thẻ đăng nhập, số lần gõ sai mật khẩu
   redis:
     image: redis:8-alpine
     restart: unless-stopped
-    env_file: ./backend/.env.${APP_ENVIRONMENT}
+    env_file: ./backend/.env.${APP_ENVIRONMENT:-production}
     command: ["sh", "-c", "exec docker-entrypoint.sh redis-server --appendonly yes --requirepass \"$${REDIS_PASSWORD:?thiếu REDIS_PASSWORD}\""]
     volumes:
       - redis_data:/data
@@ -28,53 +48,78 @@ services:
       timeout: 5s
       retries: 5
 
+  # Kho ảnh sản phẩm. MinIO đã ngừng phát hành image miễn phí, bản dhi.io/minio thì phải trả tiền,
+  # nên dùng silo: bản MinIO do cộng đồng giữ tiếp, cùng cách gọi, cùng biến MINIO_*, đọc được dữ liệu cũ của MinIO
   minio:
-    image: dhi.io/minio:latest
+    image: ${MINIO_IMAGE:-pgsty/silo:RELEASE.2026-10-18T00-00-00Z}
     restart: unless-stopped
-    env_file: ./backend/.env.${APP_ENVIRONMENT}
+    env_file: ./backend/.env.${APP_ENVIRONMENT:-production}
     command: server /data --console-address ":9001"
     ports:
+      # 127.0.0.1 nghĩa là chỉ mở được từ chính máy này
       - "127.0.0.1:9001:9001"
     volumes:
       - minio_data:/data
 
+  # Máy chủ Spring Boot. Mật khẩu đi vào bằng env_file lúc CHẠY, không nằm trong image:
+  # ai có image cũng mở ra xem được mọi file bên trong
   backend:
-    image: ${IMAGE_REPOSITORY:-thesis}-backend:${APP_ENVIRONMENT}
+    image: ${IMAGE_REPOSITORY:-thesis}-backend:${APP_ENVIRONMENT:-production}
     build:
       context: .
       target: backend
     restart: unless-stopped
-    env_file: ./backend/.env.${APP_ENVIRONMENT}
+    env_file: ./backend/.env.${APP_ENVIRONMENT:-production}
     environment:
-      APP_ENV: ${APP_ENVIRONMENT}
+      APP_ENV: ${APP_ENVIRONMENT:-production}
       PORT: 3000
       POSTGRES_URL: postgres:5432/thesis
       REDIS_HOST: redis
       REDIS_PORT: 6379
       MINIO_URL: http://minio:9000
     ports:
-      - "3000:3000"
+      # Muốn điện thoại trong nhà mở được thì đặt BIND_ADDRESS=0.0.0.0, xem extend/CHAY_BANG_DOCKER.md
+      - "${BIND_ADDRESS:-127.0.0.1}:3000:3000"
     depends_on:
       postgres:
         condition: service_healthy
       redis:
         condition: service_healthy
+      # Kho ảnh chưa sẵn sàng thì vẫn bán hàng được, nên chỉ cần nó đã được bật
       minio:
         condition: service_started
+    healthcheck:
+      # Chỉ thử gõ cửa cổng 3000. Spring mở cổng sau cùng, nên cổng mở được là mọi thứ bên trong đã sẵn sàng
+      test: ["CMD-SHELL", "nc -z 127.0.0.1 3000"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
 
+  # Giao diện Next.js. File frontend/.env.production (chỉ có địa chỉ API, không có gì bí mật) được nhúng vào lúc build
   frontend:
-    image: ${IMAGE_REPOSITORY:-thesis}-frontend:${APP_ENVIRONMENT}
+    image: ${IMAGE_REPOSITORY:-thesis}-frontend:${APP_ENVIRONMENT:-production}
     build:
       context: .
       target: frontend
       args:
-        APP_ENVIRONMENT: ${APP_ENVIRONMENT}
+        APP_ENVIRONMENT: ${APP_ENVIRONMENT:-production}
     restart: unless-stopped
+    environment:
+      # Chỗ lấy ảnh sản phẩm để đưa ra cho trình duyệt, xem frontend/app/files/[...path]/route.ts
+      MINIO_URL: http://minio:9000
     ports:
-      - "3001:3001"
+      - "${BIND_ADDRESS:-127.0.0.1}:3001:3001"
     depends_on:
       - backend
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:3001/login"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
 
+# Dữ liệu nằm ở đây, xóa container hay build lại image đều không mất
 volumes:
   postgres_data:
   redis_data:

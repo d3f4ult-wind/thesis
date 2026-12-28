@@ -1,7 +1,7 @@
 "use client";
 
+/** Trang đăng nhập. Hình nền vẽ bằng CSS, không tải ảnh từ trang web khác. */
 import { useEffect, useState } from "react";
-import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { Warehouse } from "lucide-react";
 import { useSession } from "@/components/auth/use-session";
@@ -10,9 +10,6 @@ import { TextField } from "@/components/ui/field";
 import { useToast } from "@/components/ui/toast";
 import { errorMessage } from "@/lib/api";
 import { login, restoreSession } from "@/lib/auth";
-
-const BACKGROUND_URL =
-  "https://media-cdn-v2.laodong.vn/storage/newsportal/2022/4/6/1031467/Bach-Khoa.jpg";
 
 export function LoginForm() {
   const showToast = useToast();
@@ -47,9 +44,7 @@ export function LoginForm() {
   }
 
   return (
-    <main className="relative isolate flex min-h-dvh items-center justify-center p-4">
-      <Image src={BACKGROUND_URL} alt="" fill unoptimized preload className="-z-20 object-cover" />
-      <div className="absolute inset-0 -z-10 bg-zinc-900/45" aria-hidden />
+    <main className="flex min-h-dvh items-center justify-center bg-tiles p-4">
       <div className="w-full max-w-sm rounded-xl border border-zinc-200 bg-white p-6 shadow-md sm:p-8">
         <div className="mb-6 flex items-center gap-3">
           <span className="flex size-11 items-center justify-center rounded-lg bg-yellow-400 text-zinc-900">
@@ -57,7 +52,7 @@ export function LoginForm() {
           </span>
           <div>
             <h1 className="text-xl font-semibold">Đăng nhập</h1>
-            <p className="text-sm text-zinc-600">Hệ thống quản lý kho hàng</p>
+            <p className="text-sm text-zinc-600">Quản lý bán hàng và kho</p>
           </div>
         </div>
         <form
@@ -85,7 +80,9 @@ export function LoginForm() {
             error={fieldErrors.password}
             onChange={(event) => setPassword(event.target.value)}
           />
-          <Button type="submit" loading={isSubmitting} className="w-full">
+          {/* Lúc "loading" là đang thử vào lại bằng thẻ dài ngày. Khoá nút tới khi trang sẵn sàng, để máy chậm bấm sớm
+              không làm trang tải lại và mất chữ vừa gõ */}
+          <Button type="submit" loading={isSubmitting || status === "loading"} className="w-full">
             Đăng nhập
           </Button>
         </form>

@@ -6,6 +6,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 
 import lombok.*;
 
+/** Một giá trị của thuộc tính. */
 @Data
 @Builder
 @AllArgsConstructor

@@ -1,3 +1,4 @@
+/** Bảng số liệu: cột đầu là chữ, các cột sau là số căn phải. */
 import { CELL_CLASS } from "@/components/stock/stock-panel";
 import { TABLE_CLASS } from "@/components/ui/table";
 import { cn } from "@/lib/utils";

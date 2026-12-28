@@ -1,0 +1,73 @@
+%%{init: {"theme":"neutral","themeVariables":{"fontSize":"16px","primaryColor":"#ffffff","mainBkg":"#ffffff","primaryBorderColor":"#333333","classText":"#000000","primaryTextColor":"#000000","lineColor":"#333333"},"class":{"nodeSpacing":30,"rankSpacing":60,"padding":6}}}%%
+%% CLASS DIAGRAM – THIẾT KẾ CHI TIẾT CÁC LỚP CHỦ ĐẠO (Chương 4, mục 4.2.2 – Hình "class_chi_tiet.png"). 27/12/2026.
+%% StockServiceExtension là lớp hàm phụ nằm trong StockService, dấu gạch chân = hàm static. Dấu "..." là chứng từ và ghi chú.
+%% Tên thuộc tính, phương thức khớp code. Lược bỏ getter, setter, kiểu trả về, tham số người gọi và mã cửa hàng để chữ đủ to khi in.
+classDiagram
+    direction LR
+    class SaleOrderService {
+        +search(bộ lọc)
+        +get(mã đơn)
+        +create(đơn)
+        +updatePayment(mã đơn, số đã trả)
+        +cancel(mã đơn, lý do)
+    }
+    class CodeService {
+        +generate(loại, tiền tố, số lượng)
+    }
+    class StockServiceExtension {
+        +lockProducts(các mã)$
+        +getCurrentStocks(các mã)$
+        +record(sản phẩm, tồn cũ, thay đổi, loại, ...)$
+        +revertSaleOrder(đơn)$
+    }
+    class SaleOrder {
+        -UUID id
+        -String code
+        -ESaleOrderStatus status
+        -Long goodsTotal
+        -Long discount
+        -Long totalAmount
+        -Long paidAmount
+        -EPaymentMethod paymentMethod
+        -String customerName
+        -UUID clientRequestId
+        -OffsetDateTime createdAt
+        -OffsetDateTime cancelledAt
+    }
+    class SaleOrderProduct {
+        -String productCode
+        -String productName
+        -String productUnitName
+        -BigDecimal productQuantity
+        -Long productSalePrice
+        -Long productUnitPrice
+        -Long productCostPrice
+        -Long lineTotal
+    }
+    class Stock {
+        -Long seq
+        -EStockType type
+        -BigDecimal amount
+        -BigDecimal balance
+        -String note
+        -OffsetDateTime createdAt
+    }
+    class Product {
+        -UUID id
+        -String code
+        -String name
+        -String unitName
+        -Long salePrice
+        -Long costPrice
+        -BigDecimal minStock
+        -Boolean hasStock
+        -Boolean isActive
+    }
+    SaleOrderService ..> CodeService
+    SaleOrderService ..> SaleOrder
+    SaleOrderService ..> StockServiceExtension
+    StockServiceExtension ..> Stock
+    SaleOrder "1" *-- "1..*" SaleOrderProduct
+    SaleOrderProduct --> "1" Product
+    Stock --> "1" Product
+    Stock --> "0..1" SaleOrder

@@ -1,109 +1,64 @@
 "use client";
 
+/**
+ * DANH SÁCH ĐƠN HÀNG: tìm theo mã đơn, tên hoặc SĐT khách, sản phẩm đã mua, ngày bán, và lọc riêng đơn còn nợ.
+ *
+ * Bản cũ có chọn nhiều đơn để xác nhận, hủy, xóa hàng loạt. Giờ bán là lưu luôn nên không còn đơn chờ, còn xóa đơn thì
+ * bỏ hẳn: đơn sai thì chủ hủy từng đơn, vẫn còn dấu vết trong danh sách.
+ */
 import { useState } from "react";
-import { Ban, Check, Eye, Pencil, ReceiptText, Trash2 } from "lucide-react";
+import { Eye, HandCoins, Printer, ReceiptText } from "lucide-react";
 import { OrderSheet } from "@/components/sales/order-sheet";
-import { OrderStatusBadge } from "@/components/sales/order-status-badge";
+import { OrderPaymentBadge } from "@/components/sales/order-status-badge";
 import { useShop } from "@/components/shops/shop-context";
 import { CELL_CLASS, StockPanel, type StockColumn } from "@/components/stock/stock-panel";
 import { useStockQuery } from "@/components/stock/use-stock-query";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { CONTROL_CLASS } from "@/components/ui/field";
-import { useToast } from "@/components/ui/toast";
-import { orderAmount, ORDER_STATUSES, runSaleOrderAction, searchSaleOrders, type SaleOrderBulkAction } from "@/lib/sales";
+import { ORDER_STATUSES, printUrl, searchSaleOrders } from "@/lib/sales";
 import { useQuery } from "@/lib/use-query";
 import { cn, formatDateTime, formatNumber } from "@/lib/utils";
 import type { SaleOrder } from "@/types/sale";
 
+/** Màn hình điện thoại chỉ đủ chỗ cho mã đơn, khách, tổng tiền và trạng thái. Các cột ẩn được gộp vào dòng nhỏ bên dưới. */
 const COLUMNS: StockColumn[] = [
   { label: "Mã đơn" },
-  { label: "Thời gian" },
-  { label: "Sản phẩm" },
-  { label: "Giảm giá đơn", className: "text-right" },
-  { label: "Giá đơn", className: "text-right" },
+  { label: "Thời gian", className: "hidden sm:table-cell" },
+  { label: "Khách" },
+  { label: "Sản phẩm", className: "hidden md:table-cell" },
+  { label: "Tổng tiền", className: "text-right" },
+  { label: "Còn nợ", className: "hidden text-right sm:table-cell" },
   { label: "Trạng thái" },
-  { label: "Người tạo" },
+  { label: "Người bán", className: "hidden lg:table-cell" },
   { label: "Thao tác", className: "text-right" },
 ];
 
-const ACTIONS = {
-  confirm: {
-    label: "Xác nhận",
-    done: "Đã xác nhận",
-    icon: Check,
-    effect: "Đơn sẽ chuyển sang đã thanh toán và xuất kho.",
-  },
-  cancel: {
-    label: "Hủy đơn",
-    done: "Đã hủy",
-    icon: Ban,
-    effect: "Phiếu xuất kho của đơn sẽ bị xóa. Đơn đã hủy không thể xác nhận lại.",
-  },
-  delete: {
-    label: "Xóa",
-    done: "Đã xóa",
-    icon: Trash2,
-    effect: "Đơn và phiếu xuất kho của đơn sẽ bị xóa vĩnh viễn.",
-  },
-} as const;
+const EMPTY_FILTERS = { status: "", isUnpaidOnly: false, fromDate: "", toDate: "" };
 
-const ACTION_NAMES: SaleOrderBulkAction[] = ["confirm", "cancel", "delete"];
-const EMPTY_FILTERS = { status: "", fromDate: "", toDate: "" };
-
-function canRun(action: SaleOrderBulkAction, order: SaleOrder) {
-  if (action === "confirm") return order.status === "PENDING";
-  return action === "delete" || order.status !== "CANCELLED";
-}
-
-export function OrdersView() {
+/** isUnpaidOnly = true khi bấm "Xem các đơn còn nợ" từ trang Thống kê. */
+export function OrdersView({ isUnpaidOnly = false }: { isUnpaidOnly?: boolean }) {
   const { shop } = useShop();
-  const showToast = useToast();
   const query = useStockQuery();
   const productQuery = useStockQuery();
-  const [filters, setFilters] = useState(EMPTY_FILTERS);
-  const [selection, setSelection] = useState<{ scope: string; ids: string[] }>({ scope: "", ids: [] });
+  const [filters, setFilters] = useState({ ...EMPTY_FILTERS, isUnpaidOnly });
   const [opened, setOpened] = useState<SaleOrder | null>(null);
-  const [pending, setPending] = useState<{ action: SaleOrderBulkAction; orders: SaleOrder[] } | null>(null);
 
   const productKeyword = productQuery.paging.keyword;
   const body = {
     ...query.paging,
     product_keyword: productKeyword,
+    unpaid_only: filters.isUnpaidOnly,
     from_date: filters.fromDate || undefined,
     to_date: filters.toDate || undefined,
     filters: filters.status ? [{ name: "status" as const, type: "EQUAL" as const, value: filters.status }] : [],
   };
-  const scope = `sale-orders:${shop.id}:${JSON.stringify(body)}`;
-  const result = useQuery(scope, (signal) => searchSaleOrders(shop.id, body, signal));
-
-  const orders = result.data?.items ?? [];
-  const selected = orders.filter((order) => selection.scope === scope && selection.ids.includes(order.id));
-  const selectedIds = selected.map((order) => order.id);
-  const isAllSelected = orders.length > 0 && selected.length === orders.length;
+  const result = useQuery(`sale-orders:${shop.id}:${JSON.stringify(body)}`, (signal) =>
+    searchSaleOrders(shop.id, body, signal),
+  );
 
   function changeFilters(changes: Partial<typeof EMPTY_FILTERS>) {
     setFilters((current) => ({ ...current, ...changes }));
     query.setPageIndex(1);
-  }
-
-  async function handleAction() {
-    if (!pending) return;
-    const { action, orders: targets } = pending;
-    await runSaleOrderAction(
-      shop.id,
-      action,
-      targets.map((order) => order.id),
-    );
-    setPending(null);
-    setSelection({ scope: "", ids: [] });
-    showToast(`${ACTIONS[action].done} ${targets.length === 1 ? `đơn ${targets[0].code}` : `${targets.length} đơn`}.`);
-    const isLeavingPage = action === "delete" || filters.status !== "";
-    if (isLeavingPage && targets.length === orders.length && query.paging.page_index > 1) {
-      query.setPageIndex(query.paging.page_index - 1);
-    }
-    result.reload();
   }
 
   return (
@@ -111,22 +66,40 @@ export function OrdersView() {
       <h1 className="text-xl font-semibold">Đơn hàng</h1>
       <StockPanel
         label="Danh sách đơn hàng"
-        searchLabel="Tìm mã đơn, ghi chú, người tạo"
+        searchLabel="Tìm mã đơn, tên khách, SĐT"
         errorTitle="Không tải được đơn hàng"
         emptyIcon={ReceiptText}
         query={query}
         result={result}
         columns={COLUMNS}
-        isFiltered={Boolean(productKeyword || filters.status || filters.fromDate || filters.toDate)}
+        isFiltered={Boolean(
+          productKeyword || filters.status || filters.isUnpaidOnly || filters.fromDate || filters.toDate,
+        )}
         onClearFilters={() => {
           productQuery.setText("");
           changeFilters(EMPTY_FILTERS);
         }}
         filters={
           <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-zinc-200 p-3 text-sm">
+            <label
+              className={cn(
+                "flex h-10 cursor-pointer items-center gap-2 rounded-lg border px-3 has-focus-visible:ring-2 has-focus-visible:ring-yellow-500",
+                filters.isUnpaidOnly
+                  ? "border-yellow-500 bg-yellow-100/70 font-medium text-yellow-800"
+                  : "border-zinc-200 text-zinc-600 hover:bg-zinc-50",
+              )}
+            >
+              <input
+                type="checkbox"
+                checked={filters.isUnpaidOnly}
+                onChange={(event) => changeFilters({ isUnpaidOnly: event.target.checked })}
+                className="size-4 accent-yellow-500"
+              />
+              Khách còn nợ
+            </label>
             <input
               type="search"
-              aria-label="Tìm đơn theo tên hoặc mã sản phẩm"
+              aria-label="Tìm đơn có bán sản phẩm này"
               placeholder="Có sản phẩm..."
               value={productQuery.text}
               onChange={(event) => {
@@ -165,131 +138,98 @@ export function OrdersView() {
               onChange={(event) => changeFilters({ toDate: event.target.value })}
               className={CONTROL_CLASS}
             />
-            {selected.length > 0 && (
-              <div className="ml-auto flex flex-wrap gap-2">
-                {ACTION_NAMES.map((action) => {
-                  const { label, icon: Icon } = ACTIONS[action];
-                  const isAllowed = selected.every((order) => canRun(action, order));
-                  return (
-                    <Button
-                      key={action}
-                      variant={action === "confirm" ? "primary" : action === "cancel" ? "outline" : "danger"}
-                      disabled={result.isLoading || !isAllowed}
-                      title={isAllowed ? undefined : "Có đơn đã chọn không ở trạng thái phù hợp"}
-                      onClick={() => setPending({ action, orders: selected })}
-                    >
-                      <Icon className="size-4" strokeWidth={1.75} aria-hidden />
-                      {label} ({selected.length})
-                    </Button>
-                  );
-                })}
-              </div>
-            )}
           </div>
         }
-        selectAll={
-          <Checkbox
-            label="Chọn tất cả đơn trên trang"
-            checked={isAllSelected}
-            disabled={result.isLoading || !result.data}
-            onChange={() => setSelection({ scope, ids: isAllSelected ? [] : orders.map((order) => order.id) })}
-          />
-        }
         emptyTitle="Chưa có đơn hàng nào"
-        emptyDescription="Đơn tạo ở màn bán hàng sẽ xuất hiện tại đây."
+        emptyDescription="Đơn lưu ở trang Bán hàng sẽ hiện ở đây."
         renderRow={(order) => {
-          const isSelected = selectedIds.includes(order.id);
-          const OpenIcon = order.status === "CANCELLED" ? Eye : Pencil;
-          const openLabel = order.status === "CANCELLED" ? "Xem đơn" : "Sửa đơn";
+          const isCancelled = order.status === "CANCELLED";
+          const debt = isCancelled ? 0 : order.total_amount - order.paid_amount;
           return (
-            <tr key={order.id} className={cn("hover:bg-yellow-50", isSelected && "bg-yellow-50")}>
-              <td className={cn(CELL_CLASS, "w-10")}>
-                <Checkbox
-                  label={`Chọn đơn ${order.code}`}
-                  checked={isSelected}
-                  disabled={result.isLoading}
-                  onChange={() =>
-                    setSelection({
-                      scope,
-                      ids: isSelected ? selectedIds.filter((id) => id !== order.id) : [...selectedIds, order.id],
-                    })
-                  }
-                />
+            <tr key={order.id} className={cn("hover:bg-yellow-50", isCancelled && "text-zinc-500")}>
+              <td className={cn(CELL_CLASS, "whitespace-nowrap")}>
+                <button
+                  type="button"
+                  onClick={() => setOpened(order)}
+                  className="rounded font-mono text-xs font-medium tabular-nums hover:text-amber-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-yellow-500"
+                >
+                  {order.code}
+                </button>
+                <div className="text-xs tabular-nums text-zinc-600 sm:hidden">{formatDateTime(order.created_at)}</div>
               </td>
-              <td className={cn(CELL_CLASS, "whitespace-nowrap font-mono text-xs tabular-nums")}>{order.code}</td>
-              <td className={cn(CELL_CLASS, "whitespace-nowrap tabular-nums")}>{formatDateTime(order.created_at)}</td>
-              <td className={cn(CELL_CLASS, "min-w-52")}>
+              <td className={cn(CELL_CLASS, "hidden whitespace-nowrap tabular-nums sm:table-cell")}>
+                {formatDateTime(order.created_at)}
+              </td>
+              <td className={cn(CELL_CLASS, "min-w-24 sm:min-w-32")}>
+                {order.customer_name ? <div className="break-words font-medium">{order.customer_name}</div> : "—"}
+                {order.customer_phone && (
+                  <div className="text-xs tabular-nums text-zinc-600">{order.customer_phone}</div>
+                )}
+              </td>
+              <td className={cn(CELL_CLASS, "hidden min-w-52 md:table-cell")}>
                 {order.products.slice(0, 2).map((product) => (
                   <div key={product.id} className="break-words">
                     {product.product_name}{" "}
-                    <span className="tabular-nums text-zinc-600">× {formatNumber(product.product_quantity)}</span>
+                    <span className="tabular-nums text-zinc-600">
+                      × {formatNumber(product.product_quantity)} {product.product_unit_name}
+                    </span>
                   </div>
                 ))}
                 {order.products.length > 2 && (
-                  <div className="text-xs text-zinc-600">và {order.products.length - 2} sản phẩm khác</div>
+                  <div className="text-xs text-zinc-600">và {order.products.length - 2} món khác</div>
                 )}
                 {order.note && <div className="break-words text-xs text-zinc-600">{order.note}</div>}
               </td>
-              <td className={cn(CELL_CLASS, "text-right tabular-nums")}>{formatNumber(order.discount)}</td>
-              <td className={cn(CELL_CLASS, "text-right font-medium tabular-nums")}>
-                {formatNumber(orderAmount(order))}
+              <td className={cn(CELL_CLASS, "whitespace-nowrap text-right font-medium tabular-nums")}>
+                <span className={cn(isCancelled && "line-through")}>{formatNumber(order.total_amount)}</span>
+                {debt > 0 && <div className="text-xs text-rose-700 sm:hidden">nợ {formatNumber(debt)}</div>}
+              </td>
+              <td
+                className={cn(
+                  CELL_CLASS,
+                  "hidden whitespace-nowrap text-right tabular-nums sm:table-cell",
+                  debt > 0 && "font-medium text-rose-700",
+                )}
+              >
+                {debt > 0 ? formatNumber(debt) : "—"}
               </td>
               <td className={CELL_CLASS}>
-                <OrderStatusBadge status={order.status} />
+                <OrderPaymentBadge order={order} />
               </td>
-              <td className={cn(CELL_CLASS, "whitespace-nowrap tabular-nums text-zinc-600")}>{order.account_phone}</td>
+              <td className={cn(CELL_CLASS, "hidden whitespace-nowrap text-zinc-600 lg:table-cell")}>
+                {order.account_name}
+              </td>
               <td className={cn(CELL_CLASS, "whitespace-nowrap text-right")}>
                 <Button
                   variant="ghost"
                   size="icon"
-                  title={openLabel}
-                  aria-label={`${openLabel} ${order.code}`}
+                  title={debt > 0 ? "Xem và thu nợ" : "Xem đơn"}
+                  aria-label={`${debt > 0 ? "Xem và thu nợ" : "Xem"} đơn ${order.code}`}
                   onClick={() => setOpened(order)}
                 >
-                  <OpenIcon className="size-4" strokeWidth={1.75} aria-hidden />
+                  {debt > 0 ? (
+                    <HandCoins className="size-4 text-amber-700" strokeWidth={1.75} aria-hidden />
+                  ) : (
+                    <Eye className="size-4" strokeWidth={1.75} aria-hidden />
+                  )}
                 </Button>
-                {ACTION_NAMES.filter((action) => canRun(action, order)).map((action) => {
-                  const { label, icon: Icon } = ACTIONS[action];
-                  return (
-                    <Button
-                      key={action}
-                      variant="ghost"
-                      size="icon"
-                      title={label}
-                      aria-label={`${label} ${order.code}`}
-                      className={cn(action !== "confirm" && "hover:bg-rose-50 hover:text-rose-700")}
-                      onClick={() => setPending({ action, orders: [order] })}
-                    >
-                      <Icon className="size-4" strokeWidth={1.75} aria-hidden />
-                    </Button>
-                  );
-                })}
+                <a
+                  href={printUrl(shop.id, order.id)}
+                  target="_blank"
+                  rel="noopener"
+                  title="In hóa đơn"
+                  aria-label={`In hóa đơn ${order.code}`}
+                  className="inline-flex size-9 items-center justify-center rounded-lg align-middle text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-yellow-500"
+                >
+                  <Printer className="size-4" strokeWidth={1.75} aria-hidden />
+                </a>
               </td>
             </tr>
           );
         }}
       />
       {opened && (
-        <OrderSheet
-          shopId={shop.id}
-          order={opened}
-          onSaved={() => {
-            showToast(`Đã cập nhật đơn ${opened.code}.`);
-            setOpened(null);
-            result.reload();
-          }}
-          onClose={() => setOpened(null)}
-        />
-      )}
-      {pending && (
-        <ConfirmDialog
-          title={`${ACTIONS[pending.action].label} ${pending.orders.length === 1 ? pending.orders[0].code : `${pending.orders.length} đơn`}`}
-          description={ACTIONS[pending.action].effect}
-          confirmLabel={ACTIONS[pending.action].label}
-          isDangerous={pending.action !== "confirm"}
-          onConfirm={handleAction}
-          onClose={() => setPending(null)}
-        />
+        <OrderSheet key={opened.id} order={opened} onChanged={result.reload} onClose={() => setOpened(null)} />
       )}
     </div>
   );

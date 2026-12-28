@@ -6,6 +6,7 @@ import com.thesis.backend.shared.constant.ErrorMessage;
 import jakarta.validation.constraints.NotBlank;
 import lombok.Data;
 
+/** Dữ liệu đăng nhập. */
 @Data
 public class AuthLoginRequest {
     @NotBlank(message = ErrorMessage.AUTH_EMPTY_PHONE)

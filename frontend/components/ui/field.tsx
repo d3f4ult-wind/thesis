@@ -1,5 +1,10 @@
 "use client";
 
+/**
+ * CÁC Ô NHẬP có nhãn: chữ, danh sách chọn, đoạn văn. Câu lỗi hiện ngay dưới ô.
+ *
+ * useId sinh mã để nối nhãn với ô (bấm vào chữ là nhảy vào ô) và nối ô với câu lỗi của nó.
+ */
 import { useId, useState, type ComponentProps } from "react";
 import { Eye, EyeOff } from "lucide-react";
 import { cn } from "@/lib/utils";

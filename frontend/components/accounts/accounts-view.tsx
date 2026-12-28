@@ -1,5 +1,6 @@
 "use client";
 
+/** TRANG TÀI KHOẢN của quản trị viên: tạo, sửa, khóa, mở khóa, xóa tài khoản tạo nhầm. */
 import { useEffect, useState } from "react";
 import { CircleAlert, Plus, SearchX, UsersRound } from "lucide-react";
 import { AccountDetailSheet } from "@/components/accounts/account-detail-sheet";
@@ -83,7 +84,7 @@ export function AccountsView() {
 
   async function handleToggleActive(account: Account) {
     await updateAccountActive(account.id, !account.is_active);
-    finish(`Đã ${account.is_active ? "khóa" : "mở khóa"} tài khoản ${account.phone}.`);
+    finish(`Đã ${account.is_active ? "khóa" : "mở khóa"} tài khoản ${account.name}.`);
   }
 
   async function handleDelete(account: Account) {
@@ -91,7 +92,7 @@ export function AccountsView() {
     if (data?.items.length === 1 && query.pageIndex > 1) {
       setQuery((current) => ({ ...current, pageIndex: current.pageIndex - 1 }));
     }
-    finish(`Đã xóa tài khoản ${account.phone}.`);
+    finish(`Đã xóa tài khoản ${account.name}.`);
   }
 
   const createButton = (
@@ -148,7 +149,7 @@ export function AccountsView() {
             <StateMessage
               icon={UsersRound}
               title="Chưa có tài khoản nào"
-              description="Tạo tài khoản đầu tiên cho nhân viên."
+              description="Tạo tài khoản đầu tiên cho chủ quán."
               action={createButton}
             />
           )
@@ -182,7 +183,7 @@ export function AccountsView() {
       {panel?.type === "create" && (
         <CreateAccountSheet
           onClose={closePanel}
-          onCreated={(account) => finish(`Đã tạo tài khoản ${account.phone}.`)}
+          onCreated={(account) => finish(`Đã tạo tài khoản ${account.name}.`)}
         />
       )}
       {panel?.type === "detail" && (
@@ -190,7 +191,7 @@ export function AccountsView() {
           accountId={panel.account.id}
           isSelf={panel.account.id === user?.id}
           onClose={closePanel}
-          onUpdated={(account) => finish(`Đã cập nhật tài khoản ${account.phone}.`)}
+          onUpdated={(account) => finish(`Đã cập nhật tài khoản ${account.name}.`)}
         />
       )}
       {panel?.type === "active" && (
@@ -198,8 +199,8 @@ export function AccountsView() {
           title={panel.account.is_active ? "Khóa tài khoản" : "Mở khóa tài khoản"}
           description={
             panel.account.is_active
-              ? `${panel.account.phone} sẽ không đăng nhập được nữa.`
-              : `${panel.account.phone} sẽ đăng nhập lại được.`
+              ? `${panel.account.name} (${panel.account.phone}) bị đăng xuất ngay khỏi mọi máy và không đăng nhập lại được. Đơn hàng người này đã bán vẫn giữ nguyên.`
+              : `${panel.account.name} (${panel.account.phone}) sẽ đăng nhập lại được.`
           }
           confirmLabel={panel.account.is_active ? "Khóa tài khoản" : "Mở khóa"}
           isDangerous={panel.account.is_active}
@@ -210,7 +211,7 @@ export function AccountsView() {
       {panel?.type === "delete" && (
         <ConfirmDialog
           title="Xóa tài khoản"
-          description={`Xóa vĩnh viễn tài khoản ${panel.account.phone}? Thao tác này không thể hoàn tác.`}
+          description={`Xóa vĩnh viễn tài khoản ${panel.account.name} (${panel.account.phone})? Chỉ xóa được tài khoản tạo nhầm. Tài khoản đã bán hàng hoặc đã có trong nhật ký thì khóa lại thay vì xóa.`}
           confirmLabel="Xóa tài khoản"
           isDangerous
           onConfirm={() => handleDelete(panel.account)}

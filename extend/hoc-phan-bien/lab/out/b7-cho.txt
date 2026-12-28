@@ -1,0 +1,3 @@
+$ SELECT name FROM product WHERE code = 'SP000001' FOR UPDATE;
+ERROR:  canceling statement due to lock timeout
+CONTEXT:  while locking tuple (0,4) in relation "product"

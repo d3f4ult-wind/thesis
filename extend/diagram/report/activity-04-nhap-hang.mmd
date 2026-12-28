@@ -1,0 +1,26 @@
+%%{init: {"theme":"neutral","themeVariables":{"fontSize":"17px","primaryColor":"#ffffff","primaryBorderColor":"#333333","primaryTextColor":"#000000","lineColor":"#333333","edgeLabelBackground":"#ffffff"},"flowchart":{"nodeSpacing":34,"rankSpacing":26,"padding":8,"wrappingWidth":420,"curve":"linear"}}}%%
+%% ACTIVITY – NHẬP HÀNG (Phụ lục A – Hình "activity_nhap_hang.png"). 27/12/2026.
+%% Khớp StockReceiptService.create. Ô nền xám = việc máy tự làm.
+%% Ký hiệu UML: chấm đen = bắt đầu, vòng tròn đôi = kết thúc, hình thoi = rẽ nhánh (điều kiện ghi trong ngoặc vuông trên mũi tên).
+flowchart TD
+    S(( )) --> A[Chọn nhà phân phối nếu có, thêm sản phẩm<br/>hoặc đọc từ tệp Excel, nhập số lượng, giá nhập,<br/>bấm Lưu phiếu]
+    A --> B[Khóa sổ mã, lấy mã phiếu,<br/>tìm phiếu đã lưu với cùng mã lần bấm]
+    B --> D{ }
+    D -- "[đã có phiếu]" --> X0[Trả lại phiếu đã lưu] --> Z2
+    D -- "[chưa có]" --> K[Kiểm tra nhà phân phối còn hợp tác,<br/>khóa sản phẩm, kiểm tra còn kinh doanh]
+    K --> E{ }
+    E -- "[không]" --> X[Báo lỗi, hủy giao dịch] --> Z(((" ")))
+    E -- "[còn]" --> F[Lưu phiếu, mỗi món thêm một dòng<br/>cộng vào sổ kho]
+    F --> H{ }
+    H -- "[có tích Đổi giá nhập]" --> I[Đổi giá nhập của sản phẩm] --> J
+    H -- "[không tích]" --> J[Ghi nhật ký, chốt giao dịch] --> Z2(((" ")))
+    classDef may fill:#e6e6e6,stroke:#333,color:#000
+    classDef nguoi fill:#ffffff,stroke:#333,color:#000
+    classDef re fill:#ffffff,stroke:#333
+    classDef dau fill:#000,stroke:#000
+    classDef cuoi fill:#ffffff,stroke:#000,stroke-width:2px
+    class A nguoi
+    class B,X0,K,X,F,I,J may
+    class D,E,H re
+    class S dau
+    class Z,Z2 cuoi

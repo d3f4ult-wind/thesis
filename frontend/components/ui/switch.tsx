@@ -1,3 +1,4 @@
+/** Công tắc bật tắt. */
 import { cn } from "@/lib/utils";
 
 interface SwitchProps {

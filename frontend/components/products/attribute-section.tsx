@@ -1,5 +1,11 @@
 "use client";
 
+/**
+ * Thẻ Thuộc tính: khai báo các điểm khác nhau giữa các biến thể, ví dụ "Chiều dài" gồm 40 cm, 60 cm, 80 cm.
+ *
+ * Trang thêm mới và trang chi tiết dùng chung thẻ này nhưng lưu khác nhau (một bên lưu tạm trong máy, một bên gọi máy chủ),
+ * nên các hàm lưu được truyền vào qua "actions".
+ */
 import { useState } from "react";
 import { Pencil, Plus, Trash2, X } from "lucide-react";
 import { CreateAttributeDialog } from "@/components/products/create-attribute-dialog";

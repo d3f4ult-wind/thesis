@@ -1,3 +1,4 @@
+/** Nhãn nhỏ có màu: xanh là tốt, vàng là cần chú ý, đỏ là xấu, xám là bình thường. */
 import { cn } from "@/lib/utils";
 
 const TONES = {

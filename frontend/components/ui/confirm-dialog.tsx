@@ -1,5 +1,9 @@
 "use client";
 
+/**
+ * Hộp hỏi lại trước khi làm việc khó hoàn tác. Đang làm thì khoá cả hai nút, lỗi thì báo và cho bấm lại.
+ * onConfirm tự đóng hộp khi xong, vì mỗi nơi còn việc khác phải làm sau đó (báo tin, tải lại danh sách).
+ */
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Overlay, OverlayBody, OverlayFooter } from "@/components/ui/overlay";

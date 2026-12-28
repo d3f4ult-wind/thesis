@@ -6,6 +6,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 
 import lombok.*;
 
+/** Kết quả đọc file, kiểm tra hoặc lưu. Còn dòng lỗi thì importedCount = 0, chưa lưu gì. */
 @Data
 @Builder
 @AllArgsConstructor

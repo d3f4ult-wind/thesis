@@ -16,6 +16,14 @@ import com.thesis.backend.shared.enums.EStorageFolder;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
+/**
+ * DỌN ẢNH THỪA, tự chạy lúc 3 giờ sáng mỗi ngày.
+ *
+ * Ảnh thừa từ đâu ra: người dùng chọn ảnh (ảnh lên kho ngay) rồi bấm Huỷ, hoặc thay ảnh mới. Chỉ xoá ảnh đã quá 24 giờ mà
+ * không sản phẩm nào dùng, để không xoá nhầm ảnh của người đang nhập dở.
+ *
+ * Cú pháp: cron = "giây phút giờ ngày tháng thứ", nên "0 0 3 * * *" là 3 giờ 00 phút 00 giây mỗi ngày.
+ */
 @Slf4j
 @Component
 @RequiredArgsConstructor

@@ -1,0 +1,10 @@
+$ grep -n "private final" backend/src/main/java/com/thesis/backend/service/sale/SaleOrderService.java
+75:    private final SaleOrderRepository _saleOrderRepository;
+76:    private final SaleOrderProductRepository _saleOrderProductRepository;
+77:    private final ProductRepository _productRepository;
+78:    private final StockRepository _stockRepository;
+79:    private final ShopRepository _shopRepository;
+80:    private final AccountRepository _accountRepository;
+81:    private final SaleOrderMapper _saleOrderMapper;
+82:    private final CodeService _codeService;
+83:    private final ActionHistoryService _actionHistoryService;

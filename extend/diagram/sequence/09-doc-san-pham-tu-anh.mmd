@@ -1,0 +1,27 @@
+%%{init: {"theme":"neutral","themeVariables":{"noteBkgColor":"#f2f2f2","noteTextColor":"#000000","noteBorderColor":"#999999","actorLineColor":"#888888","signalColor":"#000000","signalTextColor":"#000000","actorTextColor":"#000000","labelTextColor":"#000000","loopTextColor":"#000000"},"sequence":{"mirrorActors":false,"actorMargin":14,"width":138,"height":68,"boxMargin":6,"noteMargin":8,"messageMargin":28,"wrap":true,"messageFontSize":18,"noteFontSize":17,"actorFontSize":18}}}%%
+%% SEQUENCE – ĐỌC SẢN PHẨM TỪ ẢNH BẰNG GEMINI (Chương 5, mục 5.4 – Hình "seq_doc_anh_ai.png"). 28/12/2026.
+%% Khớp ProductAiService.readImages, GeminiService.generate, ExcelImportService.checkProducts, importProducts.
+sequenceDiagram
+    actor U as Chủ cửa hàng
+    participant FE as Giao diện web
+    participant A as ProductAi Service
+    participant G as Gemini (Google)
+    participant X as ExcelImport Service
+    participant DB as PostgreSQL
+
+    U->>FE: Chọn ảnh bảng giá (tối đa 5 ảnh)
+    FE->>A: POST /excel/read-image (qua ExcelController)
+    A->>DB: Có phải chủ cửa hàng không
+    A->>A: Kiểm tra loại ảnh, dung lượng
+    A->>G: Gửi ảnh, câu hướng dẫn và khuôn dữ liệu cần trả
+    G-->>A: Danh sách sản phẩm dạng JSON
+    A->>X: checkProducts(các dòng)
+    X->>DB: Mã đã có chưa, danh mục nào là mới
+    X-->>FE: Từng dòng, ô nào sai thì kèm lời báo
+    U->>FE: Xem lại, sửa hoặc bỏ dòng, bấm Lưu
+    FE->>X: POST /excel/import, kèm mã lần nhập
+    rect rgb(240,240,240)
+        X->>X: Kiểm tra lại từ đầu, không tin bản đã xem
+        X->>DB: Tạo danh mục, sản phẩm, tồn ban đầu, nhật ký
+    end
+    X-->>FE: Đã tạo bao nhiêu sản phẩm

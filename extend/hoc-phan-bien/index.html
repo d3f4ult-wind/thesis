@@ -1,0 +1,1306 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Luyện phản biện đồ án (bản main)</title>
+<!--
+  BỘ HỌC "LUYỆN PHẢN BIỆN ĐỒ ÁN TỐT NGHIỆP" (21 ngày: 70% nghiệp vụ + thiết kế, 15% Spring Boot, 5% Java, 10% ngẫu hứng)
+  BẢN CHO CODE Ở NHÁNH main (Spring Boot + PostgreSQL + Redis + MinIO + Next.js).
+  Dùng CHUNG động cơ với bộ E:\trabai\hoc-phanbien\ (bản cho nhánh backup, MySQL); chỉ khác khối APP và nội dung trong data/.
+  Bấm đúp file này là học được, không cần cài gì.
+  - Không cần internet: font Google chỉ là "đồ trang trí", mất mạng thì dùng font máy.
+  - Tiến độ học lưu trong localStorage của trình duyệt (key: hocPhanBienMain.v1), KHÔNG lẫn với bộ của nhánh backup.
+  - Nội dung nằm trong data/*.js (sinh từ src/ bằng tools/nap-output.py).
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: sổ tay ca trực, rõ ràng, tập trung, không màu mè.
+   IDEA: một cuốn "sổ tay ca trực NOC" có tab, mỗi tab là một công cụ luyện tập.
+   PICTURE: chính công cụ là hình: lộ trình theo ngày, thẻ hỏi đáp, cửa sổ terminal.
+   COLOUR and TYPE: trắng / đen / đỏ son #ff4a1c; ban đêm nền #120d0b. Barlow Condensed cho tiêu đề, Be Vietnam Pro cho chữ thường.
+   LAYOUT: thanh tab trên cùng, nội dung tối đa 1100px, dưới 600px xếp thành 1 cột. */
+:root{color-scheme:light dark;
+  --bg:light-dark(#ffffff,#120d0b);--ink:light-dark(#151211,#f3ece8);--mute:light-dark(#625b57,#b9aea8);
+  --line2:light-dark(#e6e0dc,#332824);--soft:light-dark(#f6f3f1,#1d1613);
+  --acc:#ff4a1c;--acc-ink:light-dark(#c2300c,#ff8a63);--acc-soft:light-dark(#fff0ea,#2a1610);
+  --good:light-dark(#1d7f46,#5fd394);--good-soft:light-dark(#e9f7ef,#12281b);
+  --mid:light-dark(#9a5b00,#f2b24c);--mid-soft:light-dark(#fff6e5,#2b200d);
+  --bad:light-dark(#c62828,#ff8080);--bad-soft:light-dark(#fdecec,#2e1414);
+  --term:#120d0b;--term-ink:#efe7e2;
+  --f-title:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;
+  --f-body:"Be Vietnam Pro","Segoe UI",system-ui,sans-serif;
+  --f-mono:"JetBrains Mono",Consolas,"Cascadia Mono",monospace}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 var(--f-body);overflow-x:clip}
+h1,h2,h3,h4{font-family:var(--f-title);line-height:1.08;text-wrap:balance;margin:0 0 .4em}
+code{font-family:var(--f-mono);font-size:.88em;background:var(--soft);padding:.1em .35em;border-radius:4px;overflow-wrap:anywhere}
+button,select,input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<!-- ============================ THANH TRÊN CÙNG ============================ -->
+<style>
+.top{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line2)}
+.top-in{max-width:1100px;margin:0 auto;padding:10px max(4vw,14px) 0;display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+.brand{font:800 26px/1 var(--f-title);letter-spacing:.2px;margin:0}
+.brand b{color:var(--acc)}
+.brand-sub{color:var(--mute);font-size:14px}
+.tabs{max-width:1100px;margin:0 auto;display:flex;gap:4px;overflow-x:auto;padding:6px max(4vw,14px) 0;scrollbar-width:thin}
+.tabs a{flex:none;text-decoration:none;color:var(--mute);font-weight:600;font-size:15px;padding:10px 12px 11px;border-bottom:3px solid transparent;min-height:44px;display:flex;align-items:center}
+.tabs a:hover{color:var(--ink)}
+.tabs a[aria-current=page]{color:var(--ink);border-bottom-color:var(--acc)}
+@media(max-width:600px){.top{position:static}.brand{font-size:22px}.brand-sub{display:none}}
+</style>
+<header class="top">
+  <div class="top-in">
+    <p class="brand">Luyện phản biện <b>đồ án</b></p>
+    <span class="brand-sub" id="loadInfo">Đang nạp nội dung…</span>
+  </div>
+  <nav class="tabs" id="tabs" aria-label="Các khu học">
+    <a href="#lo-trinh">Lộ trình</a>
+    <a href="#bai-hoc">Bài học</a>
+    <a href="#van-dap">Luyện vấn đáp</a>
+    <a href="#terminal">Terminal</a>
+    <a href="#trac-nghiem">Trắc nghiệm</a>
+    <a href="#tra-lenh">Tra lệnh</a>
+    <a href="#huong-dan">Hướng dẫn</a>
+  </nav>
+</header>
+
+<!-- ============================ KHUNG CHUNG ============================ -->
+<style>
+main{max-width:1100px;margin:0 auto;padding:22px max(4vw,14px) 80px}
+.view{display:none}.view.on{display:block}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:8px 16px;border-radius:10px;border:1.5px solid var(--line2);background:var(--bg);cursor:pointer;font-weight:600;text-decoration:none}
+.btn:hover{border-color:var(--ink)}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.pri:hover{filter:brightness(.95)}
+.btn.sm{min-height:36px;padding:4px 12px;font-size:14px}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:2px 0 10px;scrollbar-width:thin}
+.chip{flex:none;border:1.5px solid var(--line2);background:var(--bg);border-radius:999px;padding:6px 13px;min-height:40px;cursor:pointer;font-weight:600;font-size:14px;white-space:nowrap}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tag{display:inline-block;font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;vertical-align:middle;white-space:nowrap}
+.tag.noc{background:var(--acc);color:#fff}
+.tag.theory{background:var(--soft);color:var(--mute);border:1px solid var(--line2)}
+.tag.extra{background:var(--good-soft);color:var(--good)}
+.tag.linux{background:light-dark(#e6f0fb,#12233a);color:light-dark(#1b5aa0,#86bdf3)}
+.muted{color:var(--mute)}
+.small{font-size:14px}
+.panel{border:1px solid var(--line2);border-radius:14px;padding:18px}
+.bar{height:8px;background:var(--soft);border-radius:99px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--acc);border-radius:99px}
+.empty{padding:26px;border:1.5px dashed var(--line2);border-radius:14px;color:var(--mute);text-align:center}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:10px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9}
+.toast.on{opacity:1}
+kbd{font-family:var(--f-mono);font-size:12px;border:1px solid var(--line2);border-bottom-width:2px;border-radius:5px;padding:0 5px}
+</style>
+<main id="main">
+
+<!-- ============================ 1. LỘ TRÌNH ============================ -->
+<style>
+.hero{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:28px;align-items:end;margin-bottom:26px}
+.hero h1{font-size:clamp(34px,6vw,52px);margin:0}
+.hero p{margin:.5em 0 0;color:var(--mute);max-width:60ch}
+.big{font:800 clamp(56px,9vw,88px)/.9 var(--f-title);color:var(--acc)}
+.days{display:grid;gap:12px}
+.day{display:grid;grid-template-columns:72px minmax(0,1fr);gap:14px;border:1px solid var(--line2);border-radius:14px;padding:14px 16px}
+.day.done{background:var(--soft)}
+.day .n{font:800 54px/.9 var(--f-title);color:var(--acc)}
+.day.done .n{color:var(--good)}
+.day h3{font-size:24px;margin:0 0 4px}
+.day ul{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:2px}
+.day li label{display:flex;gap:10px;align-items:flex-start;cursor:pointer;padding:4px 0}
+.day li input{width:20px;height:20px;margin-top:2px;accent-color:var(--acc);flex:none}
+.day li.ok span{color:var(--mute);text-decoration:line-through}
+.mods{width:100%;border-collapse:collapse;margin-top:8px}
+.mods th,.mods td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line2);vertical-align:middle}
+.mods th{font-size:13px;color:var(--mute);font-weight:600}
+.mods td.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.mods .bar{min-width:80px}
+.sec-h{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;margin:34px 0 10px}
+.sec-h h2{font-size:30px;margin:0}
+@media(max-width:600px){.hero{grid-template-columns:1fr}.day{grid-template-columns:52px minmax(0,1fr)}.day .n{font-size:42px}}
+</style>
+<section class="view" id="v-lo-trinh" aria-labelledby="h-home">
+  <div class="hero">
+    <div>
+      <h1 id="h-home">Luyện phản biện đồ án tốt nghiệp trong 21 ngày</h1>
+      <p id="heroText">Mỗi ngày: đọc bài ngắn, làm terminal giả lập, rồi <b>nói to</b> câu trả lời. Tick việc đã làm, app tự nhớ tiến độ.</p>
+      <div class="row" style="margin-top:16px">
+        <button class="btn pri" id="btnToday">Học tiếp hôm nay</button>
+        <button class="btn" id="btnPlacement">Kiểm tra đầu vào (22 câu)</button>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="row" style="justify-content:space-between;align-items:end">
+        <div><div class="big" id="pctAll">0%</div><div class="muted small">thẻ vấn đáp đã “Thuộc”</div></div>
+        <div style="text-align:right" class="small"><div id="statCards">0 / 0 thẻ</div><div id="statScen">0 / 0 tình huống</div><div id="statDays">0 / 21 ngày</div></div>
+      </div>
+      <div class="bar" style="margin-top:12px"><i id="barAll" style="width:0%"></i></div>
+    </div>
+  </div>
+  <div class="days" id="days"></div>
+  <div class="sec-h"><h2>Tiến độ từng module</h2><span class="muted small" id="coreNote">Trọng tâm = nghiệp vụ và thiết kế</span></div>
+  <div style="overflow-x:auto"><table class="mods" id="modTable"></table></div>
+  <div id="placementResult"></div>
+</section>
+
+<!-- ============================ 2. BÀI HỌC ============================ -->
+<style>
+.lesson{max-width:780px}
+.lesson h2{font-size:clamp(30px,4.5vw,42px)}
+.lesson h3{font-size:27px;margin-top:1.5em}
+.lesson h4{font-size:21px;margin-top:1.2em}
+.lesson p,.lesson li{max-width:70ch}
+.lesson ul,.lesson ol{padding-left:1.3em}
+.lesson li{margin:.2em 0}
+.call{border-radius:12px;padding:12px 16px;margin:14px 0}
+.call p{margin:.25em 0}
+.call .lb{display:block;font-weight:700;font-size:13px;margin-bottom:2px}
+.call.tip{background:var(--soft)}
+.call.tip .lb{color:var(--mute)}
+.call.warn{background:var(--acc-soft)}
+.call.warn .lb{color:var(--acc-ink)}
+.call.noc{background:var(--ink);color:var(--bg)}
+.call.noc code{background:rgba(127,127,127,.25);color:inherit}
+.call.noc .lb{color:var(--acc)}
+.call.linux{background:light-dark(#eaf3fc,#10202f)}
+.call.linux .lb{color:light-dark(#1b5aa0,#86bdf3)}
+pre.code{background:var(--term);color:var(--term-ink);font:14px/1.5 var(--f-mono);padding:14px 16px;border-radius:12px;overflow-x:auto;margin:12px 0}
+.md-table{overflow-x:auto;margin:12px 0}
+.md-table table,.cmd-table{border-collapse:collapse;width:100%;font-size:15px}
+.md-table th,.md-table td,.cmd-table th,.cmd-table td{border-bottom:1px solid var(--line2);padding:8px;text-align:left;vertical-align:top}
+.md-table th,.cmd-table th{font-size:13px;color:var(--mute);font-weight:600}
+.cmd-table td:first-child{white-space:nowrap}
+.next-box{margin-top:30px;padding:18px;border-radius:14px;background:var(--soft)}
+@media(max-width:600px){.cmd-table td:first-child{white-space:normal}
+ .stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line2)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;white-space:normal;overflow-wrap:anywhere;color:var(--mute);font-size:13px}.stack td:empty{display:none}}
+</style>
+<section class="view" id="v-bai-hoc" aria-label="Bài học">
+  <div class="chips" id="lessonChips" role="toolbar" aria-label="Chọn module"></div>
+  <article class="lesson" id="lessonBody"></article>
+</section>
+
+<!-- ============================ 3. VẤN ĐÁP ============================ -->
+<style>
+.fc-wrap{max-width:820px}
+.fc{border:1.5px solid var(--line2);border-radius:18px;padding:22px clamp(16px,3vw,30px);margin-top:6px;min-height:300px;display:flex;flex-direction:column}
+.fc-meta{display:flex;gap:8px;align-items:center;flex-wrap:wrap;color:var(--mute);font-size:14px}
+.fc-q{font:700 clamp(24px,3.6vw,32px)/1.25 var(--f-body);margin:18px 0 10px;text-wrap:balance}
+.fc-hint{color:var(--mute);font-size:15px}
+.fc-back{border-top:1px dashed var(--line2);margin-top:14px;padding-top:14px}
+.fc-back h4{font-size:19px;margin:12px 0 4px}
+.fc-back ul{margin:4px 0;padding-left:1.2em}
+.fc-follow{background:var(--acc-soft);border-radius:12px;padding:10px 14px;margin-top:12px}
+.rate{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:18px}
+.rate button{min-height:52px;border-radius:12px;border:1.5px solid var(--line2);background:var(--bg);cursor:pointer;font-weight:700}
+.rate .r1{color:var(--bad)}.rate .r2{color:var(--mid)}.rate .r3{color:var(--good)}
+.rate .r1:hover{background:var(--bad-soft)}.rate .r2:hover{background:var(--mid-soft)}.rate .r3:hover{background:var(--good-soft)}
+.timer{height:6px;background:var(--soft);border-radius:99px;overflow:hidden;margin-top:10px}
+.timer i{display:block;height:100%;background:var(--acc);width:100%;transition:width 1s linear}
+.fc-actions{margin-top:auto;padding-top:16px}
+.modes{margin-bottom:6px}
+.sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0}
+.sum div{border-radius:12px;padding:12px;text-align:center}
+.sum b{display:block;font:800 40px/1 var(--f-title)}
+</style>
+<section class="view" id="v-van-dap" aria-label="Luyện vấn đáp">
+  <div class="fc-wrap">
+    <div class="chips modes" id="fcModes" role="toolbar" aria-label="Chế độ"></div>
+    <div class="chips" id="fcChips" role="toolbar" aria-label="Chọn module"></div>
+    <div id="fcBox"></div>
+  </div>
+</section>
+
+<!-- ============================ 4. TERMINAL ============================ -->
+<style>
+.term-wrap{display:grid;grid-template-columns:minmax(0,260px) minmax(0,1fr);gap:18px}
+.scen-list{display:grid;gap:6px;align-content:start}
+.scen-list button{text-align:left;border:1.5px solid var(--line2);background:var(--bg);border-radius:12px;padding:10px 12px;cursor:pointer;min-height:44px;font-weight:600;font-size:15px}
+.scen-list button[aria-pressed=true]{border-color:var(--ink);background:var(--soft)}
+.scen-list .ok{color:var(--good);font-size:13px;font-weight:700}
+.story{margin:0 0 10px}
+.task{background:var(--acc-soft);border-radius:12px;padding:12px 14px;margin-bottom:10px}
+.task b{color:var(--acc-ink)}
+.dots{display:flex;gap:5px;margin:6px 0 10px;flex-wrap:wrap}
+.dots i{width:22px;height:6px;border-radius:9px;background:var(--line2)}
+.dots i.d{background:var(--good)}.dots i.c{background:var(--acc)}
+.term{background:var(--term);color:var(--term-ink);border-radius:14px;font:14px/1.55 var(--f-mono);overflow:hidden}
+.term-bar{display:flex;gap:6px;padding:9px 12px;border-bottom:1px solid #2c2320;color:#a3968f;font:12px/1.4 var(--f-body);align-items:center}
+.term-bar i{width:10px;height:10px;border-radius:50%;background:#3b302c}
+.term-out{height:min(52vh,440px);overflow-y:auto;padding:12px 14px;white-space:pre-wrap;word-break:break-word}
+.term-out .p{color:#ff7b52}.term-out .in{color:#fff}
+.term-out .o{color:#cfc5bf}.term-out .ok{color:#6fdc9a}.term-out .er{color:#ff8a8a}.term-out .sy{color:#f2c66d}
+.term-out .sy,.term-out .er,.term-out .ok{font-family:var(--f-body);font-size:14px}
+.term-out .ex{font-family:var(--f-body);font-size:14.5px;white-space:normal;background:#1f1714;border-radius:10px;padding:10px 12px;margin:6px 0 12px;color:#efe7e2}
+.term-out .ex code{background:#2e2421;color:#fff}
+.term-in{display:flex;align-items:center;gap:8px;border-top:1px solid #2c2320;padding:8px 12px}
+.term-in label{color:#ff7b52;white-space:nowrap}
+.term-in input{flex:1;background:transparent;border:0;color:#fff;font:16px var(--f-mono);min-height:40px;outline:none}
+@media(max-width:760px){.term-wrap{grid-template-columns:1fr}.scen-list{grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}}
+</style>
+<section class="view" id="v-terminal" aria-label="Terminal giả lập">
+  <div class="chips" id="termChips" role="toolbar" aria-label="Chọn module"></div>
+  <div class="term-wrap">
+    <div class="scen-list" id="scenList"></div>
+    <div id="termMain"></div>
+  </div>
+</section>
+
+<!-- ============================ 5. TRẮC NGHIỆM ============================ -->
+<style>
+.qz{max-width:780px}
+.qz-q{font:700 clamp(21px,3vw,26px)/1.35 var(--f-body);margin:14px 0}
+.opts{display:grid;gap:8px}
+.opts button{text-align:left;border:1.5px solid var(--line2);background:var(--bg);border-radius:12px;padding:12px 14px;cursor:pointer;min-height:52px;display:flex;gap:12px;align-items:flex-start;font-size:16px}
+.opts button b{font-family:var(--f-mono);color:var(--mute)}
+.opts button:not([disabled]):hover{border-color:var(--ink)}
+.opts button.right{border-color:var(--good);background:var(--good-soft)}
+.opts button.wrong{border-color:var(--bad);background:var(--bad-soft)}
+.opts button[disabled]{cursor:default}
+.expl{margin-top:12px;padding:12px 14px;border-radius:12px;background:var(--soft)}
+.score-big{font:800 72px/1 var(--f-title);color:var(--acc)}
+</style>
+<section class="view" id="v-trac-nghiem" aria-label="Trắc nghiệm">
+  <div class="chips modes" id="qzModes" role="toolbar" aria-label="Chế độ"></div>
+  <div class="chips" id="qzChips" role="toolbar" aria-label="Chọn module"></div>
+  <div class="qz" id="qzBox"></div>
+</section>
+
+<!-- ============================ 6. TRA LỆNH ============================ -->
+<style>
+.cs-tools{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;margin-bottom:12px}
+.cs-tools input,.cs-tools select{min-height:44px;border:1.5px solid var(--line2);border-radius:10px;padding:6px 12px;background:var(--bg);font-size:16px}
+@media(max-width:600px){.cs-tools{grid-template-columns:1fr 1fr}.cs-tools input{grid-column:1/-1}}
+@media print{.top,.cs-tools,.no-print{display:none!important}main{padding:0}.view{display:none!important}#v-tra-lenh{display:block!important}}
+</style>
+<section class="view" id="v-tra-lenh" aria-label="Tra lệnh">
+  <div class="sec-h" style="margin-top:0"><h2>Tra cứu lệnh</h2><span class="muted small" id="csCount"></span></div>
+  <div class="cs-tools">
+    <input id="csSearch" type="search" placeholder="Tìm: khóa, Redis, Flyway, sổ kho…" aria-label="Tìm lệnh">
+    <select id="csMod" aria-label="Lọc module"></select>
+    <select id="csTag" aria-label="Lọc nhãn">
+      <option value="">Mọi nhãn</option>
+    </select>
+  </div>
+  <div style="overflow-x:auto"><table class="cmd-table stack" id="csTable"></table></div>
+  <p class="no-print" style="margin-top:14px"><button class="btn sm" id="csPrint">In bảng lệnh</button> <span class="muted small" id="csPrintNote"></span></p>
+</section>
+
+<!-- ============================ 7. HƯỚNG DẪN ============================ -->
+<section class="view lesson" id="v-huong-dan" aria-label="Hướng dẫn">
+  <h2>Cách học hiệu quả với app này</h2>
+  <div id="helpBody"></div>
+  <h3>Sao lưu / chuyển tiến độ</h3>
+  <p>Tiến độ chỉ lưu trong trình duyệt đang dùng. Muốn chuyển sang máy khác (vd điện thoại): bấm <b>Tạo mã tiến độ</b>, chép đoạn mã, sang máy kia dán vào ô rồi bấm <b>Nhập</b>.</p>
+  <div class="row"><button class="btn sm" id="btnExport">Tạo mã tiến độ</button><button class="btn sm" id="btnCopy">Chép mã</button><button class="btn sm" id="btnImport">Nhập từ ô bên dưới</button></div>
+  <textarea id="ioBox" rows="5" style="width:100%;margin-top:10px;border:1.5px solid var(--line2);border-radius:10px;padding:10px;font:13px var(--f-mono);background:var(--bg)" aria-label="Mã tiến độ"></textarea>
+  <h3>Xóa toàn bộ tiến độ</h3>
+  <p class="muted">Dùng khi muốn học lại từ đầu. Không hoàn tác được.</p>
+  <div class="row"><button class="btn sm" id="btnReset">Xóa tiến độ…</button><span id="resetConfirm"></span></div>
+</section>
+</main>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+{
+/* =========================================================================
+   PHẦN 0. CẤU HÌNH RIÊNG CỦA BỘ HỌC (khối APP)
+   -------------------------------------------------------------------------
+   !!! Đây là phần DUY NHẤT khác với các bộ học khác. Muốn đổi chữ trên trang,
+   thêm bài mới (dataFiles) thì sửa ở đây, không phải đụng tới động cơ phía dưới.
+   - storeKey : khóa lưu tiến độ trong localStorage. Mỗi bộ học PHẢI khác nhau
+                (mở file trực tiếp thì mọi trang dùng chung một vùng lưu).
+   - dataFiles: danh sách file nội dung, nạp theo thứ tự. File chưa có thì bỏ qua.
+   - tagLabels: tên ngắn của nhãn (hiện trên chip); tagNames: tên đầy đủ (ô lọc).
+   - prompt   : hàm tạo dấu nhắc mặc định của terminal từ tên máy (host).
+                Tình huống nào có trường "prompt" riêng thì dùng trường đó.
+   - helpExtra: các dòng markdown thêm vào cuối trang Hướng dẫn.
+   ========================================================================= */
+const APP = {
+  storeKey: "hocPhanBienMain.v1",                // khóa lưu tiến độ RIÊNG (không đụng hocPhanBien.v1 của bộ học nhánh backup)
+  docTitle: "Luyện phản biện đồ án (bản main)",
+  brandHtml: "Luyện phản biện <b>bản main</b>",
+  heroTitle: "Luyện phản biện đồ án trong 21 ngày (bản main)",
+  heroHtml: "Bộ này dành cho <b>code ở nhánh main</b>: Spring Boot, PostgreSQL, Redis, Next.js. Hội đồng sẽ hỏi rất gắt <b>tại sao</b>: vì sao quán cần phần mềm riêng, vì sao tồn kho không có cột riêng, hai người cùng bán cái cuối cùng thì sao, vì sao phiếu ghi MySQL mà em dùng PostgreSQL… Phần lớn là <b>nghiệp vụ và thiết kế</b>, còn lại là công nghệ và câu ngẫu hứng. <b>Bắt đầu từ ngày 0</b>: ba bài N1, N2, N3 kể nghiệp vụ của quán từ đầu, trang nào nối với trang nào, bấm gì thì database đổi gì, vì sao làm như vậy. Sau đó mỗi ngày khoảng 60 phút: đọc bài, <b>nói to</b> câu trả lời như đang đứng trước hội đồng, rồi làm trắc nghiệm.",
+  coreNote: "Trọng tâm = module nghiệp vụ và thiết kế, hội đồng hỏi nhiều nhất",
+  nocBoxLabel: "Trả lời hội đồng",              // tên hộp "NOC: " trong bài học
+  askerWord: "hội đồng",                         // ai hỏi (thẻ vấn đáp: "nói to như đang trả lời …")
+  followLabel: "Hội đồng có thể hỏi tiếp:",      // nhãn câu hỏi nối tiếp (trường f của thẻ)
+  reportPhrase: "trình bày với hội đồng",        // câu chúc khi xong tình huống terminal
+  cmdTitle: "Bảng tra nhanh (file, API, bảng, lệnh xem bằng chứng)",
+  cmdCols: ["Mục", "Nội dung", "Khi nào dùng"],
+  labTitle: "Tự luyện thêm (không bắt buộc)",
+  tagLabels: { noc: "Trọng tâm", theory: "Lý thuyết", extra: "Mở rộng", linux: "Dẫn chứng" },
+  tagNames: { noc: "Trọng tâm (hội đồng hay hỏi)", theory: "Lý thuyết chuẩn", extra: "Mở rộng / câu bẫy", linux: "Dẫn chứng (code, dữ liệu, tài liệu)" },
+  defaultHost: "may-dev",
+  prompt: host => `sv@${host}:~/thesis$`,        // mặc định: đứng ở thư mục E:\\thesis. Tình huống gõ SQL có dấu nhắc riêng mot_ngay=#
+  dataFiles: [
+    "data/00-plan.js",
+    "data/N1-ban-do-nghiep-vu.js",
+    "data/N2-mot-ngay-o-quan.js",
+    "data/N3-vi-sao-thiet-ke-vay.js",
+    "data/B01-de-tai-khao-sat.js",
+    "data/B02-yeu-cau-pham-vi.js",
+    "data/B03-use-case.js",
+    "data/B04-tai-khoan-pin.js",
+    "data/B05-san-pham.js",
+    "data/B06-ban-hang-1.js",
+    "data/B07-ban-hang-2.js",
+    "data/B08-kho.js",
+    "data/B09-thong-ke-s1a.js",
+    "data/B10-csdl-1.js",
+    "data/B11-csdl-2.js",
+    "data/B12-kien-truc-docker.js",
+    "data/B13-bieu-do.js",
+    "data/B14-loi-kiem-thu.js",
+    "data/B15-spring-boot.js",
+    "data/B16-api-bao-mat.js",
+    "data/B17-du-lieu-test.js",
+    "data/B18-java.js",
+    "data/B19-giao-dien-web.js",
+    "data/B20-cau-bay.js",
+  ],
+  helpExtra: [
+    "## Bộ này dành cho bản nào?",
+    "- **Nhánh `main`** của `E:\\thesis`: khung do đồng nghiệp dựng (Spring Boot 4, Java 25, PostgreSQL 16, Redis, MinIO, Next.js), nghiệp vụ đã sửa theo đúng ghi chép phỏng vấn khách.",
+    "- Bộ ở `E:\\trabai\\hoc-phanbien` là cho **nhánh `backup`** (MySQL, trang HTML thuần). Nghiệp vụ hai bản giống nhau, **cách làm khác nhau**. Nộp bản nào thì học bộ đó, học cả hai dễ trả lời lẫn. Chỗ khác nhau xem `extend/nghiep-vu/NGHIEP_VU.md` phần 9.",
+    "## Ý nghĩa các nhãn",
+    "- **Trọng tâm**: câu hội đồng rất hay hỏi. Phải trả lời trôi chảy, không cần nhìn.",
+    "- **Lý thuyết**: kiến thức chuẩn (chuẩn hóa, UML, giao dịch, Spring, Java…). Nói đúng rồi nối ngay vào đồ án.",
+    "- **Mở rộng**: câu hỏi sâu, câu bẫy, câu ngoài lề.",
+    "- **Dẫn chứng**: câu cần chỉ ra code, bảng dữ liệu hoặc tài liệu cụ thể.",
+    "## Muốn hiểu nghiệp vụ thì đọc gì?",
+    "- **N1, N2, N3** (ngày 0) trước, rồi mới tới các bài B. Mỗi bài B mở đầu bằng một **mục 0** kể chuyện ở quán bằng lời thường.",
+    "- Bản viết liền mạch để đọc như đọc sách: `extend/nghiep-vu/NGHIEP_VU.md`.",
+    "- 41 chỗ bản đầu lệch với yêu cầu của khách, đã sửa ra sao: `extend/nghiep-vu/SO_SANH_NGHIEP_VU.md` và `extend/NHAT_KY_SUA_DOI.md`.",
+    "## Mã hay gặp",
+    "- **A1…A11, B1…B14, C1…C6, S1…S10**: 41 chỗ đã sửa (A sai tiền sai kho, B khách yêu cầu mà thiếu, C hiểu nhầm, S bảo mật). Đừng nhầm với **B1, B2…** là mã bài học.",
+    "- **GY-1…GY-5**: năm góp ý của chủ quán sau buổi chạy thử.",
+    "- **Câu n** (phỏng vấn): câu hỏi thứ n trong biên bản phỏng vấn khách.",
+    "## Về terminal",
+    "- Terminal ở đây để xem **bằng chứng thật**, phòng khi hội đồng bảo \"em cho xem…\". Output đều **chụp thật** ngày 28/12/2026, không gõ tay.",
+    "- Dấu nhắc `sv@may-dev:~/thesis$`: đứng ở thư mục `E:\\thesis`. Trên Windows gõ các lệnh `grep`, `ls`, `wc` trong **Git Bash**.",
+    "- Dấu nhắc `mot_ngay=#`: đang ở trong PostgreSQL, gõ SQL, cuối câu có dấu `;`. Đây là database \"một ngày ở quán\" của bài N2. Cách nạp nó vào máy bạn ghi ở đầu file `lab/mot-ngay-o-quan.sql`.",
+  ],
+};
+const DATA_FILES = APP.dataFiles;               // danh sách file nội dung
+const STORE_KEY = APP.storeKey;                 // khóa lưu tiến độ trong localStorage
+const VIEWS = ["lo-trinh","bai-hoc","van-dap","terminal","trac-nghiem","tra-lenh","huong-dan"];
+// Trang có đang nằm trong khung (iframe) của claude.ai không? Nếu có thì
+// in ấn / tải file bị chặn -> ẩn bớt nút cho đỡ bối rối.
+const FRAMED = (() => { try { return window.self !== window.top; } catch (e) { return true; } })();
+
+/* =========================================================================
+   PHẦN 1. KHO DỮ LIỆU + HÀM ĐĂNG KÝ (các file data/*.js gọi tới)
+   ========================================================================= */
+const DB = { modules: [], byId: {}, plan: [] };
+
+/**
+ * hash - Tạo mã ngắn, ổn định từ một chuỗi (thuật toán FNV-1a 32 bit).
+ * Mục đích: tạo id cho thẻ / câu hỏi / tình huống mà người viết nội dung
+ * không cần tự đặt id. Cùng nội dung -> luôn ra cùng mã.
+ * Ví dụ: hash("df -h là gì?") -> "1x9k3ab"
+ */
+function hash(s) {
+  let h = 0x811c9dc5;                          // giá trị khởi tạo chuẩn của FNV-1a
+  for (const ch of String(s)) {                 // duyệt từng ký tự (kể cả tiếng Việt)
+    h ^= ch.codePointAt(0);                      // XOR với mã ký tự
+    h = Math.imul(h, 0x01000193);                // nhân với số nguyên tố FNV (32 bit)
+  }
+  return (h >>> 0).toString(36);                 // đổi sang số không dấu, viết hệ 36 cho ngắn
+}
+
+/**
+ * modOrder - Đổi mã bài thành con số để sắp thứ tự: N1, N2, N3 (nền nghiệp vụ) đứng trước B1, B2, …, B20.
+ * Ví dụ: modOrder("N2") -> -98; modOrder("B2") -> 2; modOrder("B10") -> 10.
+ * Lý do: 3 bài N thêm sau (26/12/2026) nhưng phải học trước; giữ nguyên mã B1–B20 để không mất tiến độ đã lưu.
+ */
+const modOrder = id => (id[0] === "N" ? -100 : 0) + parseInt(id.slice(1), 10);
+
+/**
+ * registerModule - Được gọi từ mỗi file data/Lxx-*.js để đăng ký 1 module.
+ * Việc làm: điền giá trị mặc định cho mảng còn thiếu, gán id ổn định cho
+ * từng thẻ / câu trắc nghiệm / tình huống, rồi lưu vào DB.
+ * Lỗi có thể gặp: thiếu id module -> bỏ qua module đó và ghi console.
+ */
+window.registerModule = function (m) {
+  if (!m || !m.id) { console.error("Module thiếu id:", m); return; }
+  // Bảo đảm mọi trường dạng mảng đều tồn tại để phần hiển thị không bị lỗi
+  for (const k of ["lesson", "commands", "cards", "quiz", "scenarios", "lab"]) m[k] = Array.isArray(m[k]) ? m[k] : [];
+  // Gán id: <module>-<loại>-<hash nội dung>
+  m.cards.forEach(c => { c.id = m.id + "-c-" + hash(c.q); c.mod = m.id; });
+  m.quiz.forEach(q => { q.id = m.id + "-q-" + hash(q.q); q.mod = m.id; });
+  m.scenarios.forEach(s => { s.id = m.id + "-s-" + hash(s.title); s.mod = m.id; });
+  // Nếu module bị đăng ký 2 lần (trùng id) thì bản sau thay bản trước
+  DB.modules = DB.modules.filter(x => x.id !== m.id).concat(m);
+  // Sắp xếp theo số (không theo chữ: "B10" < "B2"); nhóm N (nền nghiệp vụ) luôn đứng trước nhóm B
+  DB.modules.sort((a, b) => modOrder(a.id) - modOrder(b.id));
+  DB.byId[m.id] = m;
+};
+
+/** registerPlan - Được gọi từ data/00-plan.js để nạp lộ trình 7 ngày. */
+window.registerPlan = function (p) { DB.plan = Array.isArray(p) ? p : []; };
+
+/* =========================================================================
+   PHẦN 2. LƯU TIẾN ĐỘ (localStorage)
+   -------------------------------------------------------------------------
+   Cấu trúc dữ liệu lưu:
+     cards: { [idThẻ]: { r: 1|2|3, n: số lần chấm, t: thời điểm } }
+            r = 1 Chưa thuộc, 2 Mang máng, 3 Thuộc
+     quiz:  { [idModule]: điểm cao nhất (%) }
+     wrong: { [idCâuTrắcNghiệm]: true }   (câu từng làm sai, làm đúng thì xóa)
+     scen:  { [idTìnhHuống]: true }       (tình huống terminal đã hoàn thành)
+     tasks: { "d1-0": true, ... }         (checklist lộ trình)
+     place: { [idModule]: % đúng }        (kết quả kiểm tra đầu vào)
+   ========================================================================= */
+const store = {
+  d: { cards: {}, quiz: {}, wrong: {}, scen: {}, tasks: {}, place: null },
+  /** Đọc từ localStorage; nếu lỗi (bị chặn / hỏng) thì dùng dữ liệu trống. */
+  load() {
+    try {
+      const raw = localStorage.getItem(STORE_KEY);
+      if (raw) this.d = Object.assign(this.d, JSON.parse(raw));
+    } catch (e) { console.warn("Không đọc được tiến độ:", e); }
+  },
+  /** Ghi xuống localStorage; lỗi thì chỉ cảnh báo (app vẫn chạy được). */
+  save() {
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(this.d)); }
+    catch (e) { console.warn("Không lưu được tiến độ:", e); }
+  }
+};
+
+/* =========================================================================
+   PHẦN 3. TIỆN ÍCH CHUNG
+   ========================================================================= */
+const $ = sel => document.querySelector(sel);
+
+/** esc - Thoát ký tự HTML để chèn chữ an toàn. Ví dụ: esc("<b>") -> "&lt;b&gt;" */
+function esc(s) {
+  return String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
+/** shuffle - Trộn ngẫu nhiên một mảng (Fisher–Yates), trả về MẢNG MỚI. */
+function shuffle(a) {
+  const r = a.slice();
+  for (let i = r.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [r[i], r[j]] = [r[j], r[i]]; }
+  return r;
+}
+
+/** toast - Hiện thông báo nhỏ ở đáy màn hình trong 1,8 giây. */
+let toastTimer = null;
+function toast(msg) {
+  const t = $("#toast"); t.textContent = msg; t.classList.add("on");
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("on"), 1800);
+}
+
+const TAG_LABEL = APP.tagLabels;               // tên ngắn của nhãn, lấy từ khối APP
+/** tagHtml - Vẽ nhãn nhỏ (NOC / Lý thuyết / Thực tế). Không có nhãn -> chuỗi rỗng. */
+function tagHtml(t) { return t && TAG_LABEL[t] ? `<span class="tag ${t}">${TAG_LABEL[t]}</span>` : ""; }
+
+/**
+ * inline - Định dạng trong dòng: `code` và **đậm**.
+ * Cách làm: cất tạm các đoạn `...` ra ngoài, xử lý đậm, rồi trả code về chỗ cũ.
+ * Ví dụ: inline("Gõ `df -h` để xem **dung lượng**")
+ */
+function inline(s) {
+  const codes = [];
+  // 1) Tạm cất các đoạn `code` ra ngoài (thay bằng dấu \u0000số\u0000) để không bị xử lý đậm
+  let t = String(s ?? "").replace(/`([^`]+)`/g, (_, c) => { codes.push(c); return "\u0000" + (codes.length - 1) + "\u0000"; });
+  // 2) Thoát HTML rồi xử lý **đậm** trên CẢ chuỗi (kể cả khi chữ đậm bao quanh một đoạn code)
+  t = esc(t).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
+  // 3) Trả các đoạn code về đúng chỗ cũ
+  return t.replace(/\u0000(\d+)\u0000/g, (_, i) => `<code>${esc(codes[+i])}</code>`);
+}
+
+/**
+ * splitRow - Tách một dòng bảng markdown "| a | b |" thành mảng ô,
+ * KHÔNG tách dấu | nằm trong `code` (vd `ps aux | grep x`).
+ */
+function splitRow(line) {
+  const cells = []; let cur = "", inCode = false;
+  const s = line.trim().replace(/^\|/, "").replace(/\|$/, "");
+  for (const ch of s) {
+    if (ch === "`") inCode = !inCode;                 // vào / ra đoạn code
+    if (ch === "|" && !inCode) { cells.push(cur.trim()); cur = ""; continue; }
+    cur += ch;
+  }
+  cells.push(cur.trim());
+  return cells;
+}
+
+/**
+ * renderMd - Chuyển mảng dòng "markdown rút gọn" thành HTML.
+ * Hỗ trợ: ## / ### tiêu đề, "- " gạch đầu dòng (thụt 2 dấu cách = cấp 2),
+ * "1. " danh sách số, "> " hộp ví dụ, "!! " hộp hay nhầm, "NOC: " hộp NOC,
+ * "LINUX: " hộp ôn lại Linux, ``` khối code, "| ... |" bảng. Xem HUONG-DAN-SUA-BAI.md.
+ * Ví dụ: renderMd(["## Tiêu đề", "- ý 1", "  - ý con"])
+ */
+function renderMd(lines) {
+  // Cho phép một phần tử chứa nhiều dòng (có \n) -> tách ra cho đều
+  const L = (lines || []).flatMap(s => String(s).split("\n"));
+  let html = "", i = 0;
+  while (i < L.length) {
+    const s = L[i];
+    // --- Khối code ``` ... ``` ---
+    if (s.trim().startsWith("```")) {
+      const buf = []; i++;
+      while (i < L.length && !L[i].trim().startsWith("```")) { buf.push(L[i]); i++; }
+      i++;                                              // bỏ qua dòng ``` đóng
+      html += `<pre class="code">${esc(buf.join("\n"))}</pre>`;
+      continue;
+    }
+    // --- Tiêu đề ---
+    if (s.startsWith("### ")) { html += `<h4>${inline(s.slice(4))}</h4>`; i++; continue; }
+    if (s.startsWith("## ")) { html += `<h3>${inline(s.slice(3))}</h3>`; i++; continue; }
+    // --- 3 loại hộp: gom các dòng liên tiếp cùng tiền tố ---
+    const boxes = [["> ", "tip", "Ví dụ đời thường / mẹo"], ["!! ", "warn", "Hay nhầm / cảnh báo"], ["NOC: ", "noc", APP.nocBoxLabel || "Trọng tâm"], ["LINUX: ", "linux", "Ôn lại kiến thức Linux"]];
+    const bx = boxes.find(b => s.startsWith(b[0]));
+    if (bx) {
+      const buf = [];
+      while (i < L.length && L[i].startsWith(bx[0])) { buf.push(L[i].slice(bx[0].length)); i++; }
+      html += `<div class="call ${bx[1]}"><span class="lb">${bx[2]}</span>${buf.map(x => `<p>${inline(x)}</p>`).join("")}</div>`;
+      continue;
+    }
+    // --- Bảng ---
+    if (s.trim().startsWith("|")) {
+      const rows = [];
+      while (i < L.length && L[i].trim().startsWith("|")) {
+        if (!/^\s*\|?\s*:?-{2,}/.test(L[i])) rows.push(splitRow(L[i]));   // bỏ dòng |---|
+        i++;
+      }
+      const [head, ...body] = rows;
+      html += `<div class="md-table"><table class="stack"><thead><tr>${head.map(c => `<th>${inline(c)}</th>`).join("")}</tr></thead><tbody>${body.map(r => `<tr>${r.map(c => `<td>${inline(c)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+      continue;
+    }
+    // --- Danh sách (gạch đầu dòng hoặc số) ---
+    if (/^- /.test(s) || /^\d+\. /.test(s)) {
+      const ordered = /^\d+\. /.test(s);
+      let out = ordered ? "<ol>" : "<ul>", open = false, sub = false;
+      const cungLoai = ordered ? /^\d+\. / : /^- /;      // đang gạch đầu dòng mà gặp "1. " thì đóng lại, mở danh sách số mới
+      while (i < L.length && (cungLoai.test(L[i]) || /^\s{2,}- /.test(L[i]))) {
+        const line = L[i];
+        if (/^\s{2,}- /.test(line)) {                     // mục cấp 2
+          if (!sub) { out += "<ul>"; sub = true; }
+          out += `<li>${inline(line.replace(/^\s+- /, ""))}</li>`;
+        } else {                                          // mục cấp 1
+          if (sub) { out += "</ul>"; sub = false; }
+          if (open) out += "</li>";
+          out += `<li>${inline(line.replace(/^(- |\d+\. )/, ""))}`; open = true;
+        }
+        i++;
+      }
+      if (sub) out += "</ul>";
+      if (open) out += "</li>";
+      html += out + (ordered ? "</ol>" : "</ul>");
+      continue;
+    }
+    // --- Dòng trống / đoạn văn ---
+    if (s.trim() === "") { i++; continue; }
+    html += `<p>${inline(s)}</p>`; i++;
+  }
+  return html;
+}
+
+/* =========================================================================
+   PHẦN 4. BỘ CHẤM LỆNH CHO TERMINAL GIẢ LẬP
+   -------------------------------------------------------------------------
+   !!! KHÔNG xóa 2 dấu MATCHER-START / MATCHER-END: tools/validate.js cắt
+   đoạn code giữa 2 dấu này ra để tự kiểm tra đáp án mẫu.
+   Cách viết đáp án: xem HUONG-DAN-SUA-BAI.md
+   ========================================================================= */
+/*MATCHER-START*/
+/** Các lệnh "chỉ để xem / lọc" được phép nối thêm phía sau mà vẫn tính đúng (vd `| head`, `| grep x`). */
+const VIEWERS = ["head", "less", "more", "tail", "cat", "grep"];
+
+/**
+ * tokenize - Tách một đoạn lệnh thành các token theo khoảng trắng,
+ * tôn trọng dấu nháy đơn/kép (nháy bị bỏ đi).
+ * Ví dụ: tokenize(`grep -i "failed password" auth.log`)
+ *        -> ["grep","-i","failed password","auth.log"]
+ */
+function tokenize(seg) {
+  const toks = []; let cur = "", q = null, quoted = false;
+  for (const ch of seg) {
+    if (q) { if (ch === q) q = null; else cur += ch; continue; }   // đang trong nháy
+    if (ch === '"' || ch === "'") { q = ch; quoted = true; continue; } // mở nháy
+    if (/\s/.test(ch)) { if (cur || quoted) { toks.push(cur); cur = ""; quoted = false; } continue; }
+    cur += ch;
+  }
+  if (cur || quoted) toks.push(cur);
+  return toks;
+}
+
+/**
+ * splitPipes - Tách dòng lệnh theo dấu | (pipe), bỏ qua | trong nháy và "||".
+ * Ví dụ: splitPipes("du -sh /var/* | sort -h") -> ["du -sh /var/*","sort -h"]
+ */
+function splitPipes(line) {
+  const segs = []; let cur = "", q = null;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (q) { cur += ch; if (ch === q) q = null; continue; }
+    if (ch === '"' || ch === "'") { q = ch; cur += ch; continue; }
+    if (ch === "|" && line[i + 1] !== "|" && line[i - 1] !== "|") { segs.push(cur.trim()); cur = ""; continue; }
+    cur += ch;
+  }
+  segs.push(cur.trim());
+  return segs.filter(s => s !== "");
+}
+
+/** normLine - Chuẩn hóa: bỏ khoảng trắng thừa, bỏ "sudo " ở đầu. */
+function normLine(s) { return String(s).trim().replace(/\s+/g, " ").replace(/^(sudo( -[ug] \S+| -[A-Za-z]+)* )+/, ""); }
+
+/**
+ * parseSeg - Phân tích 1 đoạn lệnh thành: tên lệnh, tùy chọn dài (--x),
+ * tùy chọn ngắn (từng chữ cái của -abc), token thô và đối số.
+ * Ví dụ: parseSeg("ss -tulnp") -> cmd "ss", shorts {t,u,l,n,p}
+ *        parseSeg("journalctl --vacuum-size=200M") -> longs {--vacuum-size}, args ["200M"]
+ */
+function parseSeg(seg) {
+  const toks = tokenize(seg);
+  // Bỏ "sudo" và các tùy chọn của sudo ở đầu (vd: sudo -u app touch x -> touch x)
+  while (toks[0] === "sudo") {
+    toks.shift();
+    while (toks[0] && toks[0].startsWith("-")) { const o = toks.shift(); if (o === "-u" || o === "-g") toks.shift(); }
+  }
+  const p = { cmd: "", longs: new Set(), shorts: new Set(), raws: new Set(), args: [] };
+  if (!toks.length) return p;
+  p.cmd = toks[0].split(/[\/\\]/).pop();                  // /usr/bin/df -> df ; .\scripts\x.ps1 -> x.ps1
+  for (const t of toks.slice(1)) {
+    if (t.startsWith("--") && t.length > 2) {             // tùy chọn dài
+      const [name, ...val] = t.split("=");
+      p.longs.add(name); p.raws.add(t);
+      if (val.length) p.args.push(val.join("="));          // --since=today -> đối số "today"
+    } else if (t.startsWith("-") && t.length > 1) {        // nhóm tùy chọn ngắn: -hT, -9
+      p.raws.add(t);
+      for (const c of t.slice(1)) p.shorts.add(c);
+    } else p.args.push(t);                                 // còn lại là đối số
+  }
+  return p;
+}
+
+/** normArg - "/var/" và "/var" coi như một. */
+function normArg(a) { return a.length > 1 ? a.replace(/\/+$/, "") : a; }
+
+/** hasOpt - Lệnh đã phân tích (p) có tùy chọn o không? */
+function hasOpt(p, o) {
+  if (o.startsWith("--")) return p.longs.has(o);
+  if (o.length === 2) return p.shorts.has(o[1]) || p.raws.has(o);
+  return p.raws.has(o);                                    // vd "-SIGKILL" phải khớp nguyên
+}
+
+/** hasArg - p có đối số a không? a là chuỗi (khớp chính xác) hoặc RegExp. */
+function hasArg(p, a) {
+  // Nhận diện RegExp bằng "có hàm test" (an toàn cả khi chạy trong validator / vm)
+  if (a && typeof a.test === "function") return p.args.some(x => { a.lastIndex = 0; return a.test(x); });
+  const n = normArg(a);
+  return p.args.some(x => normArg(x) === n);
+}
+
+/** matchSpec - Kiểm tra 1 đoạn lệnh có thỏa 1 spec {cmd, opts, args, noOpts, noArgs}. */
+function matchSpec(spec, p) {
+  // So tên lệnh KHÔNG phân biệt hoa thường (PowerShell: Select-String = select-string)
+  if (!p || p.cmd.toLowerCase() !== String(spec.cmd).toLowerCase()) return false;
+  if ((spec.opts || []).some(o => !hasOpt(p, o))) return false;
+  if ((spec.args || []).some(a => !hasArg(p, a))) return false;
+  if ((spec.noOpts || []).some(o => hasOpt(p, o))) return false;
+  if ((spec.noArgs || []).some(a => hasArg(p, a))) return false;
+  return true;
+}
+
+/**
+ * checkCommand - Hàm chính: dòng lệnh người học gõ có khớp 1 phương án trong accept?
+ * Trả về { ok: true } hoặc { ok: false, near: true/false }.
+ * near = true nghĩa là "đúng tên lệnh rồi nhưng thiếu/sai tùy chọn".
+ * Ví dụ: checkCommand([{cmd:"df",opts:["-h"]}], "df -hT") -> { ok:true }
+ */
+function checkCommand(accept, line) {
+  const norm = normLine(line);
+  let segs = splitPipes(norm).map(parseSeg);
+  let near = false;
+  for (const alt of accept || []) {
+    if (alt.re) { if (alt.re.test(norm)) return { ok: true }; continue; }    // phương án regex
+    const specs = alt.pipe ? alt.pipe : [alt];                                // đưa về dạng mảng
+    // Cho phép nối thêm "| head", "| less"... phía sau mà vẫn đúng
+    let s = segs;
+    while (s.length > specs.length && VIEWERS.includes(s[s.length - 1].cmd)) s = s.slice(0, -1);
+    if (s.length === specs.length && specs.every((sp, k) => matchSpec(sp, s[k]))) return { ok: true };
+    if (segs[0] && specs[0].cmd && segs[0].cmd.toLowerCase() === String(specs[0].cmd).toLowerCase()) near = true;
+  }
+  return { ok: false, near };
+}
+/*MATCHER-END*/
+
+/* =========================================================================
+   PHẦN 4b. BẢNG TRÊN ĐIỆN THOẠI
+   -------------------------------------------------------------------------
+   Bảng có class "stack" sẽ xếp mỗi hàng thành khối dọc khi màn hình hẹp.
+   Đoạn này tự gắn tên cột (data-l) cho từng ô để CSS hiện nhãn bên cạnh.
+   ========================================================================= */
+const stackObserver = new MutationObserver(() => {
+  for (const c of document.querySelectorAll(".stack td:not([data-l])")) {
+    let i = 0, p = c;
+    while ((p = p.previousElementSibling)) i += p.colSpan;          // vị trí cột của ô
+    const head = c.closest("table").rows[0];                          // hàng tiêu đề
+    c.dataset.l = head && head.cells[i] ? head.cells[i].textContent : "";
+  }
+});
+stackObserver.observe(document.body, { childList: true, subtree: true });
+
+/* =========================================================================
+   PHẦN 5. TÍNH TIẾN ĐỘ
+   ========================================================================= */
+/** modStats - Thống kê 1 module: số thẻ thuộc, điểm quiz, số tình huống xong. */
+function modStats(m) {
+  const known = m.cards.filter(c => (store.d.cards[c.id] || {}).r === 3).length;
+  const seen = m.cards.filter(c => store.d.cards[c.id]).length;
+  const scen = m.scenarios.filter(s => store.d.scen[s.id]).length;
+  return { known, seen, total: m.cards.length, quiz: store.d.quiz[m.id], scen, scenTotal: m.scenarios.length };
+}
+
+/** dayDone - Ngày d (đối tượng trong plan) đã tick đủ checklist chưa? */
+function dayDone(d) { return (d.tasks || []).length > 0 && d.tasks.every((_, k) => store.d.tasks[`d${d.day}-${k}`]); }
+
+/* =========================================================================
+   PHẦN 6. ĐIỀU HƯỚNG GIỮA CÁC KHU (dùng #hash trên URL)
+   ========================================================================= */
+const ui = { mod: null };              // module đang chọn, dùng chung cho các khu
+/** show - Hiện khu `v`, ẩn các khu khác, vẽ lại nội dung khu đó. */
+function show(v) {
+  if (!VIEWS.includes(v)) v = "lo-trinh";
+  for (const x of VIEWS) $("#v-" + x).classList.toggle("on", x === v);
+  document.querySelectorAll("#tabs a").forEach(a => a.setAttribute("aria-current", a.getAttribute("href") === "#" + v ? "page" : "false"));
+  stopTimer();                                       // rời khu vấn đáp thì tắt đồng hồ
+  ({ "lo-trinh": renderHome, "bai-hoc": renderLesson, "van-dap": renderFcHome, "terminal": renderTerm,
+     "trac-nghiem": renderQzHome, "tra-lenh": renderCheat, "huong-dan": renderHelp })[v]();
+  window.scrollTo(0, 0);
+}
+/** go - Chuyển khu (đổi hash; nếu hash không đổi thì gọi show trực tiếp). */
+function go(v, mod) {
+  if (mod) ui.mod = mod;
+  if (location.hash === "#" + v) show(v); else location.hash = v;
+}
+window.addEventListener("hashchange", () => show(location.hash.slice(1)));
+
+/**
+ * modChips - Vẽ hàng nút chọn module (B1..B20) vào phần tử `el`.
+ * onPick(idModule) được gọi khi bấm. `extra` = các nút thêm phía trước (tùy chọn).
+ */
+function modChips(el, onPick) {
+  if (!ui.mod || !DB.byId[ui.mod]) ui.mod = DB.modules[0] && DB.modules[0].id;
+  el.innerHTML = DB.modules.map(m => `<button class="chip" data-m="${esc(m.id)}" aria-pressed="${m.id === ui.mod}" title="${esc(m.vi || "")}">${esc(m.id)} ${esc(m.title)}</button>`).join("");
+  el.onclick = e => {
+    const b = e.target.closest("[data-m]"); if (!b) return;
+    ui.mod = b.dataset.m;
+    el.querySelectorAll(".chip").forEach(c => c.setAttribute("aria-pressed", c.dataset.m === ui.mod));
+    onPick(ui.mod);
+  };
+}
+
+/* =========================================================================
+   PHẦN 7. KHU "LỘ TRÌNH" (trang chủ)
+   ========================================================================= */
+function renderHome() {
+  // 7.1 Số liệu tổng
+  let known = 0, total = 0, sc = 0, st = 0;
+  DB.modules.forEach(m => { const s = modStats(m); known += s.known; total += s.total; sc += s.scen; st += s.scenTotal; });
+  const pct = total ? Math.round(known * 100 / total) : 0;
+  $("#pctAll").textContent = pct + "%";
+  $("#barAll").style.width = pct + "%";
+  $("#statCards").textContent = `${known} / ${total} thẻ thuộc`;
+  $("#statScen").textContent = `${sc} / ${st} tình huống xong`;
+  $("#statDays").textContent = `${DB.plan.filter(dayDone).length} / ${DB.plan.length || 7} ngày`;
+
+  // 7.2 Các ngày trong lộ trình, kèm checklist
+  $("#days").innerHTML = DB.plan.length ? DB.plan.map(d => `
+    <article class="day ${dayDone(d) ? "done" : ""}">
+      <div class="n">${d.day}</div>
+      <div>
+        <h3>${esc(d.title)}</h3>
+        <div class="row small">${(d.modules || []).map(id => DB.byId[id] ? `<button class="chip" data-go="bai-hoc" data-m="${esc(id)}">Bài ${esc(id)}: ${esc(DB.byId[id].vi || DB.byId[id].title)}</button>` : "").join("")}</div>
+        <ul>${(d.tasks || []).map((t, k) => { const key = `d${d.day}-${k}`, ok = !!store.d.tasks[key];
+          return `<li class="${ok ? "ok" : ""}"><label><input type="checkbox" data-task="${key}" ${ok ? "checked" : ""}><span>${inline(t)}</span></label></li>`; }).join("")}</ul>
+      </div>
+    </article>`).join("") : `<div class="empty">Chưa có file data/00-plan.js</div>`;
+
+  // 7.3 Bảng tiến độ từng module
+  $("#modTable").innerHTML = `<thead><tr><th>Module</th><th>Ngày</th><th>Thẻ thuộc</th><th></th><th>Quiz</th><th>Terminal</th></tr></thead><tbody>` +
+    DB.modules.map(m => { const s = modStats(m), p = s.total ? Math.round(s.known * 100 / s.total) : 0;
+      return `<tr><td><button class="chip" data-go="bai-hoc" data-m="${esc(m.id)}">${esc(m.id)}</button> ${esc(m.vi || m.title)} ${m.core ? tagHtml("noc") : ""}</td>
+        <td class="num">${m.day ?? ""}</td><td class="num">${s.known}/${s.total}</td><td><div class="bar"><i style="width:${p}%"></i></div></td>
+        <td class="num">${s.quiz == null ? "–" : s.quiz + "%"}</td><td class="num">${s.scen}/${s.scenTotal}</td></tr>`; }).join("") + `</tbody>`;
+
+  // 7.4 Kết quả kiểm tra đầu vào (nếu đã làm)
+  const pl = store.d.place;
+  $("#placementResult").innerHTML = pl ? `<div class="sec-h"><h2>Kết quả kiểm tra đầu vào</h2><span class="muted small">Module dưới 50% nên dành thêm thời gian</span></div>
+    <div class="row">${Object.entries(pl).map(([id, v]) => `<span class="chip" style="border-color:${v < 50 ? "var(--bad)" : v < 100 ? "var(--mid)" : "var(--good)"}">${esc(id)}: ${v}%</span>`).join("")}</div>` : "";
+}
+// Bấm vào checklist / nút module trên trang chủ
+$("#v-lo-trinh").addEventListener("click", e => {
+  const g = e.target.closest("[data-go]");
+  if (g) { go(g.dataset.go, g.dataset.m); return; }
+});
+$("#v-lo-trinh").addEventListener("change", e => {
+  const c = e.target.closest("[data-task]"); if (!c) return;
+  if (c.checked) store.d.tasks[c.dataset.task] = true; else delete store.d.tasks[c.dataset.task];
+  store.save(); renderHome();
+});
+// Nút "Học tiếp hôm nay": tìm ngày đầu tiên chưa xong -> mở bài học module đầu của ngày đó
+$("#btnToday").onclick = () => {
+  const d = DB.plan.find(x => !dayDone(x)) || DB.plan[DB.plan.length - 1];
+  const mod = d && (d.modules || []).find(id => DB.byId[id]);
+  if (mod) go("bai-hoc", mod); else go("van-dap");
+};
+$("#btnPlacement").onclick = () => { qz.pending = "place"; go("trac-nghiem"); };
+
+/* =========================================================================
+   PHẦN 8. KHU "BÀI HỌC"
+   ========================================================================= */
+function renderLesson() {
+  modChips($("#lessonChips"), renderLesson);
+  const m = DB.byId[ui.mod];
+  if (!m) { $("#lessonBody").innerHTML = `<div class="empty">Chưa có nội dung.</div>`; return; }
+  const cc = APP.cmdCols || ["Lệnh", "Làm gì", "Khi nào dùng"];          // tên 3 cột của bảng (APP có thể đổi)
+  const cmds = m.commands.length ? `<h3>${esc(APP.cmdTitle || "Bảng lệnh của module")}</h3><div style="overflow-x:auto"><table class="cmd-table stack"><thead><tr><th>${esc(cc[0])}</th><th>${esc(cc[1])}</th><th>${esc(cc[2])}</th><th></th></tr></thead><tbody>` +
+    m.commands.map(c => `<tr><td><code>${esc(c.c)}</code></td><td>${inline(c.d)}</td><td>${inline(c.w || "")}</td><td>${tagHtml(c.t)}</td></tr>`).join("") + `</tbody></table></div>` : "";
+  const lab = m.lab.length ? `<h3>${esc(APP.labTitle || "Thử trên máy thật (không bắt buộc)")}</h3>${renderMd(m.lab)}` : "";
+  $("#lessonBody").innerHTML = `
+    <p class="muted small" style="margin:0">Module ${esc(m.id)} · Ngày ${esc(m.day ?? "?")} ${m.core ? "· " + tagHtml("noc") : ""}</p>
+    <h2>${esc(m.vi || m.title)}</h2>
+    <p style="font-size:18px">${inline(m.summary || "")}</p>
+    ${renderMd(m.lesson)}${cmds}${lab}
+    <div class="next-box"><b>Học xong bài này thì:</b>
+      <div class="row" style="margin-top:10px">
+        <button class="btn pri" data-go="van-dap">Luyện vấn đáp ${esc(m.id)} (${m.cards.length} thẻ)</button>
+        ${m.scenarios.length ? `<button class="btn" data-go="terminal">Terminal ${esc(m.id)} (${m.scenarios.length} tình huống)</button>` : ""}
+        <button class="btn" data-go="trac-nghiem">Trắc nghiệm ${esc(m.id)} (${m.quiz.length} câu)</button>
+      </div></div>`;
+}
+$("#lessonBody").addEventListener("click", e => {
+  const g = e.target.closest("[data-go]"); if (!g) return;
+  if (g.dataset.go === "van-dap") fc.mode = "mod";
+  if (g.dataset.go === "trac-nghiem") qz.mode = "mod";
+  go(g.dataset.go);
+});
+
+/* =========================================================================
+   PHẦN 9. KHU "LUYỆN VẤN ĐÁP" (flashcard)
+   -------------------------------------------------------------------------
+   3 chế độ:  mod   = theo module đang chọn
+              smart = ôn thông minh (Chưa thuộc -> Mang máng -> thẻ mới -> thẻ cũ nhất)
+              mock  = thi thử: 10 câu ngẫu nhiên toàn bộ, đồng hồ 60 giây/câu
+   ========================================================================= */
+const fc = { mode: "mod", deck: [], i: 0, flipped: false, tally: { 1: 0, 2: 0, 3: 0 }, timer: null, left: 0 };
+const FC_MODES = [["mod", "Theo module"], ["smart", "Ôn thông minh"], ["mock", "Thi thử vấn đáp (10 câu, 60 giây/câu)"]];
+
+function renderFcHome() {
+  // Hàng nút chế độ
+  $("#fcModes").innerHTML = FC_MODES.map(([k, t]) => `<button class="chip" data-mode="${k}" aria-pressed="${fc.mode === k}">${t}</button>`).join("");
+  $("#fcModes").onclick = e => { const b = e.target.closest("[data-mode]"); if (!b) return; fc.mode = b.dataset.mode; renderFcHome(); };
+  // Hàng chọn module chỉ hiện ở chế độ "Theo module"
+  $("#fcChips").style.display = fc.mode === "mod" ? "" : "none";
+  modChips($("#fcChips"), () => startDeck());
+  startDeck();
+}
+
+/** startDeck - Tạo bộ thẻ theo chế độ hiện tại rồi vẽ thẻ đầu tiên. */
+function startDeck() {
+  stopTimer();
+  const all = DB.modules.flatMap(m => m.cards);
+  const r = c => (store.d.cards[c.id] || {}).r;                       // điểm tự chấm của thẻ
+  if (fc.mode === "mod") fc.deck = shuffle((DB.byId[ui.mod] || { cards: [] }).cards);
+  else if (fc.mode === "mock") fc.deck = shuffle(all).slice(0, 10);
+  else {                                                               // ôn thông minh
+    const seenMods = new Set(all.filter(c => store.d.cards[c.id]).map(c => c.mod));
+    const old = all.filter(c => r(c) === 3).sort((a, b) => store.d.cards[a.id].t - store.d.cards[b.id].t);
+    fc.deck = [...shuffle(all.filter(c => r(c) === 1)), ...shuffle(all.filter(c => r(c) === 2)),
+               ...shuffle(all.filter(c => !r(c) && seenMods.has(c.mod))), ...old].slice(0, 20);
+  }
+  fc.i = 0; fc.flipped = false; fc.tally = { 1: 0, 2: 0, 3: 0 };
+  drawCard();
+}
+
+/** drawCard - Vẽ thẻ hiện tại (mặt trước hoặc mặt sau) hoặc màn tổng kết. */
+function drawCard() {
+  const box = $("#fcBox");
+  if (!fc.deck.length) {
+    box.innerHTML = `<div class="empty">${fc.mode === "smart" ? "Chưa có thẻ để ôn. Hãy học theo module trước, app sẽ nhớ thẻ nào bạn chưa thuộc." : "Module này chưa có thẻ."}</div>`;
+    return;
+  }
+  if (fc.i >= fc.deck.length) {                                        // hết bộ thẻ -> tổng kết
+    stopTimer();
+    box.innerHTML = `<div class="fc"><h3 style="font-size:30px">Xong ${fc.deck.length} thẻ</h3>
+      <div class="sum"><div style="background:var(--bad-soft)"><b style="color:var(--bad)">${fc.tally[1]}</b>Chưa thuộc</div>
+      <div style="background:var(--mid-soft)"><b style="color:var(--mid)">${fc.tally[2]}</b>Mang máng</div>
+      <div style="background:var(--good-soft)"><b style="color:var(--good)">${fc.tally[3]}</b>Thuộc</div></div>
+      <p class="muted">Thẻ “Chưa thuộc” và “Mang máng” sẽ được ưu tiên trong chế độ <b>Ôn thông minh</b>.</p>
+      <div class="row"><button class="btn pri" id="fcAgain">Làm lại bộ này</button><button class="btn" id="fcSmart">Ôn thông minh</button></div></div>`;
+    $("#fcAgain").onclick = () => startDeck();
+    $("#fcSmart").onclick = () => { fc.mode = "smart"; renderFcHome(); };
+    return;
+  }
+  const c = fc.deck[fc.i], m = DB.byId[c.mod], prev = store.d.cards[c.id];
+  const prevTxt = prev ? ["", "Lần trước: Chưa thuộc", "Lần trước: Mang máng", "Lần trước: Thuộc"][prev.r] : "Thẻ mới";
+  box.innerHTML = `<div class="fc">
+    <div class="fc-meta"><b>${fc.i + 1}/${fc.deck.length}</b><span>· ${esc(c.mod)} ${esc(m ? m.vi || m.title : "")}</span>${tagHtml(c.t)}<span>· ${prevTxt}</span></div>
+    ${fc.mode === "mock" ? `<div class="timer"><i id="fcTimer"></i></div>` : ""}
+    <div class="fc-q">${inline(c.q)}</div>
+    ${fc.flipped ? `<div class="fc-back">
+        <h4>Trả lời mẫu</h4><p>${inline(c.a)}</p>
+        ${(c.keys || []).length ? `<h4>Ý chính phải nói được</h4><ul>${c.keys.map(k => `<li>${inline(k)}</li>`).join("")}</ul>` : ""}
+        ${c.f ? `<div class="fc-follow"><b>${esc(APP.followLabel || "Sếp có thể hỏi tiếp:")}</b> ${inline(c.f)}</div>` : ""}
+        <div class="rate"><button class="r1" data-r="1">Chưa thuộc <kbd>1</kbd></button><button class="r2" data-r="2">Mang máng <kbd>2</kbd></button><button class="r3" data-r="3">Thuộc <kbd>3</kbd></button></div>
+      </div>` : `<p class="fc-hint">Nói to câu trả lời như đang trả lời ${esc(APP.askerWord || "sếp")} (30–60 giây), rồi mới lật thẻ.</p>`}
+    <div class="fc-actions row">
+      ${fc.flipped ? "" : `<button class="btn pri" id="fcFlip">Lật thẻ <kbd>Space</kbd></button>`}
+      <button class="btn sm" id="fcSpeak">Đọc câu hỏi</button>
+      <button class="btn sm" id="fcSkip">Bỏ qua</button>
+    </div></div>`;
+  if (!fc.flipped && $("#fcFlip")) $("#fcFlip").onclick = flip;
+  $("#fcSpeak").onclick = () => speak(c.q);
+  $("#fcSkip").onclick = () => { fc.i++; fc.flipped = false; drawCard(); };
+  box.querySelectorAll("[data-r]").forEach(b => b.onclick = () => rate(+b.dataset.r));
+  if (fc.mode === "mock" && !fc.flipped) startTimer(60);
+}
+function flip() { fc.flipped = true; stopTimer(); drawCard(); }
+/** rate - Lưu điểm tự chấm (1..3) cho thẻ hiện tại rồi sang thẻ sau. */
+function rate(r) {
+  const c = fc.deck[fc.i]; if (!c) return;
+  const old = store.d.cards[c.id] || { n: 0 };
+  store.d.cards[c.id] = { r, n: old.n + 1, t: Date.now() };
+  store.save(); fc.tally[r]++; fc.i++; fc.flipped = false; drawCard();
+}
+/** startTimer / stopTimer - Đồng hồ đếm ngược cho chế độ thi thử. */
+function startTimer(sec) {
+  stopTimer(); fc.left = sec;
+  const bar = () => { const t = $("#fcTimer"); if (t) t.style.width = (fc.left / sec * 100) + "%"; };
+  requestAnimationFrame(bar);
+  fc.timer = setInterval(() => { fc.left--; bar(); if (fc.left <= 0) { toast("Hết 60 giây, lật thẻ để so đáp án"); flip(); } }, 1000);
+}
+function stopTimer() { if (fc.timer) { clearInterval(fc.timer); fc.timer = null; } }
+/** speak - Đọc to câu hỏi bằng giọng tiếng Việt của máy (nếu có). */
+function speak(text) {
+  try {
+    const synth = window.speechSynthesis;
+    if (!synth) { toast("Trình duyệt không hỗ trợ đọc"); return; }
+    const voice = synth.getVoices().find(v => /^vi/i.test(v.lang));
+    if (!voice) { toast("Máy chưa có giọng tiếng Việt"); return; }
+    synth.cancel();
+    const u = new SpeechSynthesisUtterance(String(text).replace(/`/g, "")); u.voice = voice; u.lang = voice.lang; u.rate = 1;
+    synth.speak(u);
+  } catch (e) { toast("Không đọc được"); }
+}
+
+/* =========================================================================
+   PHẦN 10. KHU "TERMINAL GIẢ LẬP"
+   ========================================================================= */
+const tm = { scen: null, step: 0, wrong: 0, hist: [], hi: 0 };
+
+/** renderTerm - Vẽ danh sách tình huống của module + màn hình terminal. */
+function renderTerm() {
+  modChips($("#termChips"), () => { tm.scen = null; renderTerm(); });
+  const m = DB.byId[ui.mod];
+  const list = m ? m.scenarios : [];
+  if (!tm.scen || tm.scen.mod !== ui.mod) tm.scen = list[0] || null;
+  $("#scenList").innerHTML = list.length ? list.map(s => `<button data-s="${esc(s.id)}" aria-pressed="${tm.scen && tm.scen.id === s.id}">${esc(s.title)}${store.d.scen[s.id] ? `<br><span class="ok">Đã hoàn thành</span>` : ""}</button>`).join("")
+    : `<div class="empty">Module này chưa có tình huống.</div>`;
+  $("#scenList").onclick = e => { const b = e.target.closest("[data-s]"); if (!b) return; tm.scen = list.find(s => s.id === b.dataset.s); startScen(); };
+  if (tm.scen) startScen(); else $("#termMain").innerHTML = "";
+}
+
+/** startScen - Bắt đầu (hoặc làm lại) tình huống đang chọn. */
+function startScen() {
+  const s = tm.scen; tm.step = 0; tm.wrong = 0;
+  document.querySelectorAll("#scenList [data-s]").forEach(b => b.setAttribute("aria-pressed", b.dataset.s === s.id));
+  const pr = s.prompt || APP.prompt(s.host || APP.defaultHost);  // dấu nhắc: riêng của tình huống hoặc mặc định
+  tm.echo = pr.trim().endsWith("=#") ? "=# " : pr.trim().endsWith(">") ? "> " : "$ ";   // ký hiệu khi in lại lệnh đã gõ (=# là đang gõ SQL)
+  $("#termMain").innerHTML = `
+    <h3 style="font-size:28px;margin-bottom:6px">${esc(s.title)}</h3>
+    <p class="story">${inline(s.story)}</p>
+    <div class="dots" id="tDots"></div>
+    <div class="task" id="tTask"></div>
+    <div class="term" role="region" aria-label="Cửa sổ terminal">
+      <div class="term-bar"><i></i><i></i><i></i><span style="margin-left:6px">${esc(pr)} — gõ <b>help</b> để xem lệnh hỗ trợ</span></div>
+      <div class="term-out" id="tOut" aria-live="polite"></div>
+      <form class="term-in" id="tForm" autocomplete="off"><label for="tIn">${esc(pr)}</label><input id="tIn" spellcheck="false" autocapitalize="off" aria-label="Nhập lệnh"></form>
+    </div>
+    <div class="row" style="margin-top:10px"><button class="btn sm" id="tHint">Gợi ý</button><button class="btn sm" id="tAns">Xem đáp án</button><button class="btn sm" id="tRestart">Làm lại từ đầu</button></div>`;
+  $("#tForm").onsubmit = e => { e.preventDefault(); const v = $("#tIn").value; $("#tIn").value = ""; termInput(v); };
+  $("#tIn").onkeydown = e => {                         // phím ↑ ↓ để gọi lại lệnh cũ
+    if (e.key === "ArrowUp" && tm.hist.length) { tm.hi = Math.max(0, tm.hi - 1); e.target.value = tm.hist[tm.hi] || ""; e.preventDefault(); }
+    if (e.key === "ArrowDown" && tm.hist.length) { tm.hi = Math.min(tm.hist.length, tm.hi + 1); e.target.value = tm.hist[tm.hi] || ""; e.preventDefault(); }
+  };
+  $("#tHint").onclick = () => termInput("hint");
+  $("#tAns").onclick = () => termInput("dapan");
+  $("#tRestart").onclick = () => startScen();
+  // Tiêu đề đã kết thúc bằng dấu câu (? ! .) thì không thêm dấu chấm nữa (tránh "?.")
+  const cham = /[?!.]$/.test(s.title) ? "" : ".";
+  tPrint("sy", `# Tình huống: ${s.title}${cham} Đọc đề bài màu cam phía trên rồi gõ lệnh.`);
+  drawStep();
+}
+
+/** tPrint - In 1 dòng vào cửa sổ terminal với kiểu: p (prompt), o (output), ok, er, sy (hệ thống), ex (giải thích, cho phép HTML). */
+function tPrint(cls, text, isHtml) {
+  const out = $("#tOut"); if (!out) return;
+  const d = document.createElement("div"); d.className = cls;
+  if (isHtml) d.innerHTML = text; else d.textContent = text;
+  out.appendChild(d); out.scrollTop = out.scrollHeight;
+}
+/** drawStep - Vẽ đề bài của bước hiện tại + thanh chấm tiến độ. */
+function drawStep() {
+  const s = tm.scen, st = s.steps[tm.step];
+  $("#tDots").innerHTML = s.steps.map((_, k) => `<i class="${k < tm.step ? "d" : k === tm.step ? "c" : ""}"></i>`).join("");
+  $("#tTask").innerHTML = st ? `<b>Bước ${tm.step + 1}/${s.steps.length}:</b> ${inline(st.task)}` : `<b>Hoàn thành!</b> Bạn đã xử lý xong tình huống này.`;
+  const inp = $("#tIn"); if (inp) inp.focus({ preventScroll: true });
+}
+
+/** cmdHelp - Tra mô tả lệnh từ bảng lệnh của mọi module (dùng cho `man` và gợi ý khi gõ sai). */
+function cmdHelp(name) {
+  for (const m of DB.modules) for (const c of m.commands) if (c.c.split(" ")[0] === name) return `${c.c}: ${c.d}`;
+  return null;
+}
+
+/** termInput - Xử lý một dòng người học gõ vào terminal. */
+function termInput(raw) {
+  const s = tm.scen, st = s && s.steps[tm.step], v = raw.trim();
+  if (!v) return;
+  tm.hist.push(v); tm.hi = tm.hist.length;
+  tPrint("in", (tm.echo || "$ ") + v);
+  const low = v.toLowerCase();
+  // --- Lệnh tích hợp của terminal giả lập ---
+  if (low === "help") { tPrint("sy", "Lệnh hỗ trợ: hint (gợi ý) · dapan (xem đáp án) · skip (bỏ qua bước) · clear (xóa màn hình) · man <lệnh> (mô tả ngắn)"); return; }
+  if (low === "clear") { $("#tOut").innerHTML = ""; return; }
+  if (low.startsWith("man ")) { const h = cmdHelp(v.slice(4).trim()); tPrint("sy", h || "Chưa có mô tả cho lệnh này trong bảng lệnh."); return; }
+  if (!st) { tPrint("sy", "Tình huống đã xong. Bấm “Làm lại từ đầu” hoặc chọn tình huống khác."); return; }
+  if (low === "hint" || low === "goiy" || low === "gợi ý") { tPrint("sy", "Gợi ý: " + (st.hint || "Đọc kỹ đề bài và xem bảng lệnh của module.")); return; }
+  if (low === "dapan" || low === "đáp án" || low === "answer") { tPrint("sy", "Đáp án mẫu: " + st.sample); return; }
+  if (low === "skip") { tPrint("sy", "Đã bỏ qua bước này. Đáp án mẫu: " + st.sample); nextStep(); return; }
+  // --- Chấm lệnh ---
+  const res = checkCommand(st.accept, v);
+  if (res.ok) {
+    (st.out || []).forEach(line => tPrint("o", line));
+    tPrint("ok", "✓ Đúng!");
+    if (st.explain) tPrint("ex", "<b>Đọc kết quả:</b> " + inline(st.explain), true);
+    nextStep();
+  } else {
+    tm.wrong++;
+    const name = parseSeg(normLine(v)).cmd, h = cmdHelp(name);
+    tPrint("er", res.near ? "✗ Gần đúng: đúng lệnh rồi nhưng còn thiếu hoặc sai tùy chọn / đối số." : "✗ Chưa đúng với yêu cầu của bước này.");
+    if (!res.near && h) tPrint("sy", `(Ghi chú) ${h}`);
+    if (tm.wrong >= 2) tPrint("sy", "Gõ hint để xem gợi ý, hoặc dapan để xem đáp án.");
+  }
+}
+/** nextStep - Sang bước sau; nếu hết bước thì đánh dấu hoàn thành tình huống. */
+function nextStep() {
+  tm.step++; tm.wrong = 0;
+  if (tm.step >= tm.scen.steps.length) {
+    store.d.scen[tm.scen.id] = true; store.save();
+    tPrint("ok", "★ Hoàn thành tình huống! Hãy thử tự nói lại các bước bạn vừa làm như đang " + (APP.reportPhrase || "báo cáo sếp") + ".");
+    const b = document.querySelector(`#scenList [data-s="${tm.scen.id}"]`);
+    if (b && !b.querySelector(".ok")) b.insertAdjacentHTML("beforeend", `<br><span class="ok">Đã hoàn thành</span>`);
+  }
+  drawStep();
+}
+
+/* =========================================================================
+   PHẦN 11. KHU "TRẮC NGHIỆM"
+   -------------------------------------------------------------------------
+   Chế độ: mod (theo module) · mix (trộn 20 câu) · wrong (câu từng sai)
+           place (kiểm tra đầu vào: 2 câu/module)
+   ========================================================================= */
+const qz = { mode: "mod", pending: null, qs: [], i: 0, right: 0, done: false, per: {} };
+const QZ_MODES = [["mod", "Theo module"], ["mix", "Trộn tất cả (20 câu)"], ["wrong", "Câu từng sai"], ["place", "Kiểm tra đầu vào (22 câu)"]];
+
+function renderQzHome() {
+  if (qz.pending) { qz.mode = qz.pending; qz.pending = null; }
+  $("#qzModes").innerHTML = QZ_MODES.map(([k, t]) => `<button class="chip" data-mode="${k}" aria-pressed="${qz.mode === k}">${t}</button>`).join("");
+  $("#qzModes").onclick = e => { const b = e.target.closest("[data-mode]"); if (!b) return; qz.mode = b.dataset.mode; renderQzHome(); };
+  $("#qzChips").style.display = qz.mode === "mod" ? "" : "none";
+  modChips($("#qzChips"), () => startQuiz());
+  startQuiz();
+}
+
+/** startQuiz - Lấy câu hỏi theo chế độ, xáo thứ tự câu và xáo đáp án. */
+function startQuiz() {
+  const all = DB.modules.flatMap(m => m.quiz);
+  let qs;
+  if (qz.mode === "mod") qs = shuffle((DB.byId[ui.mod] || { quiz: [] }).quiz);
+  else if (qz.mode === "mix") qs = shuffle(all).slice(0, 20);
+  else if (qz.mode === "wrong") qs = shuffle(all.filter(q => store.d.wrong[q.id]));
+  else qs = DB.modules.flatMap(m => shuffle(m.quiz).slice(0, 2));             // place
+  // Xáo đáp án: lưu lại vị trí đáp án đúng sau khi xáo
+  qz.qs = qs.map(q => { const order = shuffle(q.o.map((_, k) => k)); return { ...q, order, ans: order.indexOf(q.a) }; });
+  qz.i = 0; qz.right = 0; qz.done = false; qz.per = {};
+  drawQ();
+}
+
+/** drawQ - Vẽ câu hỏi hiện tại hoặc màn kết quả. */
+function drawQ() {
+  const box = $("#qzBox");
+  if (!qz.qs.length) { box.innerHTML = `<div class="empty">${qz.mode === "wrong" ? "Chưa có câu nào bạn làm sai. Tuyệt!" : "Chưa có câu hỏi."}</div>`; return; }
+  if (qz.i >= qz.qs.length) return drawQResult();
+  const q = qz.qs[qz.i], m = DB.byId[q.mod];
+  box.innerHTML = `<p class="muted small" style="margin:0">Câu ${qz.i + 1}/${qz.qs.length} · ${esc(q.mod)} ${esc(m ? m.vi || m.title : "")} · Đúng ${qz.right}</p>
+    <div class="qz-q">${inline(q.q)}</div>
+    <div class="opts">${q.order.map((k, j) => `<button data-j="${j}"><b>${"ABCD"[j]}</b><span>${inline(q.o[k])}</span></button>`).join("")}</div>
+    <div id="qzExpl"></div>
+    <p class="muted small">Phím tắt: <kbd>1</kbd>–<kbd>4</kbd> chọn đáp án, <kbd>Enter</kbd> sang câu sau.</p>`;
+  box.querySelectorAll("[data-j]").forEach(b => b.onclick = () => answer(+b.dataset.j));
+}
+/** answer - Chấm đáp án j của câu hiện tại, hiện giải thích, cập nhật câu sai. */
+function answer(j) {
+  if (qz.done) return;
+  const q = qz.qs[qz.i], ok = j === q.ans;
+  qz.done = true;
+  if (ok) { qz.right++; delete store.d.wrong[q.id]; } else store.d.wrong[q.id] = true;
+  qz.per[q.mod] = qz.per[q.mod] || [0, 0]; qz.per[q.mod][1]++; if (ok) qz.per[q.mod][0]++;
+  store.save();
+  document.querySelectorAll("#qzBox [data-j]").forEach(b => { b.disabled = true; const k = +b.dataset.j;
+    if (k === q.ans) b.classList.add("right"); else if (k === j) b.classList.add("wrong"); });
+  $("#qzExpl").innerHTML = `<div class="expl"><b style="color:${ok ? "var(--good)" : "var(--bad)"}">${ok ? "Chính xác." : "Chưa đúng."}</b> ${inline(q.e || "")}</div>
+    <div class="row" style="margin-top:10px"><button class="btn pri" id="qzNext">${qz.i + 1 < qz.qs.length ? "Câu tiếp" : "Xem kết quả"} <kbd>Enter</kbd></button></div>`;
+  $("#qzNext").onclick = nextQ;
+  $("#qzNext").focus({ preventScroll: true });
+}
+function nextQ() { qz.i++; qz.done = false; drawQ(); }
+/** drawQResult - Màn kết quả; lưu điểm cao nhất (chế độ module) hoặc kết quả đầu vào. */
+function drawQResult() {
+  const pct = Math.round(qz.right * 100 / qz.qs.length);
+  if (qz.mode === "mod") store.d.quiz[ui.mod] = Math.max(store.d.quiz[ui.mod] || 0, pct);
+  if (qz.mode === "place") store.d.place = Object.fromEntries(Object.entries(qz.per).map(([k, [a, b]]) => [k, Math.round(a * 100 / b)]));
+  store.save();
+  const per = Object.entries(qz.per).map(([k, [a, b]]) => `<span class="chip" style="border-color:${a / b < .5 ? "var(--bad)" : a < b ? "var(--mid)" : "var(--good)"}">${esc(k)}: ${a}/${b}</span>`).join("");
+  $("#qzBox").innerHTML = `<div class="panel"><div class="score-big">${pct}%</div><p>Đúng ${qz.right}/${qz.qs.length} câu.</p>
+    ${qz.mode !== "mod" ? `<p class="muted small">Theo module:</p><div class="row">${per}</div>` : ""}
+    <div class="row" style="margin-top:14px"><button class="btn pri" id="qzAgain">Làm lại</button><button class="btn" id="qzWrong">Ôn câu từng sai</button><button class="btn" id="qzHome">Về lộ trình</button></div></div>`;
+  $("#qzAgain").onclick = () => startQuiz();
+  $("#qzWrong").onclick = () => { qz.mode = "wrong"; renderQzHome(); };
+  $("#qzHome").onclick = () => go("lo-trinh");
+}
+
+/* =========================================================================
+   PHẦN 12. PHÍM TẮT (không chạy khi đang gõ trong ô nhập)
+   ========================================================================= */
+document.addEventListener("keydown", e => {
+  if (e.target.closest("input,textarea,select") || e.ctrlKey || e.metaKey || e.altKey) return;
+  if ($("#v-van-dap").classList.contains("on")) {
+    if (e.code === "Space" && !fc.flipped && fc.deck[fc.i]) { e.preventDefault(); flip(); }
+    else if (fc.flipped && ["1", "2", "3"].includes(e.key)) rate(+e.key);
+  }
+  if ($("#v-trac-nghiem").classList.contains("on") && qz.qs[qz.i]) {
+    if (!qz.done && ["1", "2", "3", "4"].includes(e.key) && +e.key <= qz.qs[qz.i].o.length) answer(+e.key - 1);
+    else if (qz.done && e.key === "Enter" && e.target.id !== "qzNext") { e.preventDefault(); nextQ(); }
+  }
+});
+
+/* =========================================================================
+   PHẦN 13. KHU "TRA LỆNH"
+   ========================================================================= */
+function renderCheat() {
+  const sel = $("#csMod"), tagSel = $("#csTag");
+  if (tagSel.options.length <= 1) tagSel.innerHTML += Object.entries(APP.tagNames).map(([k, v]) => `<option value="${esc(k)}">${esc(v)}</option>`).join("");
+  if (!sel.options.length) sel.innerHTML = `<option value="">Mọi module</option>` + DB.modules.map(m => `<option value="${esc(m.id)}">${esc(m.id)} ${esc(m.title)}</option>`).join("");
+  const q = $("#csSearch").value.trim().toLowerCase(), mf = sel.value, tf = $("#csTag").value;
+  // Bỏ dấu tiếng Việt để tìm "dung luong" vẫn ra "dung lượng"
+  const fold = s => String(s).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/g, "d");
+  const rows = DB.modules.flatMap(m => m.commands.map(c => ({ ...c, m: m.id })))
+    .filter(c => (!mf || c.m === mf) && (!tf || c.t === tf) && (!q || fold(c.c + " " + c.d + " " + (c.w || "")).includes(fold(q))));
+  $("#csCount").textContent = `${rows.length} lệnh`;
+  $("#csTable").innerHTML = `<thead><tr><th>Lệnh</th><th>Làm gì</th><th>Khi nào dùng</th><th>Module</th></tr></thead><tbody>` +
+    rows.map(c => `<tr><td><code>${esc(c.c)}</code> ${tagHtml(c.t)}</td><td>${inline(c.d)}</td><td>${inline(c.w || "")}</td><td>${esc(c.m)}</td></tr>`).join("") + `</tbody>`;
+}
+["#csSearch", "#csMod", "#csTag"].forEach(s => $(s).addEventListener("input", renderCheat));
+$("#csPrint").onclick = () => { try { window.print(); } catch (e) { toast("Không in được ở đây"); } };
+if (FRAMED) { $("#csPrint").disabled = true; $("#csPrintNote").textContent = "Nút in chỉ dùng được khi mở file index.html trên máy."; }
+
+/* =========================================================================
+   PHẦN 14. KHU "HƯỚNG DẪN" + SAO LƯU TIẾN ĐỘ
+   ========================================================================= */
+function renderHelp() {
+  $("#helpBody").innerHTML = renderMd([
+    "## Mỗi ngày làm theo 5 bước",
+    "1. **Ôn thẻ cũ** (10–15 phút): khu Luyện vấn đáp → Ôn thông minh.",
+    "2. **Đọc bài học** của module trong ngày (50–60 phút). Đọc chậm, chú ý hộp **Hay nhầm**.",
+    "3. **Terminal** (10–20 phút, nếu module có): xem bằng chứng code / dữ liệu thật. Gõ sai cứ thử lại, kẹt thì gõ `hint`.",
+    "4. **Vấn đáp** (30–40 phút): đọc câu hỏi, **nói to** câu trả lời rồi mới lật thẻ. Tự chấm thật lòng.",
+    "5. **Trắc nghiệm chốt** (10–15 phút), rồi tick các việc của ngày ở trang Lộ trình.",
+    "## Vì sao phải nói to?",
+    "> Hội đồng hỏi miệng, nên **đọc thấy quen** khác hẳn **nói ra được**. Nói to giúp phát hiện chỗ mình tưởng hiểu mà thật ra chưa hiểu.",
+    "> Công thức trả lời 3 bước: **Kết luận** (1 câu) → **Lý do** (dẫn phỏng vấn, chuyện thật ở quán) → **Ví dụ / hệ quả / hạn chế**. Không biết thì nói thật và nêu hướng tìm hiểu, không bịa.",
+    "## Phím tắt",
+    "- Vấn đáp: `Space` lật thẻ, `1` `2` `3` tự chấm.",
+    "- Trắc nghiệm: `1`–`4` chọn đáp án, `Enter` sang câu sau.",
+    "- Terminal: phím mũi tên lên để gọi lại lệnh cũ. `help`, `hint`, `dapan`, `skip`, `clear`, `man <lệnh>`.",
+    ...(APP.helpExtra || []),                     // phần riêng của từng bộ học (khối APP)
+  ]);
+}
+// Tạo mã tiến độ (JSON) vào ô văn bản
+$("#btnExport").onclick = () => { $("#ioBox").value = JSON.stringify(store.d); toast("Đã tạo mã, giờ bấm Chép mã"); };
+$("#btnCopy").onclick = async () => {
+  if (!$("#ioBox").value) $("#ioBox").value = JSON.stringify(store.d);
+  try { await navigator.clipboard.writeText($("#ioBox").value); toast("Đã chép"); }
+  catch (e) { $("#ioBox").select(); toast("Hãy bấm Ctrl+C để chép"); }
+};
+$("#btnImport").onclick = () => {
+  try {
+    const d = JSON.parse($("#ioBox").value);
+    if (!d || typeof d !== "object" || !d.cards) throw new Error("Sai định dạng");
+    store.d = Object.assign({ cards: {}, quiz: {}, wrong: {}, scen: {}, tasks: {}, place: null }, d);
+    store.save(); toast("Đã nhập tiến độ");
+  } catch (e) { toast("Mã không hợp lệ"); }
+};
+// Xóa tiến độ: hỏi xác nhận ngay trên trang (vì confirm() bị chặn trong khung claude.ai)
+$("#btnReset").onclick = () => {
+  $("#resetConfirm").innerHTML = `<span class="muted small">Chắc chắn?</span> <button class="btn sm" id="btnResetYes" style="border-color:var(--bad);color:var(--bad)">Xóa hết</button> <button class="btn sm" id="btnResetNo">Thôi</button>`;
+  $("#btnResetYes").onclick = () => { store.d = { cards: {}, quiz: {}, wrong: {}, scen: {}, tasks: {}, place: null }; store.save(); $("#resetConfirm").innerHTML = ""; toast("Đã xóa tiến độ"); };
+  $("#btnResetNo").onclick = () => { $("#resetConfirm").innerHTML = ""; };
+};
+
+/* =========================================================================
+   PHẦN 15. KHỞI ĐỘNG: nạp lần lượt các file data rồi vẽ khu đầu tiên
+   ========================================================================= */
+/** loadScript - Nạp 1 file .js; lỗi (file chưa có) thì vẫn báo xong để chạy tiếp. */
+function loadScript(src) {
+  return new Promise(res => {
+    const s = document.createElement("script");
+    s.src = src; s.onload = () => res(true); s.onerror = () => { console.warn("Chưa có file:", src); res(false); };
+    document.body.appendChild(s);
+  });
+}
+(async () => {
+  // Áp khối APP lên giao diện (tiêu đề, chữ trang chủ)
+  document.title = APP.docTitle;
+  document.querySelector(".brand").innerHTML = APP.brandHtml;
+  $("#h-home").textContent = APP.heroTitle;
+  $("#heroText").innerHTML = APP.heroHtml;
+  $("#coreNote").textContent = APP.coreNote;
+  store.load();
+  let ok = 0;
+  for (const f of DATA_FILES) if (await loadScript(f)) ok++;       // nạp tuần tự để giữ thứ tự
+  const nCards = DB.modules.reduce((a, m) => a + m.cards.length, 0);
+  const nQuiz = DB.modules.reduce((a, m) => a + m.quiz.length, 0);
+  const nScen = DB.modules.reduce((a, m) => a + m.scenarios.length, 0);
+  $("#loadInfo").textContent = `${DB.modules.length} module · ${nCards} thẻ vấn đáp · ${nQuiz} câu trắc nghiệm · ${nScen} tình huống`;
+  // Kiểm tra đầu vào = 2 câu mỗi module
+  const nPlace = Math.min(DB.modules.length * 2, nQuiz);
+  $("#btnPlacement").textContent = `Kiểm tra đầu vào (${nPlace} câu)`;
+  QZ_MODES.find(m => m[0] === "place")[1] = `Kiểm tra đầu vào (${nPlace} câu)`;
+  show(location.hash.slice(1) || "lo-trinh");
+})();
+
+// Cho tools/validate.js và việc gỡ lỗi truy cập dữ liệu (không ảnh hưởng người dùng)
+window.__app = { DB, checkCommand, renderMd, store };
+}
+</script>
+</body>
+</html>

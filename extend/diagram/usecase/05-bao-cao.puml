@@ -1,0 +1,41 @@
+@startuml
+' Phân hệ Thống kê – sinh từ gen_usecase.py (bố cục PlantUML tự sắp, có thể khác file .drawio)
+left to right direction
+skinparam defaultFontName "DejaVu Sans"
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam usecase {
+  BackgroundColor white
+  BorderColor black
+}
+skinparam actorStyle stick
+
+actor "Chủ cửa hàng" as CHU
+rectangle "Phân hệ Thống kê" {
+  package "Thống kê và nhật ký (chỉ Chủ cửa hàng)" {
+    usecase "Xem doanh thu, lãi gộp, còn nợ" as DT
+    usecase "Xem hàng bán chạy, bán ít" as SP
+    usecase "Xem hàng bán chậm, vốn đọng" as BCM
+    usecase "Xem hàng sắp hết, hết hàng" as SH
+    usecase "Xem theo người bán, theo giờ bán" as NB
+    usecase "Xem nhật ký thao tác" as NK
+    usecase "Sửa thông tin cửa hàng" as TTCH
+    usecase "Chọn khoảng thời gian" as KY
+    usecase "Xuất sổ doanh thu (S1a-HKD)" as XL
+    usecase "Xuất Excel các bảng thống kê" as XL2
+  }
+}
+
+CHU -- DT
+CHU -- SP
+CHU -- BCM
+CHU -- SH
+CHU -- NB
+CHU -- NK
+CHU -- TTCH
+DT ..> KY : <<include>>
+SP ..> KY : <<include>>
+NB ..> KY : <<include>>
+XL ..> DT : <<extend>>
+XL2 ..> DT : <<extend>>
+@enduml

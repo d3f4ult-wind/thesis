@@ -1,5 +1,6 @@
 "use client";
 
+/** Từ khóa, trang đang xem và số dòng mỗi trang của một danh sách. Gõ xong 0,3 giây mới tìm, để không hỏi máy chủ từng chữ. */
 import { useEffect, useState } from "react";
 
 const SEARCH_DELAY = 300;

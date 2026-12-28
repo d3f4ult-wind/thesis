@@ -1,5 +1,6 @@
 "use client";
 
+/** TRANG CỬA HÀNG của quản trị viên: tạo cửa hàng, chọn ai là chủ, ai là nhân viên. Không xem được bán hàng của họ. */
 import { useEffect, useState } from "react";
 import { CircleAlert, Plus, Search, SearchX, Store } from "lucide-react";
 import { DeleteShopDialog } from "@/components/shops/delete-shop-dialog";

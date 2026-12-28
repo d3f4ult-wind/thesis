@@ -6,6 +6,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 
 import lombok.*;
 
+/** Doanh thu theo giờ trong ngày và theo thứ trong tuần, để biết lúc nào đông khách. */
 @Data
 @Builder
 @AllArgsConstructor

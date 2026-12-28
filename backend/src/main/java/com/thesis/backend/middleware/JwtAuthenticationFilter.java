@@ -22,6 +22,14 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 
+/**
+ * ĐỌC VÉ VÀO CỬA ở mỗi yêu cầu, chạy trước mọi controller.
+ *
+ * Vé phải đúng chữ ký VÀ còn nằm trong Redis. Chỉ kiểm chữ ký thì khoá tài khoản xong người ta vẫn dùng được tới khi
+ * vé hết hạn. Có thêm bước tra Redis thì khoá là mất quyền ngay ở yêu cầu kế tiếp.
+ *
+ * Vé sai thì ở đây không báo lỗi, chỉ coi như chưa đăng nhập, rồi SecurityConfig trả về 401.
+ */
 @RequiredArgsConstructor
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
     private final JWTService _jwtService;

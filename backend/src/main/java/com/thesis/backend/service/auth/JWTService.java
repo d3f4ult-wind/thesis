@@ -21,23 +21,48 @@ import com.thesis.backend.shared.controller.UserHeader;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
+import jakarta.annotation.PostConstruct;
 
+/**
+ * TẠO VÀ ĐỌC VÉ VÀO CỬA (JWT). Vé là một đoạn chữ có chữ ký: ai cũng đọc được bên trong, nhưng sửa một ký tự là
+ * chữ ký sai và máy chủ không nhận. Vì ai cũng đọc được nên trong vé chỉ để id, tên, số điện thoại, không để gì bí mật.
+ */
 @Service
 public class JWTService {
     @Value("${jwt.secret}")
     private String _jwtSecret;
 
+    @Value("${app.env}")
+    private String _env;
+
+    private static final int MIN_SECRET_SIZE = 32;
     private static final String BEARER_PREFIX = "Bearer ";
     private static final String CLAIM_ID = "id";
+    private static final String CLAIM_NAME = "name";
     private static final String CLAIM_PHONE = "phone";
     private static final String CLAIM_IS_ADMIN = "isAdmin";
     private static final String CLAIM_IS_ACTIVE = "isActive";
+
+    /**
+     * Khoá ký vé quá ngắn thì người ngoài thử dần ra được, rồi tự viết vé giả làm quản trị viên.
+     * Chạy thật mà khoá dưới 32 ký tự thì không cho khởi động.
+     *
+     * Cú pháp: @PostConstruct = Spring gọi hàm này một lần sau khi điền xong các biến @Value.
+     */
+    @PostConstruct
+    void checkSecret() {
+        if ("production".equalsIgnoreCase(_env) && _jwtSecret.length() < MIN_SECRET_SIZE) {
+            throw new IllegalStateException("JWT_SECRET phải dài ít nhất " + MIN_SECRET_SIZE + " ký tự. "
+                    + "Tạo bằng lệnh: openssl rand -base64 48");
+        }
+    }
 
     public String generateAccessToken(Account account) {
         long now = System.currentTimeMillis();
         return Jwts.builder()
                 .id(UUID.randomUUID().toString())
                 .claim(CLAIM_ID, account.getId().toString())
+                .claim(CLAIM_NAME, account.getName())
                 .claim(CLAIM_PHONE, account.getPhone())
                 .claim(CLAIM_IS_ADMIN, account.getIsAdmin())
                 .claim(CLAIM_IS_ACTIVE, account.getIsActive())
@@ -56,6 +81,7 @@ public class JWTService {
 
         return UserHeader.builder()
                 .id(JWTServiceExtension.getClaim(claims, CLAIM_ID, String.class, ""))
+                .name(JWTServiceExtension.getClaim(claims, CLAIM_NAME, String.class, ""))
                 .phone(JWTServiceExtension.getClaim(claims, CLAIM_PHONE, String.class, ""))
                 .isAdmin(Boolean.TRUE.equals(claims.get(CLAIM_IS_ADMIN, Boolean.class)))
                 .isActive(Boolean.TRUE.equals(claims.get(CLAIM_IS_ACTIVE, Boolean.class)))

@@ -1,0 +1,11 @@
+$ grep -n "DisplayName(" backend/src/test/java/com/thesis/backend/service/stock/StockServiceTest.java
+81:    @DisplayName("Nhập hàng: kho cộng thêm, giá nhập đổi theo phiếu, tổng phiếu đúng")
+94:    @DisplayName("Bỏ chọn Cập nhật giá nhập thì kho vẫn cộng nhưng giá nhập giữ nguyên")
+106:    @DisplayName("Bấm Lưu phiếu 5 lần cùng lúc thì kho chỉ cộng một lần")
+120:    @DisplayName("Một món ghi hai dòng, hoặc món đã ngừng kinh doanh, thì không lưu phiếu")
+137:    @DisplayName("Nhân viên chỉ thấy giá nhập trên phiếu do chính mình lập")
+154:    @DisplayName("Kiểm kê: gõ số đếm được, máy tự tính phần chênh")
+162:    @DisplayName("Kiểm kê bị từ chối khi: không phải chủ, số không đổi, hoặc có người vừa bán trong lúc đếm")
+177:    @DisplayName("6 người bán và 6 người nhập cùng một món cùng lúc: sổ kho vẫn đúng từng dòng")
+198:    @DisplayName("Lọc hàng sắp hết: chỉ ra món có tồn từ ngưỡng trở xuống")
+209:    @DisplayName("Sổ kho chỉ thêm: sửa hay xoá thẳng trong database đều bị PostgreSQL từ chối")

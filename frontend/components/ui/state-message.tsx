@@ -1,3 +1,4 @@
+/** Hình và câu chữ giữa trang khi chưa có dữ liệu, không tìm thấy, hoặc lỗi. */
 import type { LucideIcon } from "lucide-react";
 
 interface StateMessageProps {

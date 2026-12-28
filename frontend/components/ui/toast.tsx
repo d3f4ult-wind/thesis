@@ -1,5 +1,10 @@
 "use client";
 
+/**
+ * THÔNG BÁO TRƯỢT VÀO ở góc dưới bên phải rồi tự biến mất sau hơn 5 giây. Gọi bằng: const showToast = useToast().
+ *
+ * Dùng thuộc tính popover của trình duyệt vì cửa sổ <dialog> luôn nằm trên cùng, thông báo thường sẽ bị che mất.
+ */
 import { createContext, useCallback, useContext, useState } from "react";
 import { CircleAlert, CircleCheck } from "lucide-react";
 import { cn } from "@/lib/utils";

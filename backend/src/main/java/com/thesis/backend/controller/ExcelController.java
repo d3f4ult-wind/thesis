@@ -20,6 +20,7 @@ import com.thesis.backend.shared.enums.EExcelImport;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
+/** Địa chỉ API nhập từ Excel và từ ảnh. */
 @RestController
 @RequestMapping("/excel")
 @RequiredArgsConstructor
@@ -64,13 +65,11 @@ public class ExcelController extends BaseController {
         return ResponseEntity.ok(_excelImportService.check(getUserHeader(), shopId, type, request));
     }
 
+    /** Chỉ lưu danh sách sản phẩm. Hàng nhập thì giao diện đổ vào phiếu nhập rồi lưu qua /stock/receipt. */
     @PostMapping("/import")
-    public ResponseEntity<ExcelImportResponse> importRows(
+    public ResponseEntity<ExcelImportResponse> importProducts(
             @RequestParam("shop_id") UUID shopId,
-            @RequestParam("type") EExcelImport type,
             @Valid @RequestBody ExcelImportRequest request) {
-        return ResponseEntity.ok(type == EExcelImport.PRODUCT
-                ? _excelImportService.importProducts(getUserHeader(), shopId, request)
-                : _excelImportService.importStocks(getUserHeader(), shopId, type, request));
+        return ResponseEntity.ok(_excelImportService.importProducts(getUserHeader(), shopId, request));
     }
 }

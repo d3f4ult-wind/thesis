@@ -1,11 +1,13 @@
 package com.thesis.backend.dto.statistic.response;
 
+import java.math.BigDecimal;
 import java.util.UUID;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 
 import lombok.*;
 
+/** Một món đã hết hoặc sắp hết hàng. */
 @Data
 @Builder
 @AllArgsConstructor
@@ -23,15 +25,9 @@ public class StatisticStockAlertResponse {
     @JsonProperty("unit_name")
     private String unitName;
 
-    @JsonProperty("has_stock")
-    private Boolean hasStock;
-
     @JsonProperty("stock")
-    private Long stock;
+    private BigDecimal stock;
 
     @JsonProperty("min_stock")
-    private Long minStock;
-
-    @JsonProperty("max_stock")
-    private Long maxStock;
+    private BigDecimal minStock;
 }

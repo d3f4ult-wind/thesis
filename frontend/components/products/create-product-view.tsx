@@ -1,14 +1,15 @@
 "use client";
 
+/** TRANG THÊM SẢN PHẨM. Thuộc tính và biến thể gõ ở đây chỉ nằm trong máy, bấm Lưu mới gửi cả gói lên một lần. */
 import { useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AttributeSection } from "@/components/products/attribute-section";
+import { BelowCostDialog } from "@/components/products/below-cost-dialog";
 import { DetailCard } from "@/components/products/detail-card";
 import {
   addDraftVariant,
   createDraftAttributeActions,
-  createDraftUnitActions,
   EMPTY_DRAFT,
   keepExistingRows,
   toCreateRequest,
@@ -18,11 +19,11 @@ import { ProductFields } from "@/components/products/product-fields";
 import {
   EMPTY_PRODUCT_FORM,
   hasErrors,
+  isBelowCost,
   validateProductForm,
   type ProductFormErrors,
   type ProductFormValues,
 } from "@/components/products/product-form";
-import { UnitSection } from "@/components/products/unit-section";
 import { UNCATEGORIZED } from "@/components/products/use-products";
 import { VariantSection } from "@/components/products/variant-section";
 import { VariantSheet } from "@/components/products/variant-sheet";
@@ -32,6 +33,7 @@ import { FormError } from "@/components/ui/field";
 import { useToast } from "@/components/ui/toast";
 import { errorMessage } from "@/lib/api";
 import { createProduct, getCategories } from "@/lib/products";
+import { getSuppliers } from "@/lib/suppliers";
 import { useQuery } from "@/lib/use-query";
 import type { Product, ProductDetail } from "@/types/warehouse";
 
@@ -51,23 +53,31 @@ export function CreateProductView() {
   const [errors, setErrors] = useState<ProductFormErrors>({});
   const [isUploading, setIsUploading] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isAskingBelowCost, setIsAskingBelowCost] = useState(false);
   const categoryQuery = useQuery(`categories:${shop.id}`, (signal) => getCategories(shop.id, signal));
+  const supplierQuery = useQuery(`suppliers:${shop.id}`, (signal) => getSuppliers(shop.id, signal));
+  const suppliers = supplierQuery.data ?? [];
 
   const listUrl = `/shops/${shop.id}/products`;
   const values: ProductFormValues = {
     ...form,
     attributeRows: keepExistingRows(form.attributeRows, draft.attributes),
-    unitId: draft.units.some((unit) => unit.id === form.unitId) ? form.unitId : "",
   };
   const root: ProductDetail = { ...draft, product: toDraftProduct(shop.id, "draft", values) };
 
-  async function handleSubmit() {
+  function handleSubmit() {
     const nextErrors = validateProductForm(values);
     setErrors(nextErrors);
     if (hasErrors(nextErrors)) {
       headerRef.current?.scrollIntoView({ block: "end" });
       return;
     }
+    if (isBelowCost(values)) setIsAskingBelowCost(true);
+    else void save();
+  }
+
+  async function save() {
+    setIsAskingBelowCost(false);
     setIsSubmitting(true);
     try {
       const product = await createProduct(shop.id, toCreateRequest(values, draft));
@@ -117,6 +127,7 @@ export function CreateProductView() {
           </div>
         </div>
         {categoryQuery.error && <FormError message={`Không tải được danh mục: ${categoryQuery.error}`} />}
+        {supplierQuery.error && <FormError message={`Không tải được nhà phân phối: ${supplierQuery.error}`} />}
       </div>
 
       <fieldset
@@ -131,8 +142,8 @@ export function CreateProductView() {
                 values={values}
                 errors={errors}
                 categories={categoryQuery.data ?? []}
+                suppliers={suppliers}
                 attributes={draft.attributes}
-                units={draft.units}
                 hasInitialStock
                 isUploading={isUploading}
                 onUploadingChange={setIsUploading}
@@ -144,7 +155,7 @@ export function CreateProductView() {
             root={root}
             onCreate={() => setPanel({ type: "create" })}
             onEdit={(variant) => setPanel({ type: "edit", variant })}
-            onDelete={(target) =>
+            onRemove={(target) =>
               setDraft((current) => ({
                 ...current,
                 variants: current.variants.filter((variant) => variant.id !== target.id),
@@ -154,7 +165,6 @@ export function CreateProductView() {
         </div>
         <div className="min-w-0 space-y-4">
           <AttributeSection root={root} actions={createDraftAttributeActions(draft, setDraft)} />
-          <UnitSection root={root} actions={createDraftUnitActions(draft, setDraft)} />
         </div>
       </fieldset>
 
@@ -162,10 +172,18 @@ export function CreateProductView() {
         <VariantSheet
           shopId={shop.id}
           root={root}
+          suppliers={suppliers}
           variant={panel.type === "edit" ? panel.variant : undefined}
           hasInitialStock
           onSubmit={handleVariantSubmit}
           onClose={() => setPanel(null)}
+        />
+      )}
+      {isAskingBelowCost && (
+        <BelowCostDialog
+          salePrice={Number(values.salePrice)}
+          onConfirm={save}
+          onClose={() => setIsAskingBelowCost(false)}
         />
       )}
     </div>

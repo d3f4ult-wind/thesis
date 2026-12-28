@@ -1,5 +1,11 @@
 "use client";
 
+/**
+ * NHẬP TỪ EXCEL HOẶC TỪ ẢNH, dùng chung cho danh sách sản phẩm và hàng nhà phân phối vừa giao.
+ *
+ * Ba bước: đọc file, xem và sửa lỗi ngay trên bảng, rồi mới lưu. Còn một dòng lỗi thì không lưu dòng nào.
+ * Cửa sổ này không tự quyết lưu vào đâu: nơi mở nó truyền vào hàm onSubmit.
+ */
 import { useRef, useState } from "react";
 import { CircleCheck, Download, FileSpreadsheet, Sparkles, Upload } from "lucide-react";
 import { ExcelRowsTable, hasRowError } from "@/components/excel/excel-rows-table";
@@ -13,13 +19,13 @@ import { errorMessage } from "@/lib/api";
 import {
   checkExcelRows,
   downloadTemplate,
-  importExcelRows,
   MAX_AI_IMAGES,
   MAX_EXCEL_SIZE,
   readExcel,
   readProductImages,
 } from "@/lib/excel";
 import { IMAGE_ACCEPT } from "@/lib/image";
+import { createRequestId } from "@/lib/request-id";
 import type { ExcelColumn, ExcelImportResponse, ExcelImportType, ExcelRow } from "@/types/excel";
 
 type Task = "template" | "read" | "check" | "import";
@@ -29,7 +35,12 @@ interface ImportExcelDialogProps {
   type: ExcelImportType;
   title: string;
   isImage?: boolean;
-  onImported: (count: number) => void;
+  submitLabel: string;
+  /**
+   * Làm gì với các dòng đã hết lỗi. Trả null là xong, nơi gọi tự đóng cửa sổ. Trả về kết quả là vẫn còn dòng lỗi,
+   * hiện lại cho người dùng sửa. requestId giữ nguyên suốt lúc cửa sổ mở, để bấm hai lần cũng chỉ lưu một lần.
+   */
+  onSubmit: (rows: ExcelRow[], requestId: string) => Promise<ExcelImportResponse | null>;
   onClose: () => void;
 }
 
@@ -38,11 +49,13 @@ export function ImportExcelDialog({
   type,
   title,
   isImage = false,
-  onImported,
+  submitLabel,
+  onSubmit,
   onClose,
 }: ImportExcelDialogProps) {
   const showToast = useToast();
   const fileRef = useRef<HTMLInputElement>(null);
+  const [requestId] = useState(createRequestId);
   const [columns, setColumns] = useState<ExcelColumn[]>([]);
   const [rows, setRows] = useState<ExcelRow[]>([]);
   const [editedRows, setEditedRows] = useState<number[]>([]);
@@ -123,13 +136,10 @@ export function ImportExcelDialog({
     setIsChecked(false);
   }
 
-  function handleImport() {
+  function handleSubmit() {
     run("import", async () => {
-      const result = await importExcelRows(shopId, type, rows);
-      if (result.imported_count > 0) {
-        onImported(result.imported_count);
-        return;
-      }
+      const result = await onSubmit(rows, requestId);
+      if (!result) return;
       showResult(result);
       showToast("Dữ liệu vừa thay đổi, còn dòng lỗi nên chưa nhập dòng nào.", "error");
     });
@@ -263,9 +273,9 @@ export function ImportExcelDialog({
               loading={task === "import"}
               disabled={task !== null || !isChecked || errorRows.length > 0}
               title={isChecked && errorRows.length === 0 ? undefined : "Cần sửa hết lỗi và kiểm tra lại trước khi nhập"}
-              onClick={handleImport}
+              onClick={handleSubmit}
             >
-              Nhập {rows.length} dòng
+              {submitLabel} ({rows.length} dòng)
             </Button>
           </OverlayFooter>
         )}

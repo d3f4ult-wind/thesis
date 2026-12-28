@@ -1,0 +1,2 @@
+$ grep -n "print/order" frontend/lib/sales.ts
+213:  return `/print/order?shop_id=${encodeURIComponent(shopId)}&id=${encodeURIComponent(orderId)}`;

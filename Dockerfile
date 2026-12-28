@@ -1,23 +1,18 @@
-# Chạy các lệnh dưới đây ở thư mục gốc (nơi chứa Dockerfile này)
+# ĐÓNG GÓI BACKEND VÀ FRONTEND THÀNH HAI IMAGE. Bình thường không cần gọi trực tiếp, "docker compose up -d --build" tự gọi.
 #
-# Build từng image:
-#   docker build --target backend -t thesis-backend:development .
-#   docker build --target frontend --build-arg APP_ENVIRONMENT=development -t thesis-frontend:development .
+# Mỗi image làm hai chặng: chặng "build" có đủ đồ nghề (Maven, node_modules) nên rất nặng, chặng sau chỉ chép kết quả sang
+# một image gọn hơn để chạy. Cả hai chạy bằng tài khoản thường, không phải root.
 #
-# Hoặc build cả hai bằng compose (PowerShell):
-#   $env:APP_ENVIRONMENT = "development"
-#   docker compose build backend frontend
-#
-# Chạy toàn bộ hệ thống sau khi build:
-#   docker compose up -d
-#
-# Dừng hệ thống (dữ liệu vẫn giữ trong volume):
-#   docker compose down
+# Muốn build tay từng image (gõ ở thư mục gốc, nơi có file này):
+#   docker build --target backend -t thesis-backend:production .
+#   docker build --target frontend --build-arg APP_ENVIRONMENT=production -t thesis-frontend:production .
 
+# ---------- Backend: biên dịch Java thành một file app.jar ----------
 FROM maven:3.9-eclipse-temurin-25 AS backend-build
 WORKDIR /app
 COPY backend/pom.xml ./
 COPY backend/src ./src
+# --mount=type=cache giữ lại thư viện đã tải, lần build sau không phải tải lại
 RUN --mount=type=cache,target=/root/.m2 mvn -B -q package -Dmaven.test.skip=true
 
 FROM eclipse-temurin:25-jre-alpine AS backend
@@ -28,14 +23,15 @@ USER app
 EXPOSE 3000
 ENTRYPOINT ["java", "-jar", "app.jar"]
 
+# ---------- Frontend: build Next.js ----------
 FROM node:24-alpine AS frontend-build
-ARG APP_ENVIRONMENT
+ARG APP_ENVIRONMENT=production
 WORKDIR /app
 ENV NEXT_TELEMETRY_DISABLED=1
-ENV MINIO_URL=http://minio:9000
 COPY frontend/package.json frontend/package-lock.json ./
 RUN --mount=type=cache,target=/root/.npm npm ci
 COPY frontend/ ./
+# Lấy file .env đúng môi trường đang build. tr -d '\r' bỏ ký tự xuống dòng kiểu Windows
 RUN case "$APP_ENVIRONMENT" in development|production) ;; *) echo "APP_ENVIRONMENT phai la development hoac production" >&2; exit 1 ;; esac \
     && if ! grep -qE '^NEXT_PUBLIC_API_URL=https?://' ".env.$APP_ENVIRONMENT"; then echo "Thieu NEXT_PUBLIC_API_URL trong frontend/.env.$APP_ENVIRONMENT" >&2; exit 1; fi \
     && tr -d '\r' < ".env.$APP_ENVIRONMENT" > .env.production.local \

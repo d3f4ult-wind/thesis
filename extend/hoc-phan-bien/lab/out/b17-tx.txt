@@ -1,0 +1,2 @@
+$ grep -rn "@Transactional" backend/src/main/java/com/thesis/backend/service | wc -l
+66

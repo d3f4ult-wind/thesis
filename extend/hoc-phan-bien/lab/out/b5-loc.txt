@@ -1,0 +1,4 @@
+$ grep -rn checkCostFilter backend/src/main/java/com/thesis/backend/service
+backend/src/main/java/com/thesis/backend/service/product/ProductService.java:109:        ProductServiceExtension.checkCostFilter(request, canSeeCost);
+backend/src/main/java/com/thesis/backend/service/product/ProductService.java:390:        public static void checkCostFilter(TableFilterRequest request, boolean canSeeCost) {
+backend/src/main/java/com/thesis/backend/service/stock/StockService.java:72:        ProductServiceExtension.checkCostFilter(request, ShopServiceExtension.isManager(_shopRepository, user, shopId));

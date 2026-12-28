@@ -1,0 +1,7 @@
+$ SELECT a.name, s.role_code FROM shop_account s JOIN account a ON a.id = s.account_id ORDER BY s.role_code DESC;
+ name | role_code 
+------+-----------
+ Mẹ   | 11
+ Tí   | 01
+(2 rows)
+

@@ -1,0 +1,24 @@
+%%{init: {"theme":"neutral","themeVariables":{"noteBkgColor":"#f2f2f2","noteTextColor":"#000000","noteBorderColor":"#999999","actorLineColor":"#888888","signalColor":"#000000","signalTextColor":"#000000","actorTextColor":"#000000","labelTextColor":"#000000","loopTextColor":"#000000"},"sequence":{"mirrorActors":false,"actorMargin":14,"width":146,"height":68,"boxMargin":6,"noteMargin":8,"messageMargin":28,"wrap":true,"messageFontSize":18,"noteFontSize":17,"actorFontSize":18}}}%%
+%% SEQUENCE – LƯU VÀ HIỆN ẢNH SẢN PHẨM (Phụ lục A – Hình "seq_luu_anh.png"). 28/12/2026.
+%% Khớp ImageService, MinioService và frontend/app/files/[...path]/route.ts.
+sequenceDiagram
+    actor U as Chủ cửa hàng
+    participant FE as Giao diện web
+    participant P as ProductController
+    participant I as ImageService, MinioService
+    participant M as MinIO
+    participant N as Next.js (đường dẫn /files)
+
+    U->>FE: Chọn ảnh sản phẩm
+    FE->>P: POST /product/image (tệp ảnh)
+    P->>I: Kiểm tra quyền chủ, rồi upload()
+    I->>I: Tối đa 5 MB, đọc các byte đầu: chỉ nhận JPEG, PNG, WebP
+    I->>M: Lưu với tên ngẫu nhiên
+    I-->>FE: Đường dẫn ảnh
+    U->>FE: Bấm Lưu sản phẩm
+    FE->>P: Lưu sản phẩm kèm đường dẫn ảnh
+    Note over FE,N: Lần sau, khi ai đó mở danh sách sản phẩm
+    FE->>N: GET /files/... (thẻ ảnh trong trang)
+    N->>N: Chỉ nhận đúng dạng đường dẫn ảnh sản phẩm
+    N->>M: Lấy ảnh
+    N-->>FE: Ảnh, trình duyệt giữ lại để lần sau khỏi tải

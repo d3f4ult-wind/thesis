@@ -11,6 +11,7 @@ import org.springframework.data.repository.query.Param;
 
 import com.thesis.backend.entity.product.ProductCategory;
 
+/** Đọc ghi danh mục. */
 public interface ProductCategoryRepository extends JpaRepository<ProductCategory, UUID> {
     Optional<ProductCategory> findByIdAndShopId(UUID id, UUID shopId);
 

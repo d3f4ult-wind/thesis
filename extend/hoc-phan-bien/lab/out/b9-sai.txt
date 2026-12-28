@@ -1,0 +1,6 @@
+$ SELECT count(*) AS so_don, sum(total_amount) AS doanh_thu FROM sale_order;
+ so_don | doanh_thu 
+--------+-----------
+      2 |   1880000
+(1 row)
+

@@ -1,5 +1,6 @@
 "use client";
 
+/** Ô chọn trong bảng. label không hiện lên màn hình, chỉ để máy đọc màn hình đọc cho người khiếm thị. */
 interface CheckboxProps {
   label: string;
   checked: boolean;

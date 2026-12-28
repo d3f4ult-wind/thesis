@@ -1,0 +1,330 @@
+\documentclass[../DoAn.tex]{subfiles}
+\begin{document}
+% =====================================================================
+% CHƯƠNG 4 – THIẾT KẾ, TRIỂN KHAI VÀ ĐÁNH GIÁ HỆ THỐNG. Bản cho nhánh main, viết ngày 28/12/2026.
+% Hình: mã nguồn trong extend/diagram/... (đã xuất sẵn PNG vào Hinhve/ – xem HUONG_DAN_HINH.md)
+% Ảnh ui_*.png chụp từ bản chạy thử có 100 đơn mẫu.
+% =====================================================================
+
+Chương \ref{chapter:Methodology} đã giới thiệu các công nghệ, chương này trình bày cách dùng chúng để làm ra hệ thống. Mục \ref{section:4.1} là thiết kế kiến trúc; mục \ref{section:4.2} là thiết kế chi tiết về giao diện, lớp và cơ sở dữ liệu; mục \ref{section:4.3} là quá trình xây dựng và kết quả; mục \ref{section:4.4} là kiểm thử; mục \ref{section:4.5} là cách triển khai.
+
+\section{Thiết kế kiến trúc}
+\label{section:4.1}
+
+\subsection{Lựa chọn kiến trúc phần mềm}
+Hệ thống gồm hai chương trình tách rời: giao diện viết bằng Next.js và máy chủ viết bằng Spring Boot, hai bên nói chuyện với nhau qua REST API. Riêng phần máy chủ là một \textit{ứng dụng nguyên khối} (monolith), nghĩa là toàn bộ nghiệp vụ đóng gói và chạy trong một ứng dụng duy nhất. Bên trong, mã nguồn chia thành ba tầng: tầng điều khiển (Controller) nhận yêu cầu, tầng nghiệp vụ (Service) xử lý, tầng truy cập dữ liệu (Repository) đọc ghi cơ sở dữ liệu. Cách chia này gần với mô hình \gls{MVC}, trong đó Model là các lớp thực thể và đối tượng truyền dữ liệu, View là chương trình giao diện, Controller là các lớp nhận yêu cầu REST.
+
+Lúc thiết kế, có đồng nghiệp gợi ý em thử kiến trúc vi dịch vụ (microservice), tách tài khoản, sản phẩm, đơn hàng và thống kê thành các dịch vụ riêng. Em không chọn vì lưu đơn và trừ kho bắt buộc phải nằm trong cùng một giao dịch. Nếu tách đơn hàng và kho ra hai dịch vụ với hai cơ sở dữ liệu thì phải dùng giao dịch phân tán như saga, tức là lỗi giữa chừng thì phải tự viết các bước bù trừ \cite{richardson2018}. Với ba người dùng thì như vậy là quá phức tạp. Còn nếu hai dịch vụ dùng chung một cơ sở dữ liệu thì tách ra cũng không được lợi gì.
+
+Hình \ref{fig:kien_truc} là kiến trúc tổng thể. Trình duyệt tải trang web từ cổng 3001, sau đó gọi thẳng API ở cổng 3000. Mỗi yêu cầu gọi API đi qua các bộ lọc trước: gói dữ liệu quá lớn bị từ chối ngay, trang web lạ bị chặn, access token được kiểm tra chữ ký rồi đối chiếu với Redis. Sau đó yêu cầu tới Controller để đổi JSON thành đối tượng và kiểm tra dữ liệu, tới Service để kiểm tra vai trò của người gọi ở cửa hàng đó rồi xử lý nghiệp vụ trong giao dịch, và tới Repository để đọc ghi PostgreSQL. Lỗi ở tầng nào cũng được chuyển về một chỗ xử lý chung, trình bày ở mục \ref{section:5.5}. Ảnh sản phẩm đi đường riêng: lúc tải lên thì qua máy chủ để kiểm tra, lúc xem thì chương trình giao diện lấy từ kho ảnh ra, nên kho ảnh không phải mở cổng cho bên ngoài.
+
+% NGUỒN HÌNH: extend/diagram/report/arch-01-kien-truc.drawio -> Hinhve/kien_truc.png
+\hinhve[0.95]{kien_truc.png}{Kiến trúc tổng thể của hệ thống}{fig:kien_truc}
+
+\subsection{Thiết kế tổng quan}
+Hình \ref{fig:package} là biểu đồ gói. Mã phía máy chủ nằm trong gói \texttt{com.\allowbreak{}thesis.\allowbreak{}backend}, chia theo tầng trước, trong mỗi tầng lại chia theo nghiệp vụ. Gói \texttt{config} chứa cấu hình bảo mật, cấu hình kho ảnh và lớp tạo quản trị viên đầu tiên. Gói \texttt{middleware} chứa bộ lọc đọc access token, bộ lọc chặn gói dữ liệu quá lớn và lớp xử lý lỗi chung. Gói \texttt{controller} chứa mười lớp nhận yêu cầu REST. Gói \texttt{service} chứa nghiệp vụ, trong đó quan trọng nhất là \texttt{sale} (bán hàng, thu nợ, hủy đơn), \texttt{stock} (sổ kho, nhập hàng, kiểm kê), \texttt{product} (sản phẩm, danh mục, biến thể), \texttt{auth} (đăng nhập, đổi người, chống dò) và \texttt{statistic} (thống kê, sổ doanh thu). Gói \texttt{mapper} đổi qua lại giữa lớp thực thể và đối tượng gửi ra ngoài, để cột nào không muốn gửi thì không bị gửi nhầm. Gói \texttt{worker} chạy việc dọn ảnh thừa lúc 3 giờ sáng. Gói \texttt{shared} chứa phần dùng chung như giới hạn giá trị, câu thông báo lỗi và các hàm tính tiền.
+
+% NGUỒN HÌNH: extend/diagram/report/package-01-tong-quan.puml (bản Mermaid: package-01-tong-quan.mmd) -> Hinhve/package_tong_quan.png
+\hinhvexoay{package_tong_quan.png}{Biểu đồ gói và phụ thuộc giữa các gói}{fig:package}
+% Hình của mục 4.1.3 đặt luôn ở đây để chữ của mục 4.1.3 và 4.2 chảy liền, không bị trống nửa trang.
+% NGUỒN HÌNH: extend/diagram/report/class-01-ban-hang-kho.drawio (bản chữ: class-01-ban-hang-kho.puml, .mmd) -> Hinhve/class_goi_ban_hang_kho.png
+\hinhve[0.95]{class_goi_ban_hang_kho.png}{Thiết kế chi tiết gói bán hàng, kho và sản phẩm}{fig:class_goi}
+
+Quy tắc chung là tầng trên chỉ gọi tầng dưới. Mũi tên giữa các gói con của \texttt{service} trên hình được lấy từ các lệnh \texttt{import} thật trong mã nguồn. Ô ``chung'' là hai gói \texttt{shop} và \texttt{history}: gần như nghiệp vụ nào cũng gọi hai gói này, một để hỏi người dùng có vai trò gì ở cửa hàng, một để ghi nhật ký thao tác, nên hình không vẽ mũi tên cho đỡ rối. Hai gói \texttt{product} và \texttt{stock} phụ thuộc lẫn nhau: \texttt{stock} cần tra sản phẩm khi kiểm kê, còn \texttt{product} cần ghi sổ kho khi tạo sản phẩm đã có sẵn hàng. Phụ thuộc hai chiều như vậy chưa đẹp, nhưng em giữ lại vì chỉ có một chỗ duy nhất được ghi sổ kho, ai muốn đổi tồn cũng phải gọi chỗ đó.
+
+Mã nguồn giao diện nằm riêng trong thư mục \texttt{frontend}: \texttt{app} chứa các trang, \texttt{components} chứa các mảnh giao diện chia theo nghiệp vụ, \texttt{lib} chứa các hàm gọi API và xử lý tiền, ngày tháng, \texttt{types} khai báo kiểu dữ liệu.
+
+\subsection{Thiết kế chi tiết gói}
+Hình \ref{fig:class_goi} là các lớp của ba nghiệp vụ liên quan trực tiếp tới tồn kho: bán hàng (\texttt{sale}), kho (\texttt{stock}) và sản phẩm (\texttt{product}). Đơn hàng gồm nhiều dòng đơn, phiếu nhập gồm nhiều dòng phiếu, đây là quan hệ hợp thành vì dòng hàng không thể đứng riêng một mình. Phiếu nhập nối với nhà phân phối theo bội số 0..1 vì phiếu có thể không ghi nhà phân phối. Lớp \texttt{Product} trỏ tới chính nó vì mỗi biến thể cũng là một sản phẩm, chỉ thêm mũi tên về sản phẩm gốc. Lớp \texttt{Stock} là một dòng của sổ kho, mỗi dòng thuộc về một sản phẩm và biết mình do đơn hàng hay phiếu nhập nào sinh ra; dòng tồn ban đầu và dòng kiểm kê thì không có cả hai. Các mũi tên cho thấy cả \texttt{SaleOrderService}, \texttt{StockReceiptService} và \texttt{ProductService} đều đi qua \texttt{StockService} khi đổi tồn kho, và qua \texttt{CodeService} khi xin mã đơn, mã phiếu, mã sản phẩm. Để hình khỏi rối, em chỉ vẽ các lớp chính và bỏ bớt vài mũi tên xuống tầng repository, ví dụ \texttt{StockReceiptService} cũng dùng \texttt{ProductRepository} nhưng hình không vẽ.
+
+
+\section{Thiết kế chi tiết}
+\label{section:4.2}
+
+\subsection{Thiết kế giao diện}
+Giao diện làm cho hai loại màn hình: máy tính ở quầy, độ phân giải từ 1366×768 trở lên, và điện thoại. Hệ thống không cần thiết bị đặc biệt như máy quét mã vạch. Hóa đơn in qua hộp thoại in của trình duyệt nên máy nào đã cài máy in là in được, kể cả máy in nhiệt khổ nhỏ.
+
+Các trang dùng chung một bố cục. Trên máy tính, menu nằm bên trái gồm Bán hàng, Đơn hàng, Sản phẩm, Kho; chủ cửa hàng có thêm Thống kê và Cài đặt. Trên điện thoại, menu thu vào nút ba gạch ở góc trái, bảng chỉ giữ lại các cột quan trọng. Góc trên bên phải luôn hiện tên người đang đăng nhập, bên cạnh là nút Đổi người, để người dùng biết đơn sẽ ghi tên ai. Chữ dùng phông Be Vietnam Pro cho dễ đọc tiếng Việt. Màu vàng dành cho nút chính và mục đang chọn; tồn kho dùng ba màu: xanh là còn hàng, vàng là sắp hết, đỏ là hết hàng hoặc tồn âm. Nhập sai ô nào thì ô đó viền đỏ và có dòng giải thích ngay bên dưới. Những việc khó làm lại như hủy đơn, ngừng kinh doanh thì luôn hỏi xác nhận.
+
+Màn hình quan trọng nhất là màn hình bán hàng. Mục tiêu là để một đơn bình thường chỉ mất vài thao tác: bên trái là ô tìm kiếm, danh mục và các sản phẩm kèm số tồn, bên phải là giỏ hàng cho sửa số lượng và đơn giá ngay tại chỗ, tổng tiền và nút Thanh toán ở dưới cùng. Trên điện thoại, giỏ hàng nằm dưới danh sách sản phẩm, còn tổng tiền và nút Thanh toán dính ở cuối màn hình. Hình \ref{fig:mockup_ban_hang} là bản phác thảo bố cục màn hình này trên máy tính và điện thoại.
+% NGUỒN HÌNH: extend/diagram/mockup-ban-hang.drawio (phác thảo khung xám, mở bằng draw.io để sửa).
+\hinhve[1.0]{mockup_ban_hang.png}{Phác thảo bố cục màn hình bán hàng trên máy tính và điện thoại}{fig:mockup_ban_hang}
+
+Sau buổi chạy thử, giao diện có thêm bốn điểm theo góp ý của chủ cửa hàng. Thứ nhất, mọi ô nhập tiền tự thêm dấu chấm ngay khi gõ, ví dụ gõ 80000 thì ô hiện 80.000, con trỏ vẫn đứng đúng chỗ đang gõ. Dòng chữ nhỏ dưới ô đọc số tiền bằng chữ, ví dụ ``Tám mươi nghìn đồng'', để người lớn tuổi kiểm tra lại số 0 (GY-4). Thứ hai, trên trang Sản phẩm, cột giá nhập hiện dấu che ``••••••'' (GY-3). Khi khách đứng cạnh hỏi bớt giá, chủ cửa hàng bấm vào ô của đúng món đó thì chỉ giá nhập của món đó hiện ra, các món khác vẫn che. Lúc vắng khách thì có nút ``Hiện hết'' để xem cả cột. Cả hai cách đều tự che lại sau 30 giây hoặc khi chuyển sang thẻ khác của trình duyệt. Nhân viên không có cột này. Thứ ba, sản phẩm có ảnh thì hiện ảnh nhỏ trong danh sách và trong kết quả tìm ở màn hình bán hàng, bấm vào ảnh để xem ảnh lớn gần kín màn hình mà không làm sản phẩm bị thêm vào giỏ (GY-1).
+
+Thứ tư là trang in hóa đơn (GY-2). Hóa đơn được dựng theo mẫu giấy cửa hàng đang dùng: trên cùng là tên cửa hàng, các dòng ngành hàng, địa chỉ và số điện thoại; tiếp theo là tiêu đề ``HÓA ĐƠN BÁN HÀNG'', tên và địa chỉ khách; bảng năm cột STT, Tên hàng, Số lượng, Đơn giá, Thành tiền; rồi tới dòng Tổng cộng, số tiền bằng chữ, ngày tháng năm và hai chỗ ký của khách hàng, chủ cửa hàng. Với khổ A4, A5 (dọc hoặc ngang), hóa đơn kẻ thêm dòng trống cho kín trang như mẫu giấy, đơn dài thì sang trang mới và lặp lại dòng tiêu đề của bảng. Với giấy cuộn 80 mm hoặc 58 mm, hóa đơn bỏ các dòng trống và dài theo nội dung. Người dùng chỉnh được cỡ chữ từ 80\% tới 130\%. Tên, địa chỉ, số điện thoại cửa hàng do chủ cửa hàng điền ở trang Cài đặt; chưa điền thì hóa đơn in dòng chấm để ghi tay.
+
+\subsection{Thiết kế lớp}
+Mục này trình bày các lớp quan trọng nhất của phần bán hàng và tồn kho (Hình \ref{fig:class_chi_tiet}).
+
+% NGUỒN HÌNH: extend/diagram/report/class-02-chi-tiet.drawio (bản Mermaid: class-02-chi-tiet.mmd) -> Hinhve/class_chi_tiet.png
+\hinhve[1.0]{class_chi_tiet.png}{Thiết kế chi tiết các lớp chủ đạo}{fig:class_chi_tiet}
+
+% Ba biểu đồ trình tự đặt sớm hơn đoạn chữ nói về chúng để chữ lấp hết các trang, không để trống cuối trang.
+% NGUỒN HÌNH: extend/diagram/sequence/03-luu-don-ban-hang.mmd -> Hinhve/seq_xac_nhan_don.png
+\hinhvecao{seq_xac_nhan_don.png}{Biểu đồ trình tự lưu đơn bán hàng}{fig:seq_xac_nhan}
+
+% NGUỒN HÌNH: extend/diagram/sequence/04-huy-don.mmd -> Hinhve/seq_huy_don.png
+\hinhve[1.0]{seq_huy_don.png}{Biểu đồ trình tự hủy đơn và cộng lại kho}{fig:seq_huy}
+
+% NGUỒN HÌNH: extend/diagram/sequence/05-thong-ke-va-xuat-excel.mmd -> Hinhve/seq_bao_cao_excel.png
+\hinhve[1.0]{seq_bao_cao_excel.png}{Biểu đồ trình tự xem thống kê và xuất sổ doanh thu Excel}{fig:seq_bao_cao}
+
+Lớp \texttt{SaleOrder} là đơn hàng, ứng với bảng \texttt{sale\_order}. Các thuộc tính tiền gồm tiền hàng \texttt{goodsTotal}, giảm giá \texttt{discount}, tổng đơn \texttt{totalAmount} và số đã trả \texttt{paidAmount}, đều là số nguyên đồng. Trạng thái thanh toán (trả đủ, còn nợ, chưa trả) không có thuộc tính riêng mà tính ra từ số đã trả và tổng đơn, nên không bao giờ lệch với số tiền. Thuộc tính \texttt{clientRequestId} là mã của giỏ hàng: mỗi giỏ có một mã, bấm lưu lại bao nhiêu lần vẫn là mã đó, nên người bán bấm lại cũng không tạo ra hai đơn (mục \ref{section:5.1}). Phần lớn thuộc tính được khai báo là không đổi được sau khi lưu, nên có viết nhầm lệnh sửa trong mã Java thì câu lệnh cập nhật cũng không chứa các cột đó.
+
+Lớp \texttt{SaleOrderProduct} là dòng hàng trong đơn. Ngoài việc trỏ tới sản phẩm, lớp này chép lại mã, tên, đơn vị tính, giá niêm yết, giá bán thật và giá nhập tại lúc bán. Nhờ vậy sau này cửa hàng đổi giá hay đổi tên sản phẩm thì đơn cũ và thống kê của các tháng trước vẫn không thay đổi.
+
+Lớp \texttt{SaleOrderService} chứa nghiệp vụ đơn hàng. Phương thức \texttt{create} lưu đơn theo các bước ở Hình \ref{fig:act_xac_nhan}; \texttt{updatePayment} ghi nhận thu nợ hoặc sửa giảm số đã trả; \texttt{cancel} hủy đơn và cộng hàng lại vào kho. Lớp không có phương thức sửa đơn hay xóa đơn. Lớp \texttt{CodeService} cấp mã tiếp theo như DH000001, đồng thời giữ luôn khóa của sổ mã tới khi giao dịch xong, nên hai đơn lưu cùng lúc không bị trùng mã.
+
+Lớp \texttt{StockServiceExtension} chứa các hàm phụ của phần kho. Quy ước của khung dự án là hàm phụ để tĩnh (static) trong một lớp có đuôi \texttt{Extension}, nghiệp vụ khác gọi lại được. Trong đó \texttt{lockProducts} khóa các sản phẩm, \texttt{getCurrentStocks} cộng sổ kho ra số tồn, còn \texttt{record} ghi thêm một dòng vào sổ kho kèm số còn lại sau khi đổi. Việc nào làm thay đổi tồn kho cũng phải gọi \texttt{record}, không chỗ nào khác được ghi vào bảng này.
+
+Để thấy các lớp phối hợp với nhau thế nào, Hình \ref{fig:seq_xac_nhan} vẽ biểu đồ trình tự khi lưu đơn. Giao diện gửi đơn tới \texttt{SaleOrderController}. \texttt{SaleOrderService} xin mã đơn, xem giỏ này đã lưu ở lần bấm trước chưa, khóa các sản phẩm, đọc tồn, tính tiền, lưu đơn, rồi ghi sổ kho cho từng dòng. Khung nền xám trên hình là phạm vi của một giao dịch: hỏng ở bước nào trong khung thì hủy hết. Hình \ref{fig:seq_huy} là biểu đồ trình tự khi hủy đơn, trong đó đơn được khóa trước khi kiểm tra trạng thái để không cộng kho hai lần.
+
+Hình \ref{fig:seq_bao_cao} là biểu đồ trình tự khi xem thống kê và xuất sổ doanh thu. Tệp Excel dùng chung hàm tính doanh thu với màn hình thống kê nên số liệu hai bên luôn khớp nhau. Biểu đồ trình tự khi in hóa đơn và khi lưu ảnh sản phẩm nằm ở Phụ lục \ref{appendix:usecase}.
+
+\subsection{Thiết kế cơ sở dữ liệu}
+Hệ thống có mười sáu bảng, chưa kể bảng lịch sử do Flyway tự tạo. Để chữ đủ to khi in, em tách biểu đồ thực thể liên kết thành hai hình: Hình \ref{fig:erd} là phần bán hàng và kho, Hình \ref{fig:erd_tai_khoan} là phần tài khoản, cửa hàng, sản phẩm và nhật ký. Hầu hết các bảng nghiệp vụ còn có cột \texttt{shop\_id} trỏ tới bảng \texttt{shop}, hình lược bớt các đường này cho đỡ rối. Bảng \ref{table:bang_csdl} mô tả từng bảng dùng để làm gì.
+
+% NGUỒN HÌNH: extend/diagram/erd-01-ban-hang-kho.drawio -> Hinhve/erd.png ; erd-02-tai-khoan-san-pham.drawio -> Hinhve/erd_tai_khoan.png
+% (bản Mermaid đủ 16 bảng trong một hình: extend/diagram/erd.mmd)
+\hinhvexoay{erd.png}{Biểu đồ thực thể liên kết: phần bán hàng và kho}{fig:erd}
+\hinhvexoay{erd_tai_khoan.png}{Biểu đồ thực thể liên kết: phần tài khoản, cửa hàng, sản phẩm và nhật ký}{fig:erd_tai_khoan}
+
+\begin{longtable}{|P{5.0cm}|p{8.85cm}|}
+\caption{Danh sách bảng trong cơ sở dữ liệu}\label{table:bang_csdl}\\ \hline
+\textbf{Bảng} & \textbf{Dùng để làm gì} \\ \hline
+\endfirsthead \hline \textbf{Bảng} & \textbf{Dùng để làm gì} \\ \hline \endhead \hline \endlastfoot
+\texttt{account} & Tài khoản đăng nhập: số điện thoại duy nhất, tên hiển thị, mật khẩu và PIN đã băm, có phải quản trị viên không, có bị khóa không \\ \hline
+\texttt{shop} & Cửa hàng: tên, các dòng ngành hàng, địa chỉ, số điện thoại, mã số thuế, dùng để in hóa đơn và sổ doanh thu \\ \hline
+\texttt{shop\_account} & Ai làm ở cửa hàng nào, vai trò gì. Cột \texttt{role\_code} là \texttt{11} (chủ) hoặc \texttt{01} (nhân viên) \\ \hline
+\texttt{product\_category} & Danh mục do cửa hàng tự đặt, tên không trùng trong một cửa hàng \\ \hline
+\texttt{supplier} & Nhà phân phối: tên, số điện thoại, địa chỉ, ghi chú, còn hợp tác hay không \\ \hline
+\texttt{product} & Sản phẩm: mã, tên, danh mục, nhà phân phối, đơn vị tính, giá bán, giá nhập, ngưỡng sắp hết, có theo dõi tồn không, đường dẫn ảnh, còn kinh doanh không. Biến thể cũng nằm ở bảng này, trỏ về sản phẩm gốc bằng \texttt{parent\_id}. Bảng không có cột số tồn \\ \hline
+\texttt{product\_attribute}, \texttt{\_value}, \texttt{\_link} & Ba bảng cho biến thể: thuộc tính (ví dụ Chiều dài), các giá trị của nó (40 cm, 60 cm), biến thể nào mang giá trị nào \\ \hline
+\texttt{sale\_order} & Đơn bán: mã đơn, giờ bán, người bán, tên và số điện thoại khách, tiền hàng, giảm giá, tổng đơn, đã trả, tiền mặt hay chuyển khoản, trạng thái hoàn thành hoặc đã hủy, mã giỏ hàng (duy nhất) \\ \hline
+\texttt{sale\_order\_product} & Dòng đơn, chép lại tên, đơn vị, giá niêm yết, giá bán, giá nhập tại lúc bán \\ \hline
+\texttt{stock\_receipt}, \texttt{stock\_receipt\_\allowbreak{}product} & Phiếu nhập và các dòng của phiếu: nhà phân phối, sản phẩm, số lượng, giá nhập, mã lần bấm lưu (duy nhất) \\ \hline
+\texttt{stock} & Sổ kho: mỗi lần tồn thay đổi thêm một dòng, gồm loại (tồn đầu, bán, hủy đơn, nhập, kiểm kê), số thay đổi, số còn lại, đơn hoặc phiếu sinh ra nó, người làm \\ \hline
+\texttt{action\_history} & Nhật ký thao tác: lúc nào, ai, làm gì, trên cái gì, đổi từ bao nhiêu thành bao nhiêu \\ \hline
+\texttt{error\_log} & Nhật ký lỗi hệ thống: mã lỗi ngắn, thời điểm, người dùng, chức năng, chi tiết lỗi, đã xử lý chưa \\
+\end{longtable}
+
+Cơ sở dữ liệu được thiết kế theo sáu nguyên tắc. Thứ nhất, tiền lưu bằng số nguyên (\texttt{BIGINT}, đơn vị đồng) vì đồng Việt Nam không có phần lẻ, số lượng lưu bằng \texttt{NUMERIC(12,2)} để bán gạch theo mét vuông hay ống theo mét; không dùng số thực vì cộng dồn sẽ lệch. Thứ hai, quy tắc nào đặt được trong cơ sở dữ liệu thì đặt luôn ở đó: hệ thống có 24 ràng buộc CHECK như tổng đơn bằng tiền hàng trừ giảm giá, số đã trả không lớn hơn tổng đơn, dòng bán hàng trong sổ kho phải là số âm. Nếu mã Java có lỗi, hoặc có người sửa thẳng trong cơ sở dữ liệu, thì PostgreSQL vẫn từ chối các con số vô lý. Thứ ba, dữ liệu nghiệp vụ đã dùng rồi thì không xóa thật: sản phẩm có trạng thái ngừng kinh doanh, nhà phân phối có trạng thái ngừng hợp tác, đơn hàng có trạng thái hủy, tài khoản có trạng thái khóa.
+
+Thứ tư, cái gì tính ra được thì không lưu thêm một bản nữa. Số tồn được cộng từ sổ kho mỗi khi cần, trạng thái thanh toán và số còn nợ tính từ số đã trả, nên không có chuyện hai con số nói khác nhau. Thứ năm, các cột hay dùng để lọc được đánh chỉ mục, ví dụ sản phẩm trong sổ kho, ngày của đơn hàng. Thứ sáu, dữ liệu của cửa hàng này không nối nhầm sang cửa hàng khác được, vì khóa ngoại ghép cả mã sản phẩm lẫn mã cửa hàng.
+
+Cấu trúc được tạo bởi 18 tệp Flyway. Chín tệp \texttt{V0001} tới \texttt{V0009} là của bản dựng khung. Chín tệp \texttt{V0010} tới \texttt{V0018} được thêm sau để sửa cho khớp nghiệp vụ: tên và PIN của tài khoản, thông tin cửa hàng, nhà phân phối, quy tắc sản phẩm, tiền của đơn hàng, đổi bảng kho thành sổ kho kèm phiếu nhập, khóa nhật ký thao tác, nhật ký lỗi và tìm kiếm không dấu. Mục \ref{section:5.6} nói kỹ hơn về cách đổi mà không mất dữ liệu cũ.
+
+\section{Xây dựng ứng dụng}
+\label{section:4.3}
+
+\subsection{Thư viện và công cụ sử dụng}
+Bảng \ref{table:cong_cu} là các công cụ, ngôn ngữ và thư viện dùng trong đồ án.
+
+% longtable: bảng dài thì tự ngắt sang trang sau, không để trống nửa trang trước.
+% \urlstyle{same}: địa chỉ web dùng phông chữ thường (hẹp hơn phông máy chữ) nên phần lớn vừa một dòng.
+{\small\urlstyle{same}
+\begin{longtable}{|P{3.6cm}|P{4.1cm}|P{5.9cm}|}
+\caption{Danh sách thư viện và công cụ sử dụng}\label{table:cong_cu}\\ \hline
+\textbf{Mục đích} & \textbf{Công cụ, phiên bản} & \textbf{Địa chỉ} \\ \hline
+\endfirsthead
+\hline \textbf{Mục đích} & \textbf{Công cụ, phiên bản} & \textbf{Địa chỉ} \\ \hline
+\endhead \hline \endlastfoot
+Ngôn ngữ phía máy chủ & Java 25 & \url{https://openjdk.org} \\ \hline
+Bộ khung phía máy chủ & Spring Boot 4.0.10 & \url{https://spring.io/projects/spring-boot} \\ \hline
+Bảo mật & Spring Security 7, thư viện JWT jjwt 0.12.6 & \url{https://spring.io/projects/spring-security} \\ \hline
+Truy cập dữ liệu & Spring Data JPA, Hibernate 7.2 & \url{https://hibernate.org} \\ \hline
+Hệ quản trị CSDL & PostgreSQL 16 & \url{https://www.postgresql.org} \\ \hline
+Quản lý phiên bản cấu trúc CSDL & Flyway (đi kèm Spring Boot) & \url{https://documentation.red-gate.com/flyway} \\ \hline
+Phiên đăng nhập, đếm số lần gõ sai & Redis 8 & \url{https://redis.io} \\ \hline
+Kho ảnh & MinIO (bản cộng đồng Silo), thư viện minio 8.5.17 & \url{https://github.com/pgsty/silo} \\ \hline
+Đọc, xuất Excel & Apache POI 5.5.1 & \url{https://poi.apache.org} \\ \hline
+Đọc ảnh bảng giá & Gemini API & \url{https://ai.google.dev} \\ \hline
+Giảm mã lặp, đổi thực thể sang DTO & Lombok, MapStruct 1.6.3 & \url{https://mapstruct.org} \\ \hline
+Tài liệu API khi phát triển & springdoc-openapi 3.0.3 (tắt khi chạy thật) & \url{https://springdoc.org} \\ \hline
+Bộ khung giao diện & Next.js 16.5, React 19.3 & \url{https://nextjs.org} \\ \hline
+Ngôn ngữ, kiểu dáng giao diện & TypeScript 5, Tailwind CSS 4.3, bộ biểu tượng Lucide & \url{https://tailwindcss.com} \\ \hline
+Biên dịch, quản lý thư viện & Maven (Maven Wrapper), npm & \url{https://maven.apache.org} \\ \hline
+Đóng gói, chạy thử & Docker, Docker Compose & \url{https://www.docker.com} \\ \hline
+Kiểm thử & JUnit 6, AssertJ & \url{https://junit.org} \\ \hline
+Vẽ biểu đồ & draw.io, Mermaid, PlantUML & \url{https://www.drawio.com} \\ \hline
+Quản lý mã nguồn & Git, GitHub & \url{https://github.com} \\
+\end{longtable}}
+% TODO(SV): thêm dòng môi trường lập trình bạn dùng (VS Code, IntelliJ...).
+
+\subsection{Kết quả đạt được}
+Sản phẩm của đồ án là một hệ thống web chạy lên bằng một lệnh \texttt{docker compose up}. Lần đầu khởi động, máy chủ tự tạo cấu trúc cơ sở dữ liệu và tạo tài khoản quản trị viên theo tệp cấu hình; cơ sở dữ liệu lúc đó trống, không có tài khoản hay mật khẩu nào đặt sẵn trong mã nguồn. Ngoài mã nguồn, em viết thêm tài liệu cho người tiếp nhận sau: giải thích nghiệp vụ, bảng đối chiếu với yêu cầu của khách, nhật ký sửa đổi, tài liệu bảo mật, hướng dẫn chạy bằng Docker và các biểu đồ kèm tệp nguồn để sửa lại. Bảng \ref{table:thong_ke} thống kê số tệp và số dòng mã.
+
+\begin{table}[H]
+\centering
+\begin{tabular}{|P{7cm}|P{2.6cm}|P{2.6cm}|}
+\hline
+\textbf{Thành phần} & \textbf{Số tệp} & \textbf{Số dòng} \\ \hline
+Mã Java phía máy chủ & 200 & 13.742 \\ \hline
+Mã kiểm thử Java & 12 & 1.744 \\ \hline
+TypeScript giao diện & 181 & 15.802 \\ \hline
+CSS & 2 & 150 \\ \hline
+SQL tạo và đổi cấu trúc bảng & 18 & 590 \\ \hline
+\end{tabular}
+\caption{Thống kê mã nguồn (số dòng tính cả chú thích, không tính thư viện)}
+\label{table:thong_ke}
+\end{table}
+% Đếm ngày 28/12/2026 trên nhánh main bằng: find ... | xargs cat | wc -l. Đếm lại nếu mã nguồn thay đổi.
+
+Giao diện có 20 trang và máy chủ có 69 API. Danh sách API và quyền gọi nằm ở Phụ lục \ref{appendix:test}.
+
+\subsection{Minh họa các chức năng chính}
+% Các ảnh ui_*.png chụp ngày 28/12/2026 từ bản chạy thử có 100 đơn mẫu (cách chụp lại: HUONG_DAN_HINH.md mục 3).
+Hình \ref{fig:ui_ban_hang} là màn hình bán hàng. Người bán gõ tên hoặc mã vào ô tìm kiếm, gõ không dấu cũng ra, kết quả hiện kèm ảnh nhỏ và số tồn nên biết ngay còn hàng hay không trước khi bảo khách chờ. Sản phẩm được thêm vào giỏ, số lượng và đơn giá sửa ngay tại chỗ, tổng tiền tự cập nhật.
+\hinhve[0.95]{ui_ban_hang.png}{Màn hình bán hàng}{fig:ui_ban_hang}
+
+Hình \ref{fig:ui_thieu_hang} là hai hộp thoại hay gặp khi bán hàng. Bên trái là cảnh báo khi không đủ hàng lúc lưu đơn, ghi rõ sản phẩm nào thiếu, cần bao nhiêu, còn bao nhiêu, để người bán quay lại sửa đơn hoặc chọn vẫn bán. Bên phải là chi tiết một đơn còn nợ và ô thu nợ: gõ số tiền khách vừa trả thì máy hiện luôn số còn nợ sau khi thu.
+\hinhve[0.95]{ui_thieu_hang.png}{Cảnh báo không đủ hàng (trái) và ô thu nợ (phải)}{fig:ui_thieu_hang}
+
+Hình \ref{fig:ui_hoa_don} là hóa đơn của cùng một đơn hàng in ở khổ A5 và ở giấy cuộn 80 mm. Khách mới đặt cọc nên cuối hóa đơn có thêm dòng đã trả và còn nợ.
+\hinhve[0.95]{ui_hoa_don.png}{Hóa đơn bán hàng ở khổ A5 và giấy cuộn 80 mm}{fig:ui_hoa_don}
+
+Hình \ref{fig:ui_don_hang} là trang đơn hàng, tìm được theo mã, tên khách, số điện thoại, sản phẩm đã mua, lọc theo ngày, trạng thái và đơn còn nợ. Từ đây người dùng xem chi tiết đơn, thu nợ, in lại hóa đơn, còn chủ cửa hàng thì hủy được đơn.
+\hinhve[0.95]{ui_don_hang.png}{Trang đơn hàng}{fig:ui_don_hang}
+
+Hình \ref{fig:ui_san_pham} là trang sản phẩm khi đăng nhập bằng tài khoản chủ cửa hàng. Cột giá nhập đang được che, chủ cửa hàng vừa bấm xem riêng giá nhập của một món. Hình \ref{fig:ui_nhap_excel} là bước xem lại khi nhập sản phẩm từ Excel: ô nào sai thì tô đỏ kèm lý do, sửa ngay tại chỗ, hết lỗi mới lưu được.
+\hinhve[0.95]{ui_san_pham.png}{Trang sản phẩm: ảnh thu nhỏ, giá nhập được che}{fig:ui_san_pham}
+\hinhve[0.95]{ui_nhap_excel.png}{Xem lại và sửa lỗi trước khi nhập sản phẩm từ Excel}{fig:ui_nhap_excel}
+
+Hình \ref{fig:ui_kho} là trang kho với danh sách tồn, món nào sắp hết thì có nút Nhập hàng để mở luôn phiếu nhập. Hình \ref{fig:ui_so_kho} là sổ kho, mỗi lần tồn thay đổi là một dòng, cho biết ai làm, vì đơn nào hay phiếu nào, sau đó còn lại bao nhiêu.
+\hinhve[0.95]{ui_kho.png}{Trang kho hàng}{fig:ui_kho}
+\hinhve[0.95]{ui_so_kho.png}{Sổ kho}{fig:ui_so_kho}
+
+Hình \ref{fig:ui_thong_ke} là trang thống kê dành cho chủ cửa hàng: doanh thu, lãi gộp, số đơn, số tiền khách còn nợ và biểu đồ theo ngày. Hình \ref{fig:ui_dien_thoai} là màn hình bán hàng, cửa sổ thanh toán và trang thống kê khi mở trên điện thoại.
+\hinhve[0.95]{ui_thong_ke.png}{Trang thống kê doanh thu}{fig:ui_thong_ke}
+\hinhve[0.95]{ui_dien_thoai.png}{Giao diện trên điện thoại}{fig:ui_dien_thoai}
+
+Hình \ref{fig:ui_excel} là tệp sổ doanh thu mẫu S1a-HKD tải về từ trang thống kê. Hình \ref{fig:ui_quan_tri} là trang Tài khoản dành cho quản trị viên. Menu của quản trị viên chỉ có bốn mục về tài khoản, cửa hàng và nhật ký, không có mục nào về mua bán.
+\hinhve[0.62]{ui_excel_s1a.png}{Sổ doanh thu mẫu S1a-HKD xuất ra Excel}{fig:ui_excel}
+\hinhve[0.95]{ui_quan_tri.png}{Trang quản trị tài khoản}{fig:ui_quan_tri}
+
+\section{Kiểm thử}
+\label{section:4.4}
+
+Hệ thống được kiểm thử theo hai cách. Cách thứ nhất là kiểm thử tự động bằng JUnit: 85 ca trong 10 lớp, chạy bằng một lệnh. Phần tính tiền, kiểm tra mật khẩu và tệp Excel được thử riêng từng hàm; phần bán hàng, kho, đăng nhập, thống kê và bảo mật API chạy với PostgreSQL và Redis thật, vì hai người cùng bấm một lúc hay ràng buộc của cơ sở dữ liệu thì chỉ thử trên cơ sở dữ liệu thật mới có ý nghĩa. Cách thứ hai là bấm thử trên giao diện theo kịch bản viết sẵn, tập trung vào những trường hợp bất thường. Khi nghĩ ra các ca kiểm thử, em dùng bốn cách: (i) chia dữ liệu nhập thành từng loại như số hợp lệ, số có chữ, số âm, số quá lớn; (ii) thử ngay ở ranh giới như hai và ba chữ số thập phân, bằng giới hạn và vượt giới hạn; (iii) lấy tình huống thật do chủ cửa hàng kể; và (iv) cho nhiều người làm cùng một việc cùng lúc.
+
+\providecommand{\kq}{\dots}
+Bảng \ref{table:test_ban_hang} là các ca kiểm thử cho chức năng quan trọng nhất là lưu đơn. Ca BH-01 chính là tình huống khách hàng kể ở câu 24. Cột kết quả ghi ``tự động'' nghĩa là ca đó đã có kiểm thử JUnit, chạy lại được bất cứ lúc nào.
+
+\begin{longtable}{|P{1.65cm}|P{4.9cm}|P{5.25cm}|P{1.4cm}|}
+\caption{Ca kiểm thử chức năng lưu đơn}\label{table:test_ban_hang}\\ \hline
+\textbf{Mã} & \textbf{Đầu vào, thao tác} & \textbf{Kết quả mong đợi} & \textbf{Kết quả} \\ \hline
+\endfirsthead \hline \textbf{Mã} & \textbf{Đầu vào, thao tác} & \textbf{Kết quả mong đợi} & \textbf{Kết quả} \\ \hline \endhead \hline \endlastfoot
+BH-01 & Khách hỏi sản phẩm có tồn 0; người bán tìm trên hệ thống & Số tồn 0 hiện màu đỏ ngay khi tìm, trước khi người bán đi lấy hàng & \kq \\ \hline
+BH-02 & Bán 2,55 m² gạch giá 180.000 và 1 vòi sen giá 500.000 bớt còn 480.000; giảm cả đơn 39.000; khách trả trước 500.000 & Tiền hàng 939.000, tổng đơn 900.000, trạng thái còn nợ; kho gạch từ 20,5 còn 17,95 & Đạt (tự động) \\ \hline
+BH-03 & Bán xong thì đổi tên và giá của sản phẩm, mở lại đơn cũ & Đơn cũ vẫn giữ tên và giá lúc bán & Đạt (tự động) \\ \hline
+BH-04 & Kho còn 5, bán 7 & Hiện danh sách thiếu hàng, không lưu đơn & Đạt (tự động) \\ \hline
+BH-05 & Tiếp BH-04, chọn ``Vẫn bán'' & Đơn được lưu, tồn là $-2$ & Đạt (tự động) \\ \hline
+BH-06 & Giảm giá âm, giảm quá tiền hàng 1 đồng, khách trả quá tổng đơn 1 đồng & Cả ba đều bị từ chối, kho không đổi & Đạt (tự động) \\ \hline
+BH-07 & Tám người cùng mua món chỉ còn 5 cái, bấm cùng lúc & Đúng năm người mua được, tồn về 0, năm mã đơn khác nhau & Đạt (tự động) \\ \hline
+BH-08 & Hai đơn cùng lúc có cùng hai món nhưng viết ngược thứ tự & Không bị khóa chết, cả hai đều lưu được & Đạt (tự động) \\ \hline
+BH-09 & Bấm Xác nhận 6 lần cùng lúc cho một giỏ hàng & Chỉ có một đơn, kho trừ một lần & Đạt (tự động) \\ \hline
+BH-10 & Như BH-09 nhưng sửa nội dung giỏ trước khi bấm lại & Báo giỏ này đã lưu kèm mã đơn, không lặng lẽ trả về đơn cũ & Đạt (tự động) \\ \hline
+BH-11 & Sửa thẳng trong cơ sở dữ liệu cho số đã trả lớn hơn tổng đơn & PostgreSQL từ chối & Đạt (tự động) \\ \hline
+BH-12 & Gõ ``abc'', ``1tr5'' vào ô tiền khách trả & Ô không nhận chữ; không có trường hợp tự đổi thành 0 đồng & \kq \\ \hline
+BH-13 & Chủ ngừng kinh doanh sản phẩm khi máy khác đang có sản phẩm đó trong giỏ & Máy kia lưu đơn thì nhận thông báo sản phẩm đã ngừng kinh doanh kèm tên & \kq \\
+\end{longtable}
+% TODO(SV): cột "Kết quả": ô "..." (lệnh \kq) là ca KIỂM THỬ TAY, bạn tự bấm trên máy mình rồi thay \kq bằng "Đạt" hoặc "Không đạt".
+% (Các ca này đã được bấm thử bằng chương trình trên một máy khác và đều đạt, xem extend/NHAT_KY_SUA_DOI.md, nhưng thầy cô có thể
+% yêu cầu làm lại trước mặt nên bạn cần tự làm một lần.) Ca ghi "Đạt (tự động)" nằm trong SaleOrderServiceTest, StockServiceTest...
+
+Bảng \ref{table:test_thu_no} là các ca kiểm thử cho thu nợ, hủy đơn, nhập hàng và kiểm kê, những việc làm thay đổi tiền hoặc tồn kho ngoài lúc bán.
+
+\begin{longtable}{|P{1.65cm}|P{4.9cm}|P{5.25cm}|P{1.4cm}|}
+\caption{Ca kiểm thử thu nợ, hủy đơn, nhập hàng và kiểm kê}\label{table:test_thu_no}\\ \hline
+\textbf{Mã} & \textbf{Đầu vào, thao tác} & \textbf{Kết quả mong đợi} & \textbf{Kết quả} \\ \hline
+\endfirsthead \hline \textbf{Mã} & \textbf{Đầu vào, thao tác} & \textbf{Kết quả mong đợi} & \textbf{Kết quả} \\ \hline \endhead \hline \endlastfoot
+TN-01 & Đơn 500.000 chưa trả; thu 200.000 rồi thu nốt & Chưa trả, còn nợ, rồi đã trả đủ & Đạt (tự động) \\ \hline
+TN-02 & Năm người cùng thu 100.000 của một đơn từ cùng một màn hình cũ & Chỉ một người thu được, tiền không bị ghi đè & Đạt (tự động) \\ \hline
+TN-03 & Nhân viên sửa số đã trả từ 500.000 xuống 50.000 & Bị từ chối & Đạt (tự động) \\ \hline
+TN-04 & Chủ sửa giảm như TN-03, bỏ trống lý do rồi điền lý do & Bỏ trống thì không cho lưu; có lý do thì lưu được và lý do nằm trong nhật ký & Đạt (tự động) \\ \hline
+HD-01 & Nhân viên hủy đơn & Bị từ chối & Đạt (tự động) \\ \hline
+HD-02 & Chủ bấm hủy một đơn 5 lần cùng lúc & Hủy được một lần, kho cộng lại đúng một lần & Đạt (tự động) \\ \hline
+HD-03 & Hủy đơn khách đã trả tiền & Hộp xác nhận nhắc trả lại tiền cho khách & \kq \\ \hline
+NH-01 & Nhập 30,5 m² gạch giá 145.000 và 2 vòi sen giá 390.000 & Tổng phiếu 5.202.500; kho cộng đúng; giá nhập đổi theo phiếu & Đạt (tự động) \\ \hline
+NH-02 & Bấm Lưu phiếu 5 lần cùng lúc & Một phiếu, kho cộng một lần & Đạt (tự động) \\ \hline
+NH-03 & Phiếu có một dòng là sản phẩm đã ngừng kinh doanh & Cả phiếu bị từ chối, dòng đúng cũng không được cộng & Đạt (tự động) \\ \hline
+KK-01 & Máy ghi 5, đếm được 3 & Sổ kho thêm dòng kiểm kê $-2$, tồn là 3 & Đạt (tự động) \\ \hline
+KK-02 & Đang đếm thì có người bán món đó, sau đó mới lưu số đếm & Bị từ chối, yêu cầu đếm lại & Đạt (tự động) \\ \hline
+KK-03 & Sáu người bán và sáu người nhập cùng một món cùng lúc & Tồn cuối đúng, dòng nào trong sổ kho cũng khớp với tổng các dòng trước nó & Đạt (tự động) \\ \hline
+KK-04 & Gõ lệnh sửa, xóa thẳng vào bảng sổ kho & PostgreSQL từ chối & Đạt (tự động) \\
+\end{longtable}
+
+Bảng \ref{table:test_moi} là các ca kiểm thử cho phần thêm sau buổi chạy thử.
+
+\begin{longtable}{|P{1.65cm}|P{4.9cm}|P{5.25cm}|P{1.4cm}|}
+\caption{Ca kiểm thử các chức năng thêm sau buổi chạy thử}\label{table:test_moi}\\ \hline
+\textbf{Mã} & \textbf{Đầu vào, thao tác} & \textbf{Kết quả mong đợi} & \textbf{Kết quả} \\ \hline
+\endfirsthead \hline \textbf{Mã} & \textbf{Đầu vào, thao tác} & \textbf{Kết quả mong đợi} & \textbf{Kết quả} \\ \hline \endhead \hline \endlastfoot
+ANH-01 & Chủ cửa hàng chọn ảnh chụp điện thoại hơn 5 MB cho một sản phẩm rồi lưu & Ảnh được thu nhỏ còn cạnh dài 1280 điểm ảnh, lưu thành công & \kq \\ \hline
+ANH-02 & Chọn một tệp văn bản đổi đuôi thành \texttt{.jpg} & Bị từ chối, sản phẩm giữ nguyên ảnh cũ & \kq \\ \hline
+ANH-03 & Bấm vào ảnh thu nhỏ trong kết quả tìm ở màn hình bán hàng & Ảnh lớn hiện ra, sản phẩm không bị thêm vào giỏ & \kq \\ \hline
+IN-01 & Lưu một đơn 3 món rồi bấm In hóa đơn, chọn A4 & Hóa đơn đúng bố cục mẫu giấy của cửa hàng, có dòng trống tới cuối trang, tổng tiền bằng số và bằng chữ khớp với đơn, vừa 1 trang & \kq \\ \hline
+IN-02 & In cùng đơn trên giấy cuộn 80 mm, sau đó 58 mm & Hóa đơn dài theo nội dung, không có dòng trống, không bị cắt chữ & \kq \\ \hline
+IN-03 & Mở lại trang in lần sau & Khổ giấy, cỡ chữ lần trước được giữ & \kq \\ \hline
+IN-04 & Điền tạm địa chỉ khách rồi in, sau đó mở lại chi tiết đơn & Địa chỉ có trên bản in nhưng không được lưu vào đơn & \kq \\ \hline
+TIEN-01 & Gõ 80000 vào ô giá bán & Ô hiện 80.000, dòng dưới hiện ``Tám mươi nghìn đồng'' & \kq \\ \hline
+GN-01 & Chủ cửa hàng bấm vào ô giá nhập của một sản phẩm, rồi bấm sang sản phẩm khác & Chỉ sản phẩm vừa bấm hiện giá nhập, sản phẩm trước tự che lại; sau 30 giây tự che & \kq \\ \hline
+GN-02 & Nhân viên mở trang Sản phẩm & Không có cột giá nhập, giá bán vẫn hiện & \kq \\ \hline
+GN-03 & Nhân viên gọi thẳng API sản phẩm, thử sắp xếp theo giá nhập & Máy chủ không trả giá nhập, từ chối sắp xếp & Đạt (tự động) \\
+\end{longtable}
+
+Phần phân quyền có một ca kiểm thử gọi hết 69 API, mỗi API gọi bằng năm loại người: chưa đăng nhập, nhân viên, chủ, quản trị viên và chủ của một cửa hàng khác. Trong 345 lần gọi, lần nào không được phép cũng bị chặn. Ca này còn so với danh sách API trong mã nguồn, nên sau này thêm API mới mà quên ghi ai được gọi thì nó báo hỏng. Để biết bộ kiểm thử có bắt được lỗi thật không, em cố tình làm hỏng mã nguồn: bỏ từng dòng khóa (khóa sản phẩm, khóa đơn, khóa sổ mã), rồi nới quyền cho nhân viên hủy đơn, cho chủ cửa hàng khác xem kho. Lần nào cũng có ca báo hỏng. Kết quả của từng lớp kiểm thử và danh sách các tình huống bất thường nằm ở Phụ lục \ref{appendix:test}.
+
+Các lần kiểm thử tìm ra khá nhiều lỗi. Nặng nhất là ở bản dựng khung ban đầu: bán 2,5 m² gạch thì máy ghi thành 2, giảm giá âm vẫn lưu được, và đơn đã bán vẫn sửa được số tiền. Các lỗi này được kể ở mục \ref{section:5.6}. Khi chạy thử bằng Docker lại phát hiện thêm một lỗi khó thấy là ảnh sản phẩm đi thẳng từ kho ảnh ra trình duyệt nên mất lớp bảo vệ, phải cho ảnh đi qua chương trình giao diện.
+% TODO(SV): chạy .\mvnw.cmd test trên máy bạn, chụp lại kết quả; thay các ô "…" (\kq) ở các bảng trên.
+% TODO(SV): sau buổi dùng thử thật tại cửa hàng (phiếu giao nhiệm vụ nội dung 5), bổ sung: số ngày dùng, số đơn đã lập,
+% góp ý của 3 người và những gì đã chỉnh sửa theo góp ý.
+
+\section{Triển khai}
+\label{section:4.5}
+% TODO(SV): khi đã triển khai thật cho cửa hàng, ghi thêm: chủ cửa hàng chọn cách nào, cấu hình máy, tên miền, số người dùng;
+% bỏ câu "chủ cửa hàng đang cân nhắc" ở cuối mục.
+
+\subsection{Đóng gói bằng Docker Compose}
+Hình \ref{fig:trien_khai} là mô hình triển khai. Cả hệ thống gồm năm container chạy trên cùng một máy: \texttt{frontend}, \texttt{backend}, \texttt{postgres}, \texttt{redis} và \texttt{minio}. Chúng nói chuyện với nhau qua mạng riêng của Docker. Bên ngoài chỉ với tới được cổng 3001 của giao diện và cổng 3000 của API; cơ sở dữ liệu, Redis và chỗ cất ảnh không mở cổng cho bên ngoài. Dữ liệu nằm trong ba volume, tắt máy hay đóng gói lại bản mới đều không mất.
+
+% NGUỒN HÌNH: extend/diagram/report/deploy-01-docker-compose.drawio -> Hinhve/trien_khai_docker.png
+\hinhve[0.95]{trien_khai_docker.png}{Mô hình triển khai bằng Docker Compose}{fig:trien_khai}
+
+Mật khẩu cơ sở dữ liệu, khóa ký JWT và khóa Gemini nằm trong một tệp cấu hình riêng, Docker nạp vào lúc chạy chứ không đóng vào gói, vì ai có gói cũng mở ra đọc được mọi tệp bên trong. Cấu hình yếu, ví dụ khóa ký quá ngắn hoặc mật khẩu quản trị dễ đoán, thì máy chủ từ chối khởi động và in ra lý do. Máy chủ vào cơ sở dữ liệu bằng một tài khoản riêng chỉ được đọc và ghi dữ liệu, không sửa được cấu trúc bảng, cũng không tắt được khóa của sổ kho.
+
+\subsection{Ba mức sử dụng}
+\textbf{Mức 1: chỉ dùng trên máy ở quầy.} Cài Docker Desktop lên máy Windows ở quầy, chạy một lệnh rồi mở \texttt{localhost:3001}. Không ai trong mạng Wi-Fi vào được. Mất Internet vẫn bán bình thường, trừ chức năng đọc ảnh bảng giá.
+
+\textbf{Mức 2: điện thoại trong nhà cùng dùng.} Đổi bốn dòng cấu hình để máy ở quầy nhận kết nối từ mạng Wi-Fi của cửa hàng, rồi đóng gói lại giao diện. Cách này chưa có HTTPS nên chỉ dùng khi tin được người dùng chung Wi-Fi.
+
+\textbf{Mức 3: dùng từ xa khi đi giao hàng.} Bắt buộc phải có HTTPS. Có hai cách là giữ máy ở quầy rồi nối ra ngoài bằng Cloudflare Tunnel \cite{cftunnel}, hoặc thuê máy chủ và đặt Caddy ở phía trước để tự lấy chứng chỉ \cite{caddyhttps}. Bộ Docker hiện tại chưa kèm sẵn lớp này, đây là việc phải làm trước khi cửa hàng dùng từ xa.
+
+\subsection{So sánh chi phí}
+Theo góp ý GY-5, em tra giá trên mạng (lần gần nhất ngày 28/12/2026) và lập Bảng \ref{table:chi_phi} để chủ cửa hàng cân nhắc. Với cách đặt tại cửa hàng, em giả định máy tính chạy cả ngày tốn khoảng 50 W; theo giá điện kinh doanh giờ bình thường 3.089 đồng/kWh thì hết khoảng 111.000 đồng mỗi tháng; mua thêm một bộ lưu điện khoảng 1,69 triệu đồng; máy tính thì cửa hàng đã có. Cloudflare Tunnel miễn phí. Giá thuê máy chủ lấy theo gói 2 nhân, 4 GB bộ nhớ, trả từng tháng, đổi 1 đô la bằng 26.250 đồng; trả trước cả năm thì nhiều nơi có giảm giá. Các con số được làm tròn tới nghìn đồng, chưa tính tiền Internet vì cách nào cũng cần; giá điện và phần lớn giá thuê máy chủ chưa gồm thuế giá trị gia tăng. Cách tính và nguồn của từng giá ghi trong tệp \texttt{CHI\_PHI\_TRIEN\_KHAI.md} đi kèm mã nguồn.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{|p{8.6cm}|r|r|}
+\hline
+\textbf{Cách triển khai} & \textbf{1 năm (đồng)} & \textbf{3 năm (đồng)} \\ \hline
+Tại cửa hàng, chỉ dùng trong nhà (mức 1, 2) & 3.024.000 & 5.693.000 \\ \hline
+Tại cửa hàng + dùng từ xa, tên miền \texttt{.biz.vn} (miễn phí 3 năm từ 1/1/2027 cho hộ kinh doanh chưa có tên miền \texttt{.vn}) & 3.024.000 & 5.693.000 \\ \hline
+Tại cửa hàng + dùng từ xa, tên miền \texttt{.com} (khoảng 450.000 đồng/năm) & 3.474.000 & 7.043.000 \\ \hline
+Máy chủ miễn phí Oracle Cloud Always Free \cite{oraclefree} & 0 & 0 \\ \hline
+Máy chủ Việt Nam giá rẻ (Vietnix, 209.000 đồng/tháng) & 2.508.000 & 7.524.000 \\ \hline
+Máy chủ Việt Nam (CloudFly, 440.000 đồng/tháng) & 5.280.000 & 15.840.000 \\ \hline
+Viettel IDC gói cơ bản (614.000 đồng/tháng) & 7.368.000 & 22.104.000 \\ \hline
+DigitalOcean Singapore (24 USD/tháng) & 7.560.000 & 22.680.000 \\ \hline
+\end{tabular}
+\caption{Ước tính chi phí của từng cách triển khai (giá tra ngày 28/12/2026)}
+\label{table:chi_phi}
+\end{table}
+
+Nếu không tính gói miễn phí thì đặt tại cửa hàng rẻ nhất về lâu dài: ba năm tốn khoảng 5,7 tới 7 triệu đồng, chủ yếu là tiền điện và bộ lưu điện mua một lần, trong khi thuê máy chủ tốn từ 7,5 tới hơn 22 triệu đồng. Gói Oracle miễn phí thì rẻ nhất nhưng phải xác minh thẻ, có lúc hết máy để tạo, và không có gì bảo đảm sẽ miễn phí mãi. Em gợi ý với chủ cửa hàng: muốn dữ liệu nằm tại nhà và máy quầy luôn bật thì đặt tại cửa hàng; muốn dùng từ xa ổn định, không phụ thuộc máy quầy thì thuê máy chủ. Hiện chủ cửa hàng vẫn đang cân nhắc.
+
+Tóm lại, chương này đã trình bày thiết kế và quá trình xây dựng hệ thống: giao diện và máy chủ tách rời, máy chủ chia ba tầng, cơ sở dữ liệu mười sáu bảng, giao diện dùng được trên máy tính và điện thoại, bộ kiểm thử và cách triển khai kèm chi phí. Những phần làm kỹ hơn, gồm giữ đúng số liệu khi nhiều người cùng bán, sổ kho, phân quyền và đổi người bằng PIN, nhập hàng loạt, xử lý lỗi và việc đối chiếu với yêu cầu của khách, được trình bày ở chương sau.
+
+\end{document}

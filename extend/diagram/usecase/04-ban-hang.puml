@@ -1,0 +1,76 @@
+@startuml
+' Phân hệ Bán hàng – sinh từ gen_usecase.py (bố cục PlantUML tự sắp, có thể khác file .drawio)
+left to right direction
+skinparam defaultFontName "DejaVu Sans"
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam usecase {
+  BackgroundColor white
+  BorderColor black
+}
+skinparam actorStyle stick
+
+actor "Nhân viên" as NV
+rectangle "Phân hệ Bán hàng" {
+  package "Lập giỏ hàng (chỉ nằm trên máy đang dùng)" {
+    usecase "Lập giỏ hàng" as LAP
+    usecase "Thêm sản phẩm vào giỏ" as THEM
+    usecase "Sửa số lượng / xóa sản phẩm" as SUA
+    usecase "Nhập thông tin khách, ghi chú" as TTK
+    usecase "Xóa giỏ" as HUYNHAP
+    usecase "Xem tồn kho khi thêm" as XTON
+    usecase "Tính tổng tiền" as TINH
+    usecase "Giảm giá cả đơn / sửa đơn giá" as GIAM
+  }
+  package "Thanh toán và lưu đơn (một giao dịch CSDL)" {
+    usecase "Thanh toán, lưu đơn" as XN
+    usecase "Thiếu hàng: sửa đơn hoặc vẫn bán" as THIEU
+    usecase "Kiểm tra tồn kho" as KT
+    usecase "Ghi số tiền trả (đủ, đặt cọc, nợ)" as TT
+    usecase "Trừ kho, ghi sổ kho" as TRU
+  }
+  package "In hóa đơn (trên trình duyệt)" {
+    usecase "In hóa đơn (A4, A5 hoặc giấy cuộn)" as IN
+    usecase "Chọn khổ giấy, cỡ chữ" as KHO
+    usecase "Sửa tạm tên, địa chỉ khách" as TAM
+  }
+  package "Tra cứu, thu nợ" {
+    usecase "Xem chi tiết đơn" as CT
+    usecase "Xem danh sách đơn" as DS
+    usecase "Thu nợ" as THUNO
+    usecase "Lọc theo ngày, người bán, còn nợ…" as LOC
+    usecase "Sửa giảm số đã trả (ghi lý do)" as GIAMTRA
+    usecase "Hủy đơn đã hoàn thành" as HUY
+    usecase "Cộng hàng lại vào kho" as HOAN
+  }
+}
+actor "Chủ cửa hàng" as CHU
+
+NV -- LAP
+NV -- XN
+NV -- CT
+NV -- DS
+GIAMTRA -- CHU
+HUY -- CHU
+LAP ..> THEM : <<include>>
+SUA ..> LAP : <<extend>>
+TTK ..> LAP : <<extend>>
+HUYNHAP ..> LAP : <<extend>>
+THEM ..> XTON : <<include>>
+THEM ..> TINH : <<include>>
+SUA ..> TINH : <<include>>
+GIAM ..> SUA : <<extend>>
+XN ..> KT : <<include>>
+XN ..> TT : <<include>>
+XN ..> TRU : <<include>>
+THIEU ..> XN : <<extend>>
+IN ..> XN : <<extend>>
+IN ..> CT : <<extend>>
+IN ..> KHO : <<include>>
+TAM ..> IN : <<extend>>
+THUNO ..> CT : <<extend>>
+LOC ..> DS : <<extend>>
+GIAMTRA ..> THUNO : <<extend>>
+HUY ..> HOAN : <<include>>
+CHU --|> NV
+@enduml

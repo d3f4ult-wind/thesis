@@ -1,7 +1,8 @@
 "use client";
 
+/** Thống kê theo sản phẩm: món nào bán chạy, món nào nằm kho lâu không ai mua, món nào sắp hết. */
 import { useState } from "react";
-import { Package, PackageCheck } from "lucide-react";
+import { Package, PackageCheck, Snail } from "lucide-react";
 import { useShop } from "@/components/shops/shop-context";
 import { RatioBar } from "@/components/statistics/column-chart";
 import { StatisticSection } from "@/components/statistics/statistic-section";
@@ -13,7 +14,9 @@ import { Badge } from "@/components/ui/badge";
 import { CONTROL_CLASS } from "@/components/ui/field";
 import { StateMessage } from "@/components/ui/state-message";
 import {
+  formatDate,
   getCategoryStatistics,
+  getSlowProducts,
   searchProductStatistics,
   searchStockAlerts,
   type DateRange,
@@ -31,24 +34,26 @@ const PRODUCT_COLUMNS: StockColumn[] = [
   { label: "Số đơn", className: "text-right" },
   { label: "Doanh thu", className: "text-right" },
   { label: "Giá vốn", className: "text-right" },
-  { label: "Lợi nhuận", className: "text-right" },
+  { label: "Lãi gộp", className: "text-right" },
 ];
 
 const ALERT_COLUMNS: StockColumn[] = [
   { label: "Sản phẩm" },
   { label: "Đơn vị" },
   { label: "Tồn kho", className: "text-right" },
-  { label: "Tối thiểu", className: "text-right" },
-  { label: "Tối đa", className: "text-right" },
+  { label: "Ngưỡng sắp hết", className: "text-right" },
   { label: "Trạng thái" },
 ];
+
+/** Bao nhiêu ngày không bán được thì coi là bán chậm. */
+const SLOW_DAYS = [30, 60, 90, 180];
 
 const SORTS: { name: StatisticProductField; direction: "ASC" | "DESC"; label: string }[] = [
   { name: "revenue", direction: "DESC", label: "Doanh thu cao nhất" },
   { name: "quantity", direction: "DESC", label: "Bán nhiều nhất" },
   { name: "quantity", direction: "ASC", label: "Bán ít nhất" },
-  { name: "profit", direction: "DESC", label: "Lợi nhuận cao nhất" },
-  { name: "profit", direction: "ASC", label: "Lợi nhuận thấp nhất" },
+  { name: "profit", direction: "DESC", label: "Lãi gộp cao nhất" },
+  { name: "profit", direction: "ASC", label: "Lãi gộp thấp nhất" },
   { name: "order_count", direction: "DESC", label: "Nhiều đơn nhất" },
 ];
 
@@ -98,6 +103,7 @@ function toCategoryRows(items: StatisticCategory[]) {
 export function ProductsTab({ range }: { range: DateRange }) {
   const { shop } = useShop();
   const [sortIndex, setSortIndex] = useState(0);
+  const [slowDays, setSlowDays] = useState(SLOW_DAYS[0]);
   const productQuery = useRangeQuery(range);
   const alertQuery = useStockQuery();
 
@@ -110,6 +116,9 @@ export function ProductsTab({ range }: { range: DateRange }) {
   );
   const categories = useQuery(`statistic-categories:${shop.id}:${range.from}:${range.to}`, (signal) =>
     getCategoryStatistics(shop.id, range, signal),
+  );
+  const slowProducts = useQuery(`statistic-slow:${shop.id}:${slowDays}`, (signal) =>
+    getSlowProducts(shop.id, slowDays, signal),
   );
   const alerts = useQuery(`statistic-alerts:${shop.id}:${JSON.stringify(alertQuery.paging)}`, (signal) =>
     searchStockAlerts(shop.id, alertQuery.paging, signal),
@@ -170,7 +179,7 @@ export function ProductsTab({ range }: { range: DateRange }) {
             />
           ) : (
             <StatisticTable
-              columns={["Danh mục", "SL bán", "Doanh thu", "Lợi nhuận", "Tỷ trọng doanh thu"]}
+              columns={["Danh mục", "SL bán", "Doanh thu", "Lãi gộp", "Tỷ trọng doanh thu"]}
               rows={rows.map((item) => ({
                 key: item.key,
                 cells: [
@@ -187,18 +196,64 @@ export function ProductsTab({ range }: { range: DateRange }) {
       </StatisticSection>
 
       <div>
-        <h2 className="font-semibold">Cảnh báo tồn kho</h2>
-        <p className="text-sm text-zinc-600">Theo tồn kho hiện tại, không phụ thuộc khoảng thời gian.</p>
+        <h2 className="font-semibold">Kho hiện tại</h2>
+        <p className="text-sm text-zinc-600">Hai bảng dưới tính tới lúc này, không theo khoảng ngày đang chọn ở trên.</p>
       </div>
+      <StatisticSection
+        title="Hàng bán chậm"
+        action={
+          <select
+            aria-label="Không bán được trong"
+            value={slowDays}
+            onChange={(event) => setSlowDays(Number(event.target.value))}
+            className={cn(CONTROL_CLASS, "h-9")}
+          >
+            {SLOW_DAYS.map((days) => (
+              <option key={days} value={days}>
+                {days} ngày không bán được
+              </option>
+            ))}
+          </select>
+        }
+        result={slowProducts}
+      >
+        {(items) =>
+          items.length === 0 ? (
+            <StateMessage
+              icon={Snail}
+              title="Không có hàng bán chậm"
+              description={`Món nào còn trong kho cũng có bán trong ${slowDays} ngày qua.`}
+            />
+          ) : (
+            <StatisticTable
+              columns={["Sản phẩm", "Tồn kho", "Tiền hàng đang nằm kho", "Bán lần cuối", "Số ngày chưa bán"]}
+              rows={items.map((item) => ({
+                key: item.product_id,
+                cells: [
+                  <span key="name">
+                    <span className="font-medium">{item.product_name}</span>{" "}
+                    <span className="font-mono text-xs text-zinc-600">{item.product_code}</span>
+                  </span>,
+                  `${formatNumber(item.stock)} ${item.unit_name ?? ""}`,
+                  formatNumber(item.stock_value),
+                  item.last_sold_date ? formatDate(item.last_sold_date) : "Chưa bán lần nào",
+                  item.days_without_sale === null ? "—" : formatNumber(item.days_without_sale),
+                ],
+              }))}
+            />
+          )
+        }
+      </StatisticSection>
+      <h2 className="font-semibold">Hết và sắp hết hàng</h2>
       <StockPanel
-        label="Cảnh báo tồn kho"
+        label="Hết và sắp hết hàng"
         errorTitle="Không tải được thống kê"
         emptyIcon={PackageCheck}
         query={alertQuery}
         result={alerts}
         columns={ALERT_COLUMNS}
-        emptyTitle="Không có cảnh báo"
-        emptyDescription="Tồn kho của mọi sản phẩm đang trong giới hạn."
+        emptyTitle="Không có món nào sắp hết"
+        emptyDescription="Mọi món đang theo dõi tồn đều còn trên ngưỡng."
         renderRow={(item) => (
           <tr key={item.product_id} className="hover:bg-yellow-50">
             <ProductCell name={item.product_name} code={item.product_code} />
@@ -206,10 +261,9 @@ export function ProductsTab({ range }: { range: DateRange }) {
             <td className={cn(NUMBER_CLASS, "font-medium", item.stock <= 0 && "text-rose-700")}>
               {formatNumber(item.stock)}
             </td>
-            <td className={NUMBER_CLASS}>{item.min_stock === null ? "—" : formatNumber(item.min_stock)}</td>
-            <td className={NUMBER_CLASS}>{item.max_stock === null ? "—" : formatNumber(item.max_stock)}</td>
+            <td className={NUMBER_CLASS}>{formatNumber(item.min_stock)}</td>
             <td className={CELL_CLASS}>
-              <StockStatus item={item} />
+              <StockStatus item={{ ...item, has_stock: true }} />
             </td>
           </tr>
         )}

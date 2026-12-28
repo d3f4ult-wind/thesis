@@ -11,6 +11,7 @@ import org.springframework.data.repository.query.Param;
 
 import com.thesis.backend.entity.shop.Shop;
 
+/** Đọc ghi cửa hàng, và hỏi "người này có quyền gì ở cửa hàng này". */
 public interface ShopRepository extends JpaRepository<Shop, UUID>, JpaSpecificationExecutor<Shop> {
     @Query("SELECT sa.roleCode FROM ShopAccount sa WHERE sa.id.shopId = :shopId AND sa.id.accountId = :accountId")
     Optional<String> findRoleCode(@Param("shopId") UUID shopId, @Param("accountId") UUID accountId);

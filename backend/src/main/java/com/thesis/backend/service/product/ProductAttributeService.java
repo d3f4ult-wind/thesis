@@ -29,6 +29,12 @@ import com.thesis.backend.shared.controller.UserHeader;
 
 import lombok.RequiredArgsConstructor;
 
+/**
+ * THUỘC TÍNH CỦA SẢN PHẨM, dùng cho món có nhiều loại: gạch có nhiều màu, ống có nhiều cỡ. Chỉ chủ sửa được.
+ *
+ * Thuộc tính chỉ gắn vào sản phẩm GỐC, các biến thể chọn giá trị trong đó. Mỗi biến thể là một sản phẩm riêng, có mã, giá
+ * và tồn riêng, nên bán hàng và sổ kho không cần biết gì về thuộc tính.
+ */
 @Service
 @RequiredArgsConstructor
 public class ProductAttributeService {
@@ -38,6 +44,7 @@ public class ProductAttributeService {
     private final ProductRepository _productRepository;
     private final ShopRepository _shopRepository;
 
+    /** Thêm một thuộc tính cho sản phẩm gốc, kèm luôn các giá trị nếu có. */
     @Transactional
     public ProductAttributeResponse create(UserHeader user, UUID shopId, UUID productId,
             ProductAttributeCreateRequest request) {
@@ -72,6 +79,7 @@ public class ProductAttributeService {
         return true;
     }
 
+    /** Xoá thuộc tính. Các biến thể chỉ mất nhãn "Màu: Trắng", bản thân biến thể, giá và tồn không đổi. */
     @Transactional
     public boolean delete(UserHeader user, UUID shopId, UUID productId, UUID attributeId) {
         ProductAttributeServiceExtension.getAttribute(_productAttributeRepository, _productRepository,

@@ -1,0 +1,27 @@
+%%{init: {"theme":"neutral","themeVariables":{"noteBkgColor":"#f2f2f2","noteTextColor":"#000000","noteBorderColor":"#999999","actorLineColor":"#888888","signalColor":"#000000","signalTextColor":"#000000","actorTextColor":"#000000","labelTextColor":"#000000","loopTextColor":"#000000"},"sequence":{"mirrorActors":false,"actorMargin":14,"width":146,"height":68,"boxMargin":6,"noteMargin":8,"messageMargin":28,"wrap":true,"messageFontSize":18,"noteFontSize":17,"actorFontSize":18}}}%%
+%% SEQUENCE – IN HÓA ĐƠN BÁN HÀNG (Phụ lục A – Hình "seq_in_hoa_don.png"). Khớp components/print/invoice-view.tsx. 28/12/2026.
+%% Hóa đơn bán hàng nội bộ, KHÔNG phải hóa đơn điện tử theo quy định thuế.
+sequenceDiagram
+    actor U as Người bán
+    participant FE as Trang bán hàng, đơn hàng
+    participant P as Trang in hóa đơn
+    participant O as SaleOrder Controller
+    participant H as ShopController
+    participant DB as PostgreSQL
+
+    U->>FE: Bấm "In hóa đơn"
+    FE->>P: Mở tab mới, kèm mã đơn
+    P->>O: GET /sale-order/{id}
+    O->>DB: Đọc đơn và các dòng hàng (qua SaleOrderService)
+    O-->>P: Đơn hàng
+    P->>H: GET /shop
+    H->>DB: Đọc các cửa hàng của người này
+    H-->>P: Tên, địa chỉ, số điện thoại cửa hàng
+    P->>P: Dùng khổ giấy, cỡ chữ đã chọn lần trước
+    P->>P: Đổi số tiền ra chữ, dựng hóa đơn
+    P-->>U: Xem trước
+    opt Khách cần ghi tên, địa chỉ
+        U->>P: Gõ tạm, không lưu lại
+    end
+    U->>P: Bấm "In"
+    P-->>U: Hộp thoại in của trình duyệt

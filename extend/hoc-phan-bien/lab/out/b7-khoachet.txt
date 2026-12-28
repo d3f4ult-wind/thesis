@@ -1,0 +1,7 @@
+$ SELECT name FROM product WHERE code = 'SP000001' FOR UPDATE;
+ERROR:  deadlock detected
+DETAIL:  Process 10029 waits for ShareLock on transaction 10552; blocked by process 10025.
+Process 10025 waits for ShareLock on transaction 10553; blocked by process 10029.
+HINT:  See server log for query details.
+CONTEXT:  while locking tuple (0,4) in relation "product"
+ROLLBACK

@@ -1,3 +1,4 @@
+/** Quản trị viên quản lý tài khoản. */
 import type { Account, AccountCreateRequest, AccountField, AccountUpdateRequest } from "@/types/account";
 import type { PagedResponse, TableFilterRequest } from "@/types/paging";
 import { request } from "@/lib/api";

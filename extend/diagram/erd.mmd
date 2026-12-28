@@ -1,0 +1,183 @@
+%%{init: {"theme":"neutral","themeVariables":{"fontSize":"15px","primaryColor":"#ffffff","mainBkg":"#ffffff","primaryBorderColor":"#333333","primaryTextColor":"#000000","lineColor":"#333333","attributeBackgroundColorOdd":"#ffffff","attributeBackgroundColorEven":"#f2f2f2","rowOdd":"#ffffff","rowEven":"#f2f2f2"},"er":{"layoutDirection":"LR","entityPadding":4,"nodeSpacing":16,"rankSpacing":44}}}%%
+%% ERD ĐỦ 16 BẢNG trong một hình, để xem trên máy (in ra thì chữ quá nhỏ, báo cáo dùng hai hình tách riêng). 27/12/2026.
+erDiagram
+    direction LR
+    sale_order {
+        uuid id PK
+        varchar code UK "mã đơn DH000001"
+        timestamptz created_at "giờ bán"
+        uuid account_id FK "người bán"
+        varchar customer_name
+        varchar customer_phone
+        bigint goods_total "tiền hàng"
+        bigint discount "giảm giá"
+        bigint total_amount "phải trả"
+        bigint paid_amount "đã trả"
+        int payment_method "tiền mặt, chuyển khoản"
+        int status "hoàn thành hoặc hủy"
+        varchar note
+        uuid client_request_id UK "mã giỏ hàng"
+        timestamptz cancelled_at
+        varchar cancel_reason
+    }
+    stock_receipt {
+        uuid id PK
+        varchar code UK "mã phiếu PN000001"
+        timestamptz created_at
+        uuid account_id FK "người lập"
+        uuid supplier_id FK "nhà phân phối"
+        bigint total_amount
+        varchar note
+        uuid client_request_id UK "mã lần bấm lưu"
+    }
+    sale_order_product {
+        uuid id PK
+        uuid sale_order_id FK
+        uuid product_id FK
+        varchar product_code
+        varchar product_name "tên lúc bán"
+        varchar product_unit_name
+        numeric product_quantity
+        bigint product_sale_price "giá niêm yết"
+        bigint product_unit_price "giá bán thật"
+        bigint product_cost_price "giá nhập lúc bán"
+        bigint line_total "thành tiền"
+        int sort_order
+    }
+    stock_receipt_product {
+        uuid id PK
+        uuid stock_receipt_id FK
+        uuid product_id FK
+        varchar product_code
+        varchar product_name
+        varchar product_unit_name
+        numeric quantity
+        bigint cost_price "giá nhập"
+        bigint line_total "thành tiền"
+        int sort_order
+    }
+    product {
+        uuid id PK
+        varchar code UK "mã SP000001"
+        varchar name
+        uuid product_category_id FK "danh mục"
+        uuid supplier_id FK "nhà phân phối"
+        uuid parent_id FK "sản phẩm gốc"
+        varchar unit_name "đơn vị tính"
+        bigint sale_price "giá bán"
+        bigint cost_price "giá nhập"
+        numeric min_stock "ngưỡng sắp hết"
+        boolean has_stock "có theo dõi tồn"
+        boolean is_active "còn kinh doanh"
+        text image_url "đường dẫn ảnh"
+        text description
+    }
+    stock {
+        uuid id PK
+        bigint seq UK "số thứ tự dòng"
+        uuid product_id FK
+        int type "tồn đầu, bán, hủy, nhập, kiểm kê"
+        numeric amount "cộng hoặc trừ"
+        numeric balance "còn lại"
+        uuid sale_order_id FK
+        uuid stock_receipt_id FK
+        uuid account_id FK "người làm"
+        varchar note
+        timestamptz created_at
+    }
+    account {
+        uuid id PK
+        varchar phone UK "để đăng nhập"
+        varchar name "tên hiển thị"
+        varchar pw_hashed "mật khẩu đã băm"
+        varchar pin_hashed "PIN đã băm"
+        boolean is_admin "quản trị viên"
+        boolean is_active "false = bị khóa"
+    }
+    shop {
+        uuid id PK
+        varchar name "tên cửa hàng"
+        varchar address
+        varchar phone
+        varchar tax_code "mã số thuế"
+        varchar description
+    }
+    shop_account {
+        uuid shop_id PK,FK
+        uuid account_id PK,FK
+        varchar role_code "11 chủ, 01 nhân viên"
+    }
+    action_history {
+        uuid id PK
+        timestamptz created_at
+        uuid shop_id FK "trống = việc hệ thống"
+        uuid account_id FK "người làm"
+        varchar account_name "tên lúc làm"
+        int type "loại đối tượng"
+        uuid reference_id "mã đối tượng"
+        text action "việc đã làm"
+        text detail "nội dung thay đổi"
+    }
+    error_log {
+        uuid id PK
+        varchar code UK "mã E-7K2M9P"
+        timestamptz created_at
+        uuid account_id FK "người gặp lỗi"
+        varchar method
+        varchar path "chức năng"
+        varchar error_type "loại lỗi"
+        text message
+        text stack_trace "vết lỗi"
+        timestamptz resolved_at "lúc xử lý xong"
+    }
+    supplier {
+        uuid id PK
+        varchar name "nhà phân phối"
+        varchar phone
+        varchar address
+        varchar note
+        boolean is_active "còn hợp tác"
+    }
+    product_category {
+        uuid id PK
+        varchar name UK "tên danh mục"
+    }
+    product_attribute {
+        uuid id PK
+        uuid product_id FK "sản phẩm gốc"
+        varchar name "ví dụ Kích thước"
+    }
+    product_attribute_value {
+        uuid id PK
+        uuid attribute_id FK
+        varchar value "ví dụ 60x60"
+    }
+    product_attribute_link {
+        uuid product_id PK,FK "biến thể"
+        uuid attribute_id PK,FK
+        uuid value_id FK
+    }
+
+    sale_order ||--|{ sale_order_product : "gồm"
+    stock_receipt ||--|{ stock_receipt_product : "gồm"
+    sale_order_product }o--|| product : "bán"
+    stock_receipt_product }o--|| product : "nhập"
+    stock }o--|| product : "sổ kho của"
+    sale_order |o--o{ stock : "trừ kho"
+    stock_receipt |o--o{ stock : "cộng kho"
+    shop ||--o{ shop_account : "có người làm"
+    account ||--o{ shop_account : "làm ở"
+    account ||--o{ action_history : "ghi"
+    account |o--o{ error_log : "gặp"
+    shop |o--o{ action_history : "thuộc"
+    shop ||--o{ product : "bán"
+    product_category |o--o{ product : "gồm"
+    supplier |o--o{ product : "cung cấp"
+    product |o--o{ product : "biến thể"
+    product ||--o{ product_attribute : "có"
+    product_attribute ||--o{ product_attribute_value : "nhận"
+    product ||--o{ product_attribute_link : "mang"
+    product_attribute_value ||--o{ product_attribute_link : "được chọn"
+    account ||--o{ sale_order : "bán"
+    account ||--o{ stock_receipt : "lập"
+    supplier |o--o{ stock_receipt : "giao"

@@ -1,5 +1,6 @@
 "use client";
 
+/** Nút Đăng xuất: gọi máy chủ huỷ vé, lỗi thì báo và cho bấm lại. */
 import { useState } from "react";
 import { useToast } from "@/components/ui/toast";
 import { errorMessage } from "@/lib/api";

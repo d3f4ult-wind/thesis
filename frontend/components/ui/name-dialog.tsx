@@ -1,5 +1,6 @@
 "use client";
 
+/** Hộp hỏi đúng một cái tên, dùng khi thêm hoặc đổi tên danh mục, thuộc tính. */
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { TextField } from "@/components/ui/field";

@@ -1,0 +1,93 @@
+@startuml
+' BIỂU ĐỒ GÓI (Chương 4, mục 4.1.2 – Hình "package_tong_quan.png"). 27/12/2026.
+' Cùng nội dung với package-01-tong-quan.mmd (bản Mermaid). Mũi tên nét đứt = phụ thuộc (gói nguồn gọi tới gói đích).
+' Phụ thuộc giữa các gói con của service lấy từ lệnh import trong code ngày 27/12/2026.
+' controller, service, repository đều dùng dto; hình chỉ vẽ mapper ..> dto để đường kẻ không chạy vòng qua ô PostgreSQL.
+' Gần như gói con nào cũng gọi shop (kiểm tra vai trò ở cửa hàng) và history (ghi nhật ký), không vẽ mũi tên cho đỡ rối.
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 17
+skinparam shadowing false
+skinparam ArrowColor black
+skinparam ArrowFontSize 15
+skinparam packageStyle folder
+skinparam nodesep 26
+skinparam ranksep 34
+skinparam package {
+  BorderColor black
+  BackgroundColor white
+}
+skinparam database {
+  BorderColor black
+  BackgroundColor white
+}
+skinparam note {
+  BorderColor #888888
+  BackgroundColor #f7f7f7
+}
+
+package frontend
+
+package "com.thesis.backend" as BE {
+  package config
+  package middleware
+  package controller
+  package worker
+  package service {
+    package sale
+    package statistic
+    package ai
+    package account
+    package excel
+    package product
+    package stock
+    package auth
+    package supplier
+    package code
+    package storage
+    package cache
+    package "shop, history" as chung
+    package errorlog
+  }
+  package mapper
+  package repository
+  package entity
+  package dto
+  package shared
+}
+
+database "PostgreSQL" as DB
+database "Redis" as RD
+database "MinIO" as MN
+
+frontend ..> controller
+config ..> middleware
+middleware ..> errorlog
+middleware ..> auth
+controller ..> service
+worker ..> storage
+service ..> repository
+service ..> mapper
+service ..> shared
+mapper ..> dto
+repository ..> entity
+repository .right.> DB
+
+account ..> auth
+auth ..> cache
+cache ..> RD
+storage ..> MN
+sale ..> stock
+sale ..> code
+statistic ..> excel
+ai ..> excel
+ai ..> storage
+excel ..> product
+excel ..> stock
+product ..> stock
+stock ..> product
+product ..> supplier
+product ..> storage
+stock ..> supplier
+stock ..> code
+product ..> code
+@enduml

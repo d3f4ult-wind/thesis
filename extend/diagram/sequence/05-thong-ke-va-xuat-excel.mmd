@@ -1,0 +1,26 @@
+%%{init: {"theme":"neutral","themeVariables":{"noteBkgColor":"#f2f2f2","noteTextColor":"#000000","noteBorderColor":"#999999","actorLineColor":"#888888","signalColor":"#000000","signalTextColor":"#000000","actorTextColor":"#000000","labelTextColor":"#000000","loopTextColor":"#000000"},"sequence":{"mirrorActors":false,"actorMargin":14,"width":136,"height":68,"boxMargin":6,"noteMargin":8,"messageMargin":28,"wrap":true,"messageFontSize":18,"noteFontSize":17,"actorFontSize":18}}}%%
+%% SEQUENCE – XEM DOANH THU VÀ XUẤT SỔ DOANH THU MẪU S1a-HKD (Chương 4, mục 4.2.2 – Hình "seq_bao_cao_excel.png"). 28/12/2026.
+%% Khớp StatisticService.getRevenue và RevenueBookService.export: tệp Excel dùng lại đúng hàm tính số của màn hình.
+sequenceDiagram
+    actor U as Chủ cửa hàng
+    participant FE as Giao diện web
+    participant C as Statistic Controller
+    participant B as RevenueBook Service
+    participant S as Statistic Service
+    participant DB as PostgreSQL
+
+    U->>FE: Chọn kỳ, ví dụ "Tháng này"
+    FE->>C: GET /statistic/revenue
+    C->>S: getRevenue(từ ngày, đến ngày)
+    S->>DB: Có phải chủ cửa hàng không
+    S->>DB: Cộng tiền theo ngày, bỏ đơn đã hủy
+    S-->>FE: Kỳ này, kỳ trước, từng ngày
+    FE-->>U: Các ô số, biểu đồ
+    U->>FE: Bấm "Sổ doanh thu S1a-HKD"
+    FE->>C: GET /statistic/revenue-book
+    C->>B: export(từ ngày, đến ngày)
+    B->>S: getRevenue(từ ngày, đến ngày)
+    S-->>B: Cùng số với màn hình
+    B->>B: Tạo tệp .xlsx theo mẫu S1a-HKD
+    B-->>FE: Tệp Excel
+    FE-->>U: Trình duyệt tải tệp về

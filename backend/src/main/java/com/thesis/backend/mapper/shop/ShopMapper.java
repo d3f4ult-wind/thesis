@@ -13,6 +13,7 @@ import com.thesis.backend.dto.shop.response.ShopResponse;
 import com.thesis.backend.entity.shop.Shop;
 import com.thesis.backend.entity.shop.ShopAccount;
 
+/** Đổi cửa hàng và người làm trong database thành dạng trả về cho giao diện. */
 @Mapper(componentModel = "spring")
 public interface ShopMapper {
     @Mapping(target = "roleCode", ignore = true)
@@ -21,6 +22,7 @@ public interface ShopMapper {
     List<ShopResponse> toResponses(List<Shop> shops);
 
     @Mapping(target = "id", source = "account.id")
+    @Mapping(target = "name", source = "account.name")
     @Mapping(target = "phone", source = "account.phone")
     @Mapping(target = "isActive", source = "account.isActive")
     ShopAccountResponse toAccountResponse(ShopAccount shopAccount);

@@ -1,5 +1,6 @@
 "use client";
 
+/** Xóa cửa hàng tạo nhầm. Máy chủ chỉ cho xóa cửa hàng còn trống, có sản phẩm hay đơn hàng rồi thì từ chối. */
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { TextField } from "@/components/ui/field";
@@ -37,9 +38,8 @@ export function DeleteShopDialog({ shop, onConfirm, onClose }: DeleteShopDialogP
       <form noValidate onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
         <OverlayBody>
           <p className="text-sm text-zinc-600">
-            Toàn bộ sản phẩm, danh mục và lịch sử của{" "}
-            <span className="break-words font-medium text-zinc-900">{shop.name}</span> sẽ bị xóa vĩnh viễn và không thể
-            khôi phục.
+            Chỉ xóa được <span className="break-words font-medium text-zinc-900">{shop.name}</span> khi cửa hàng chưa có
+            sản phẩm, đơn hàng hay dòng sổ kho nào. Xóa rồi không khôi phục được.
           </p>
           <TextField
             label="Nhập lại tên cửa hàng để xác nhận"

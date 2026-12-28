@@ -29,6 +29,12 @@ import com.thesis.backend.shared.enums.EExcelImport;
 import lombok.RequiredArgsConstructor;
 import tools.jackson.databind.JsonNode;
 
+/**
+ * ĐỌC ẢNH bảng giá hoặc hoá đơn nhập hàng thành danh sách sản phẩm, nhờ AI Gemini của Google.
+ *
+ * AI chỉ ĐỌC GIÚP. Kết quả đổ vào đúng màn hình xem lại của nhập Excel, người dùng sửa xong bấm Lưu mới vào database.
+ * Ảnh được gửi sang máy chủ của Google, nên không chụp giấy tờ có thông tin riêng tư.
+ */
 @Service
 @RequiredArgsConstructor
 public class ProductAiService {
@@ -71,10 +77,10 @@ public class ProductAiService {
                 - code: mã sản phẩm hoặc mã vạch in trong ảnh. Không dùng số thứ tự làm mã.
                 - Giá là số nguyên theo đồng Việt Nam: "25k" và "25.000đ" đều là 25000, "1tr2" là 1200000.
                 - sale_price: giá bán lẻ. Bảng giá và thực đơn thường ghi giá bán.
-                - cost_price: giá vốn. Trong hóa đơn nhập hàng, đơn giá là giá vốn, không phải giá bán.
+                - cost_price: giá nhập. Trong hóa đơn nhập hàng, đơn giá là giá nhập, không phải giá bán.
                 - Không lấy cột thành tiền làm giá.
-                - stock: số lượng nhập hoặc số lượng tồn ghi trong ảnh.
-                - unit: đơn vị tính, ví dụ cái, hộp, thùng, kg.
+                - stock: số lượng nhập hoặc số lượng tồn ghi trong ảnh, có thể có phần lẻ như 12.5.
+                - unit: đơn vị tính, ví dụ cái, bộ, m², mét.
                 - category: nhóm hàng. Ưu tiên chọn đúng tên trong danh sách danh mục có sẵn nếu phù hợp;
                   nếu không thì chỉ dùng tên nhóm ghi trong ảnh, còn lại trả về null.
                 - description: quy cách hoặc ghi chú riêng của sản phẩm trong ảnh.
@@ -98,7 +104,7 @@ public class ProductAiService {
             fields.put(ExcelImportServiceExtension.UNIT, "string");
             fields.put(ExcelImportServiceExtension.SALE_PRICE, "integer");
             fields.put(ExcelImportServiceExtension.COST_PRICE, "integer");
-            fields.put(ExcelImportServiceExtension.STOCK, "integer");
+            fields.put(ExcelImportServiceExtension.STOCK, "number");
             fields.put(ExcelImportServiceExtension.DESCRIPTION, "string");
             return fields;
         }

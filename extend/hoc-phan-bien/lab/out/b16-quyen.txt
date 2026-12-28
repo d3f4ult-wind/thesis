@@ -1,0 +1,13 @@
+$ grep -rn "getManagedShop(" backend/src/main/java/com/thesis/backend/service --include=*.java -l | sort
+backend/src/main/java/com/thesis/backend/service/ai/ProductAiService.java
+backend/src/main/java/com/thesis/backend/service/excel/ExcelImportService.java
+backend/src/main/java/com/thesis/backend/service/history/ActionHistoryService.java
+backend/src/main/java/com/thesis/backend/service/product/ProductAttributeService.java
+backend/src/main/java/com/thesis/backend/service/product/ProductCategoryService.java
+backend/src/main/java/com/thesis/backend/service/product/ProductService.java
+backend/src/main/java/com/thesis/backend/service/sale/SaleOrderService.java
+backend/src/main/java/com/thesis/backend/service/shop/ShopService.java
+backend/src/main/java/com/thesis/backend/service/statistic/RevenueBookService.java
+backend/src/main/java/com/thesis/backend/service/statistic/StatisticService.java
+backend/src/main/java/com/thesis/backend/service/stock/StockService.java
+backend/src/main/java/com/thesis/backend/service/supplier/SupplierService.java

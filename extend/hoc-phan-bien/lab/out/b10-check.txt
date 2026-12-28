@@ -1,0 +1,14 @@
+$ SELECT conrelid::regclass AS bang, count(*) AS so_check FROM pg_constraint WHERE contype = 'c' AND connamespace = 'public'::regnamespace GROUP BY 1 ORDER BY 2 DESC, 1;
+         bang          | so_check 
+-----------------------+----------
+ sale_order            |        6
+ product               |        4
+ sale_order_product    |        4
+ stock_receipt_product |        3
+ account               |        2
+ stock                 |        2
+ shop_account          |        1
+ supplier              |        1
+ stock_receipt         |        1
+(9 rows)
+

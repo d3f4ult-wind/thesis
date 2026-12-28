@@ -1,7 +1,13 @@
 "use client";
 
+/**
+ * TRANG THỐNG KÊ, chỉ chủ vào được. Chọn khoảng ngày một lần, ba thẻ bên dưới dùng chung.
+ *
+ * Hai nút tải file khác nhau: "Xuất Excel" là file nhiều trang để chủ tự xem, "Sổ doanh thu" là file đúng mẫu S1a-HKD
+ * để ghi sổ thuế.
+ */
 import { useEffect, useState } from "react";
-import { Download } from "lucide-react";
+import { BookText, Download } from "lucide-react";
 import { useShop } from "@/components/shops/shop-context";
 import { OtherTab } from "@/components/statistics/other-tab";
 import { ProductsTab } from "@/components/statistics/products-tab";
@@ -10,7 +16,7 @@ import { Button } from "@/components/ui/button";
 import { CONTROL_CLASS } from "@/components/ui/field";
 import { useToast } from "@/components/ui/toast";
 import { errorMessage } from "@/lib/api";
-import { downloadStatistic } from "@/lib/excel";
+import { downloadRevenueBook, downloadStatistic } from "@/lib/excel";
 import { RANGE_PRESETS, rangeError, toRange, type DateRange, type RangePreset } from "@/lib/statistics";
 import { cn } from "@/lib/utils";
 
@@ -25,7 +31,7 @@ const TABS = [
 export function StatisticsView() {
   const { shop } = useShop();
   const showToast = useToast();
-  const [isExporting, setIsExporting] = useState(false);
+  const [exporting, setExporting] = useState<"statistic" | "book" | null>(null);
   const [tab, setTab] = useState<(typeof TABS)[number]["value"]>("revenue");
   const [preset, setPreset] = useState<RangePreset | "custom">("30-days");
   const [range, setRange] = useState(() => toRange("30-days"));
@@ -40,14 +46,17 @@ export function StatisticsView() {
     return () => window.clearTimeout(timer);
   }, [draft]);
 
-  async function handleExport() {
-    setIsExporting(true);
+  async function handleExport(type: "statistic" | "book") {
+    setExporting(type);
     try {
-      await downloadStatistic(shop.id, draft);
+      await (type === "book" ? downloadRevenueBook(shop.id, draft) : downloadStatistic(shop.id, draft));
+      if (type === "book" && !(shop.address && shop.tax_code)) {
+        showToast("Đã tải sổ. Sổ còn thiếu địa chỉ hoặc mã số thuế, điền ở trang Cài đặt rồi tải lại.");
+      }
     } catch (cause) {
       showToast(errorMessage(cause), "error");
     } finally {
-      setIsExporting(false);
+      setExporting(null);
     }
   }
 
@@ -121,16 +130,27 @@ export function StatisticsView() {
             onChange={(event) => handleDate({ to: event.target.value })}
             className={CONTROL_CLASS}
           />
-          <Button
-            variant="outline"
-            className="ml-auto"
-            loading={isExporting}
-            disabled={Boolean(error)}
-            onClick={handleExport}
-          >
-            <Download className="size-4" strokeWidth={1.75} aria-hidden />
-            Xuất Excel
-          </Button>
+          <div className="ml-auto flex flex-wrap gap-2">
+            <Button
+              variant="outline"
+              title="Sổ doanh thu bán hàng hóa, dịch vụ theo mẫu S1a-HKD, mỗi ngày một dòng"
+              loading={exporting === "book"}
+              disabled={Boolean(error) || exporting !== null}
+              onClick={() => handleExport("book")}
+            >
+              <BookText className="size-4" strokeWidth={1.75} aria-hidden />
+              Sổ doanh thu S1a-HKD
+            </Button>
+            <Button
+              variant="outline"
+              loading={exporting === "statistic"}
+              disabled={Boolean(error) || exporting !== null}
+              onClick={() => handleExport("statistic")}
+            >
+              <Download className="size-4" strokeWidth={1.75} aria-hidden />
+              Xuất Excel
+            </Button>
+          </div>
         </div>
         {error && (
           <p role="alert" className="text-sm text-rose-700">

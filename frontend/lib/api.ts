@@ -1,13 +1,21 @@
+/**
+ * GỌI MÁY CHỦ. Mọi yêu cầu của giao diện đều đi qua hàm request() ở file này.
+ *
+ * Hàm request tự gắn vé vào cửa, tự xin vé mới khi vé 15 phút hết hạn rồi gửi lại, và đổi mọi loại lỗi thành ApiError
+ * có câu tiếng Việt để hiện cho người dùng.
+ */
 import type { LoginResponse } from "@/types/auth";
 import { clearSession, getAccessToken, setAccessToken } from "@/lib/session";
 
 const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3000").replace(/\/$/, "");
 const AUTH_LOCK = "thesis-auth";
 
+/** Lỗi do máy chủ trả về. "data" chứa thông tin gắn thêm, ví dụ danh sách món thiếu hàng (shortages). */
 export class ApiError extends Error {
   constructor(
     readonly status: number,
     message: string,
+    readonly data: Record<string, unknown> = {},
   ) {
     super(message);
   }
@@ -26,21 +34,18 @@ const DEFAULT_MESSAGES: Record<number, string> = {
   404: "Không tìm thấy dữ liệu.",
 };
 
+/** Máy chủ luôn trả lỗi dạng { status, detail: "câu tiếng Việt", ... }. Không đọc được thì dùng câu mặc định. */
 async function readError(response: Response): Promise<ApiError> {
-  if (response.status >= 500) {
-    return new ApiError(response.status, "Máy chủ gặp lỗi, vui lòng thử lại sau.");
-  }
-  let detail = "";
+  let data: Record<string, unknown> = {};
   try {
-    const problem = (await response.json()) as { detail?: unknown };
-    if (typeof problem.detail === "string") detail = problem.detail.replace(/^[a-zA-Z_]+: /, "");
+    data = (await response.json()) as Record<string, unknown>;
   } catch {
-    detail = "";
+    // Nội dung không phải JSON, ví dụ trang báo lỗi của proxy
   }
-  return new ApiError(
-    response.status,
-    detail || DEFAULT_MESSAGES[response.status] || "Yêu cầu không hợp lệ.",
-  );
+  const fallback =
+    response.status >= 500 ? "Máy chủ gặp lỗi, vui lòng thử lại sau." : "Yêu cầu không hợp lệ.";
+  const detail = typeof data.detail === "string" ? data.detail : "";
+  return new ApiError(response.status, detail || DEFAULT_MESSAGES[response.status] || fallback, data);
 }
 
 export async function send<T>(path: string, options: RequestOptions, token: string | null): Promise<T> {
@@ -67,15 +72,28 @@ export async function send<T>(path: string, options: RequestOptions, token: stri
   return (options.responseType === "blob" ? await response.blob() : await response.json()) as T;
 }
 
+/** Hàng chờ riêng của tab này, dùng khi trình duyệt không có navigator.locks. */
+let authQueue: Promise<unknown> = Promise.resolve();
+
+/**
+ * Mở app ở hai tab cùng lúc thì hai tab dùng chung một cookie, mà mỗi thẻ dài ngày chỉ đổi được một lần.
+ * navigator.locks bắt các tab xếp hàng, để không có chuyện hai tab cùng đổi rồi một tab bị đăng xuất oan.
+ *
+ * Mở bằng địa chỉ mạng trong nhà (http://192.168...) thì trình duyệt không cho dùng navigator.locks. Lúc đó ít nhất cũng
+ * phải xếp hàng trong cùng một tab: lần "thử vào lại" chạy chậm mà về sau lần đăng nhập thì sẽ xoá mất phiên vừa có.
+ */
 export function withAuthLock<T>(task: () => Promise<T>): Promise<T> {
-  if (!navigator.locks) return task();
-  return navigator.locks.request(AUTH_LOCK, task) as Promise<T>;
+  if (navigator.locks) return navigator.locks.request(AUTH_LOCK, task) as Promise<T>;
+  const result = authQueue.then(task);
+  authQueue = result.catch(() => undefined);
+  return result;
 }
 
 export function sendPublic<T>(path: string, options: RequestOptions = {}): Promise<T> {
   return send<T>(path, options, null);
 }
 
+/** Nhiều yêu cầu cùng hết vé một lúc thì chỉ xin vé mới một lần, các yêu cầu khác chờ chung. */
 let pendingRefresh: Promise<void> | null = null;
 
 export function refreshSession(): Promise<void> {
@@ -105,8 +123,14 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
   }
 }
 
-export function isConflict(error: unknown): boolean {
+/** Lỗi 409: dữ liệu trong máy chủ khác với những gì đang hiện trên màn hình, ví dụ có người vừa bán hoặc vừa sửa giá. */
+export function isConflict(error: unknown): error is ApiError {
   return error instanceof ApiError && error.status === 409;
+}
+
+/** Mất mạng giữa chừng: không biết máy chủ đã lưu hay chưa. */
+export function isNetworkError(error: unknown): boolean {
+  return error instanceof ApiError && error.status === 0;
 }
 
 export function errorMessage(error: unknown): string {

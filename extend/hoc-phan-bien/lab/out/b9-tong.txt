@@ -1,0 +1,6 @@
+$ SELECT count(*) AS so_don, sum(total_amount) AS doanh_thu, sum(paid_amount) AS da_thu FROM sale_order WHERE status = 1;
+ so_don | doanh_thu | da_thu  
+--------+-----------+---------
+      1 |   1560000 | 1560000
+(1 row)
+

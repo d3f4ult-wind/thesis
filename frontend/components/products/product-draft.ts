@@ -1,3 +1,7 @@
+/**
+ * SẢN PHẨM ĐANG THÊM MỚI, chưa lưu: thuộc tính và biến thể chỉ nằm trong bộ nhớ trình duyệt.
+ * Bấm Lưu thì gửi cả gói lên máy chủ một lần, nên không có chuyện lưu được sản phẩm mà mất biến thể.
+ */
 import type { AttributeActions } from "@/components/products/attribute-section";
 import {
   toInitialStock,
@@ -5,25 +9,22 @@ import {
   type AttributeRow,
   type ProductFormValues,
 } from "@/components/products/product-form";
-import type { UnitActions } from "@/components/products/unit-section";
 import { ApiError } from "@/lib/api";
 import type {
   Product,
   ProductAttribute,
   ProductAttributeSelection,
   ProductCreateRequest,
-  ProductUnit,
 } from "@/types/warehouse";
 
 const MAX_VARIANTS = 100;
 
 export interface ProductDraft {
   attributes: ProductAttribute[];
-  units: ProductUnit[];
   variants: Product[];
 }
 
-export const EMPTY_DRAFT: ProductDraft = { attributes: [], units: [], variants: [] };
+export const EMPTY_DRAFT: ProductDraft = { attributes: [], variants: [] };
 
 type UpdateDraft = (update: (draft: ProductDraft) => ProductDraft) => void;
 
@@ -61,6 +62,7 @@ export function toDraftProduct(shopId: string, id: string, values: ProductFormVa
     id,
     shop_id: shopId,
     parent_id: null,
+    is_active: true,
     stock: toInitialStock(values),
     created_at: "",
     updated_at: "",
@@ -133,44 +135,6 @@ export function createDraftAttributeActions(draft: ProductDraft, onUpdate: Updat
   };
 }
 
-export function createDraftUnitActions(draft: ProductDraft, onUpdate: UpdateDraft): UnitActions {
-  const duplicated = "Tên đơn vị đã có.";
-
-  return {
-    async create(baseUnit, name, conversionRate) {
-      assertUnique(
-        draft.units.map((unit) => unit.name),
-        name,
-        duplicated,
-      );
-      const unit = { id: createId(), parent_id: baseUnit?.id ?? null, name, conversion_rate: conversionRate };
-      onUpdate((current) => ({ ...current, units: [...current.units, unit] }));
-    },
-    async update(target, name, conversionRate) {
-      assertUnique(
-        draft.units.filter((unit) => unit.id !== target.id).map((unit) => unit.name),
-        name,
-        duplicated,
-      );
-      onUpdate((current) => ({
-        ...current,
-        units: current.units.map((unit) =>
-          unit.id === target.id ? { ...unit, name, conversion_rate: conversionRate } : unit,
-        ),
-      }));
-    },
-    async remove(target) {
-      onUpdate((current) => {
-        const units = current.units.filter((unit) => unit.id !== target.id && unit.parent_id !== target.id);
-        const variants = current.variants.map((variant) =>
-          units.some((unit) => unit.id === variant.unit_id) ? variant : { ...variant, unit_id: null },
-        );
-        return { ...current, units, variants };
-      });
-    },
-  };
-}
-
 function toSelections(attributes: ProductAttribute[], valueIds: string[]): ProductAttributeSelection[] {
   return attributes.flatMap((attribute) =>
     attribute.values
@@ -180,11 +144,12 @@ function toSelections(attributes: ProductAttribute[], valueIds: string[]): Produ
 }
 
 export function toCreateRequest(values: ProductFormValues, draft: ProductDraft): ProductCreateRequest {
-  const { attributes, units, variants } = draft;
-  const baseUnit = units.find((unit) => !unit.parent_id);
+  const { attributes, variants } = draft;
   const product = toProductRequest(values);
   return {
     product_category_id: product.product_category_id,
+    supplier_id: product.supplier_id,
+    unit_name: product.unit_name,
     code: product.code,
     name: product.name,
     description: product.description,
@@ -192,36 +157,23 @@ export function toCreateRequest(values: ProductFormValues, draft: ProductDraft):
     cost_price: product.cost_price,
     image_url: product.image_url,
     has_stock: product.has_stock,
-    validate_stock: product.validate_stock,
     min_stock: product.min_stock,
-    max_stock: product.max_stock,
     stock: toInitialStock(values),
     attributes: attributes.map((attribute) => ({
       name: attribute.name,
       values: attribute.values.map((value) => value.value),
     })),
     attribute_values: toSelections(attributes, product.attribute_value_ids),
-    unit: baseUnit
-      ? {
-          name: baseUnit.name,
-          sub_units: units
-            .filter((unit) => unit.parent_id)
-            .map((unit) => ({ name: unit.name, conversion_rate: unit.conversion_rate ?? 1 })),
-        }
-      : null,
-    unit_name: units.find((unit) => unit.id === product.unit_id)?.name ?? null,
     variants: variants.map((variant) => ({
       code: variant.code,
       name: variant.name,
+      unit_name: variant.unit_name,
       sale_price: variant.sale_price,
-      cost_price: variant.cost_price,
+      cost_price: variant.cost_price ?? 0,
       image_url: variant.image_url,
       has_stock: variant.has_stock,
-      validate_stock: variant.validate_stock,
       min_stock: variant.min_stock,
-      max_stock: variant.max_stock,
       stock: variant.stock,
-      unit_name: units.find((unit) => unit.id === variant.unit_id)?.name ?? null,
       attribute_values: toSelections(attributes, variant.attribute_value_ids),
     })),
   };

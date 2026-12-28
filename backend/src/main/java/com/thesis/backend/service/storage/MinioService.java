@@ -34,6 +34,12 @@ import io.minio.messages.Item;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
+/**
+ * ĐỌC GHI FILE Ở MINIO, một kho chứa file riêng thay vì để file trong database.
+ *
+ * Ai có đường dẫn cũng XEM được ảnh sản phẩm (giống ảnh trên trang bán hàng), nhưng tên file là mã ngẫu nhiên nên không
+ * đoán được, và chỉ máy chủ mới thêm hay xoá được.
+ */
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -58,26 +64,44 @@ public class MinioService {
     @Value("${minio.bucket}")
     private String _bucket;
 
+    /** volatile = luồng này đổi giá trị thì các luồng khác thấy ngay. */
+    private volatile boolean _isBucketReady;
+
+    /**
+     * Khởi động xong thì chuẩn bị ngăn chứa ảnh (MinIO gọi là bucket).
+     *
+     * MinIO chưa bật thì chỉ ghi log: bán hàng vẫn chạy, chỉ là chưa có ảnh. Lần tải ảnh đầu tiên sẽ thử chuẩn bị lại.
+     */
     @EventListener(ApplicationReadyEvent.class)
     public void initBucket() {
         try {
-            if (!_minioClient.bucketExists(BucketExistsArgs.builder().bucket(_bucket).build())) {
-                _minioClient.makeBucket(MakeBucketArgs.builder().bucket(_bucket).build());
-            }
-            _minioClient.setBucketPolicy(SetBucketPolicyArgs.builder()
-                    .bucket(_bucket)
-                    .config(PUBLIC_READ_POLICY.formatted(MinioServiceExtension.getPublicResources(_bucket)))
-                    .build());
+            prepareBucket();
         } catch (Exception e) {
-            log.error("Không thể khởi tạo bucket MinIO: {}", _bucket, e);
+            log.error("Chưa chuẩn bị được ngăn chứa ảnh {} ở MinIO, sẽ thử lại khi có người tải ảnh lên", _bucket, e);
         }
     }
 
+    /** Tạo ngăn chứa nếu chưa có, rồi cho phép ai cũng xem được ảnh sản phẩm. Gọi lại nhiều lần cũng không sao. */
+    private void prepareBucket() throws Exception {
+        if (!_minioClient.bucketExists(BucketExistsArgs.builder().bucket(_bucket).build())) {
+            _minioClient.makeBucket(MakeBucketArgs.builder().bucket(_bucket).build());
+        }
+        _minioClient.setBucketPolicy(SetBucketPolicyArgs.builder()
+                .bucket(_bucket)
+                .config(PUBLIC_READ_POLICY.formatted(MinioServiceExtension.getPublicResources(_bucket)))
+                .build());
+        _isBucketReady = true;
+    }
+
+    /** Đặt tên file bằng mã ngẫu nhiên, không dùng tên người dùng đặt, để không đè lên file cũ và không ai đoán được. */
     public String upload(EStorageFolder folder, String subFolder, String extension, String contentType,
             InputStream stream, long size) {
         String path = folder.getPath() + subFolder + "/" + UUID.randomUUID() + extension;
 
         try {
+            if (!_isBucketReady) {
+                prepareBucket();
+            }
             _minioClient.putObject(PutObjectArgs.builder()
                     .bucket(_bucket)
                     .object(path)
@@ -116,6 +140,7 @@ public class MinioService {
         }
     }
 
+    /** Đi qua mọi file cũ hơn mốc thời gian, mỗi lượt đưa ra tối đa 1.000 file để không tốn bộ nhớ. */
     public void forEachBatch(EStorageFolder folder, Instant modifiedBefore, Consumer<List<String>> consumer) {
         Iterable<Result<Item>> results = _minioClient.listObjects(ListObjectsArgs.builder()
                 .bucket(_bucket)

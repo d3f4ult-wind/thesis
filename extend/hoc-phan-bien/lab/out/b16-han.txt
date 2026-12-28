@@ -1,0 +1,4 @@
+$ grep -n "Duration.of" backend/src/main/java/com/thesis/backend/shared/constant/Expiration.java
+8:    public static final Duration AUTH_ACCESS_TOKEN = Duration.ofMinutes(15);
+9:    public static final Duration AUTH_REFRESH_TOKEN = Duration.ofDays(15);
+11:    public static final Duration AUTH_SESSION_MAX = Duration.ofDays(30);

@@ -1,23 +1,11 @@
-import type { Metadata } from "next";
-import { RoleGuard } from "@/components/auth/role-guard";
-import { SimpleShell } from "@/components/layout/simple-shell";
-import { ManageLink } from "@/components/sales/manage-link";
-import { SalesView } from "@/components/sales/sales-view";
-
-export const metadata: Metadata = { title: "Bán hàng" };
+import { redirect } from "next/navigation";
 
 interface SalesPageProps {
   searchParams: Promise<{ shop_id?: string | string[] }>;
 }
 
+/** Địa chỉ cũ của trang bán hàng ("/sales?shop_id=..."), giữ lại để ai đã đánh dấu trang vẫn mở được. */
 export default async function SalesPage({ searchParams }: SalesPageProps) {
-  const { shop_id: value } = await searchParams;
-  const shopId = typeof value === "string" ? value : null;
-  return (
-    <RoleGuard>
-      <SimpleShell hasHomeLink isWide headerActions={shopId && <ManageLink shopId={shopId} />}>
-        <SalesView shopId={shopId} />
-      </SimpleShell>
-    </RoleGuard>
-  );
+  const { shop_id: shopId } = await searchParams;
+  redirect(typeof shopId === "string" ? `/shops/${encodeURIComponent(shopId)}/sales` : "/");
 }

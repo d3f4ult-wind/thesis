@@ -1,9 +1,12 @@
 package com.thesis.backend.dto.statistic.response;
 
+import java.math.BigDecimal;
+
 import com.fasterxml.jackson.annotation.JsonProperty;
 
 import lombok.*;
 
+/** Các con số tổng của một kỳ. */
 @Data
 @Builder
 @AllArgsConstructor
@@ -13,7 +16,7 @@ public class StatisticSummaryResponse {
     private Long orderCount;
 
     @JsonProperty("quantity")
-    private Long quantity;
+    private BigDecimal quantity;
 
     @JsonProperty("revenue")
     private Long revenue;

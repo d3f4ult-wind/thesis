@@ -9,6 +9,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import lombok.Data;
 
+/** Tạo thuộc tính cho sản phẩm có nhiều loại, ví dụ tên "Màu", các giá trị "Trắng", "Xanh". */
 @Data
 public class ProductAttributeCreateRequest {
     @NotBlank(message = ErrorMessage.NAME_EMPTY)

@@ -1,0 +1,8 @@
+$ grep -n -A 2 PESSIMISTIC_WRITE backend/src/main/java/com/thesis/backend/repository/product/ProductRepository.java
+35:    @Lock(LockModeType.PESSIMISTIC_WRITE)
+36-    @Query("SELECT p FROM Product p WHERE p.id = :id AND p.shop.id = :shopId")
+37-    Optional<Product> findForUpdate(@Param("id") UUID id, @Param("shopId") UUID shopId);
+--
+40:    @Lock(LockModeType.PESSIMISTIC_WRITE)
+41-    @Query("SELECT p FROM Product p WHERE p.id IN :ids AND p.shop.id = :shopId ORDER BY p.id")
+42-    List<Product> findAllForUpdate(@Param("ids") Collection<UUID> ids, @Param("shopId") UUID shopId);

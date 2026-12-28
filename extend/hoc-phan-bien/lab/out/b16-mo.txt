@@ -1,0 +1,3 @@
+$ grep -n PUBLIC_PATHS backend/src/main/java/com/thesis/backend/config/SecurityConfig.java
+37:    private static final String[] PUBLIC_PATHS = { "/auth/login", "/auth/refresh", "/auth/logout", "/error" };
+64:                    auth.requestMatchers(PUBLIC_PATHS).permitAll();

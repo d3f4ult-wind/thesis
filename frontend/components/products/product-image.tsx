@@ -1,3 +1,4 @@
+/** Ảnh nhỏ của sản phẩm, chưa có ảnh thì hiện hình hộp. Đường dẫn /files/... do app/files/[...path]/route.ts trả lời. */
 import Image from "next/image";
 import { Package } from "lucide-react";
 import { cn } from "@/lib/utils";

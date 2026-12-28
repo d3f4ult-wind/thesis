@@ -11,6 +11,7 @@ import org.springframework.data.repository.query.Param;
 
 import com.thesis.backend.entity.product.ProductAttribute;
 
+/** Đọc ghi thuộc tính sản phẩm. */
 public interface ProductAttributeRepository extends JpaRepository<ProductAttribute, UUID> {
     Optional<ProductAttribute> findByIdAndProductId(UUID id, UUID productId);
 

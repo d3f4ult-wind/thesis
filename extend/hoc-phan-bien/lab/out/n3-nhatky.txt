@@ -1,0 +1,3 @@
+$ UPDATE action_history SET account_name = 'Tí';
+ERROR:  Nhật ký thao tác chỉ được thêm dòng, không được sửa hay xoá
+CONTEXT:  PL/pgSQL function f_action_history_append_only() line 8 at RAISE

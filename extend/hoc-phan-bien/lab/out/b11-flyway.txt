@@ -1,0 +1,23 @@
+$ SELECT version, description FROM flyway_schema_history ORDER BY installed_rank;
+ version |            description            
+---------+-----------------------------------
+ 0001    | create account table
+ 0002    | create shop table
+ 0003    | create action history table
+ 0004    | create product category table
+ 0005    | create product table
+ 0006    | create product attribute table
+ 0007    | create product unit table
+ 0008    | create sale order table
+ 0009    | create stock table
+ 0010    | add account name and pin
+ 0011    | add shop profile
+ 0012    | create supplier table
+ 0013    | change product rules
+ 0014    | change sale order payment
+ 0015    | change stock to ledger
+ 0016    | change action history append only
+ 0017    | create error log table
+ 0018    | add search without accent
+(18 rows)
+

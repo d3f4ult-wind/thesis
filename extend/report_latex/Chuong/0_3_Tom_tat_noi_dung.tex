@@ -1,0 +1,24 @@
+\documentclass[../DoAn.tex]{subfiles}
+\begin{document}
+
+\begin{center}
+    \Large{\textbf{TÓM TẮT NỘI DUNG ĐỒ ÁN}}\\
+\end{center}
+\vspace{1cm}
+% Yêu cầu của mẫu: 200–350 từ, viết thành đoạn văn, theo trình tự (i) vấn đề, (ii) hướng tiếp cận,
+% (iii) tổng quan giải pháp, (iv) đóng góp và kết quả.
+Nhiều cửa hàng bán lẻ của gia đình vẫn ghi hàng hóa và đơn bán bằng sổ tay. Cửa hàng vật liệu xây dựng, điện nước mà em khảo sát cũng vậy: ba người trong nhà cùng bán, mỗi nhóm hàng ghi một quyển sổ, giá thì tự nhớ và không ai biết chắc trong kho còn bao nhiêu. Cửa hàng từng dùng một phần mềm bán hàng nhưng phải bỏ vì quá nhiều chức năng, ba người thì chỉ một người dùng được.
+
+Đồ án xây dựng một website riêng cho cửa hàng này, bám theo những gì chủ cửa hàng đã xác nhận. Phần máy chủ viết bằng Java với Spring Boot, phần giao diện viết bằng TypeScript với Next.js, dùng được trên cả máy tính và điện thoại. Dữ liệu lưu trong PostgreSQL. Website quản lý sản phẩm, nhập hàng, kiểm kê, bán hàng có giảm giá, đặt cọc và ghi nợ, in hóa đơn, thu nợ, báo hàng sắp hết, xem thống kê và xuất sổ doanh thu ra Excel theo mẫu S1a-HKD. Danh sách hàng đưa vào máy được bằng tệp Excel hoặc bằng ảnh chụp bảng giá.
+
+Phần em tập trung nhiều nhất là giữ cho số tiền và số tồn kho luôn đúng. Lưu đơn và trừ kho nằm trong cùng một giao dịch, sản phẩm được khóa lại khi bán, tồn kho được cộng từ một cuốn sổ chỉ ghi thêm chứ không sửa được. Hệ thống cũng phân quyền theo ba vai trò, cho đổi người bán bằng mã PIN trên máy dùng chung, và ghi lại lỗi cùng những thao tác liên quan tới tiền để tra cứu. Phần nghiệp vụ có 85 ca kiểm thử tự động, chạy trên cơ sở dữ liệu thật. Chủ cửa hàng đã xem chạy thử bản đầu của website, chấm 9/10 điểm và đưa ra năm góp ý, bản hiện tại làm theo cả năm. Cả hệ thống đóng gói bằng Docker Compose, cài lên máy mới bằng một lệnh.
+% TODO(SV): sau khi cửa hàng dùng thử bản này, bổ sung một câu về kết quả dùng thử thực tế.
+
+\begin{flushright}
+Sinh viên thực hiện\\
+\begin{tabular}{@{}c@{}}
+\textit{(Ký và ghi rõ họ tên)}
+\end{tabular}
+\end{flushright}
+
+\end{document}

@@ -1,16 +1,26 @@
 "use client";
 
+/**
+ * TRANG CHI TIẾT SẢN PHẨM, chỉ chủ vào được: sửa thông tin, quản lý biến thể và thuộc tính.
+ * Không có nút xóa. Không bán nữa thì "ngừng kinh doanh", vì đơn hàng cũ và sổ kho vẫn phải tra được món này.
+ */
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { CircleAlert, Trash2 } from "lucide-react";
+import { CircleAlert, CirclePlay, CircleStop } from "lucide-react";
 import { AttributeSection, type AttributeActions } from "@/components/products/attribute-section";
-import { toInitialStock, toProductRequest, type ProductFormValues } from "@/components/products/product-form";
+import {
+  toInitialStock,
+  toProductForm,
+  toProductRequest,
+  toUpdateRequest,
+  type ProductFormValues,
+} from "@/components/products/product-form";
 import { ProductInfoSection } from "@/components/products/product-info-section";
-import { UnitSection, type UnitActions } from "@/components/products/unit-section";
 import { VariantSection } from "@/components/products/variant-section";
 import { VariantSheet } from "@/components/products/variant-sheet";
 import { useShop } from "@/components/shops/shop-context";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -19,23 +29,21 @@ import { useToast } from "@/components/ui/toast";
 import {
   createAttribute,
   createAttributeValue,
-  createUnit,
   createVariant,
   deleteAttribute,
   deleteAttributeValue,
-  deleteProduct,
-  deleteUnit,
   getCategories,
   getProduct,
   updateAttribute,
   updateAttributeValue,
   updateProduct,
-  updateUnit,
+  updateProductActive,
 } from "@/lib/products";
+import { getSuppliers } from "@/lib/suppliers";
 import { useQuery } from "@/lib/use-query";
 import type { Product } from "@/types/warehouse";
 
-type OpenPanel = { type: "create" } | { type: "edit"; variant: Product } | { type: "delete"; product: Product };
+type OpenPanel = { type: "create" } | { type: "edit"; variant: Product } | { type: "active"; product: Product };
 
 export function ProductDetailView({ productId }: { productId: string }) {
   const router = useRouter();
@@ -43,11 +51,12 @@ export function ProductDetailView({ productId }: { productId: string }) {
   const { shop } = useShop();
   const [panel, setPanel] = useState<OpenPanel | null>(null);
   const { data, error, reload } = useQuery(`${shop.id}:${productId}`, async (signal) => {
-    const [root, categories] = await Promise.all([
+    const [root, categories, suppliers] = await Promise.all([
       getProduct(shop.id, productId, signal),
       getCategories(shop.id, signal),
+      getSuppliers(shop.id, signal),
     ]);
-    return { root, categories };
+    return { root, categories, suppliers };
   });
   const listUrl = `/shops/${shop.id}/products`;
   const parentId = data?.root.product.parent_id;
@@ -86,9 +95,8 @@ export function ProductDetailView({ productId }: { productId: string }) {
     );
   }
 
-  const { root, categories } = data;
+  const { root, categories, suppliers } = data;
   const { product } = root;
-  const hasVariants = root.variants.length > 0;
 
   function finish(message: string) {
     setPanel(null);
@@ -123,45 +131,27 @@ export function ProductDetailView({ productId }: { productId: string }) {
     },
   };
 
-  const unitActions: UnitActions = {
-    async create(baseUnit, name, conversionRate) {
-      await createUnit(shop.id, product.id, {
-        parent_id: baseUnit?.id ?? null,
-        name,
-        conversion_rate: conversionRate,
-      });
-      finish(`Đã thêm đơn vị ${name}.`);
-    },
-    async update(unit, name, conversionRate) {
-      await updateUnit(shop.id, product.id, unit.id, { name, conversion_rate: conversionRate });
-      finish(`Đã cập nhật đơn vị ${name}.`);
-    },
-    async remove(unit) {
-      await deleteUnit(shop.id, product.id, unit.id);
-      finish(`Đã xóa đơn vị ${unit.name}.`);
-    },
-  };
-
   async function handleVariantSubmit(values: ProductFormValues) {
-    const body = toProductRequest(values);
     if (panel?.type === "edit") {
-      await updateProduct(shop.id, panel.variant.id, body);
-      finish(`Đã lưu biến thể ${body.name}.`);
+      const saved = toProductForm(panel.variant, root.attributes);
+      const variant = await updateProduct(shop.id, panel.variant.id, toUpdateRequest(values, saved));
+      finish(`Đã lưu biến thể ${variant.name}.`);
     } else {
-      await createVariant(shop.id, { ...body, parent_id: product.id, stock: toInitialStock(values) });
-      finish(`Đã thêm biến thể ${body.name}.`);
+      const variant = await createVariant(shop.id, {
+        ...toProductRequest(values),
+        parent_id: product.id,
+        stock: toInitialStock(values),
+      });
+      finish(`Đã thêm biến thể ${variant.name}.`);
     }
   }
 
-  async function handleDelete(target: Product) {
-    await deleteProduct(shop.id, target.id);
-    if (target.id === product.id) {
-      showToast(`Đã xóa ${target.name}.`);
-      router.replace(listUrl);
-      return;
-    }
-    finish(`Đã xóa ${target.name}.`);
+  async function handleActive(target: Product) {
+    await updateProductActive(shop.id, [target.id], !target.is_active);
+    finish(target.is_active ? `Đã ngừng kinh doanh ${target.name}.` : `${target.name} đã bán lại được.`);
   }
+
+  const activeVariantCount = root.variants.filter((variant) => variant.is_active).length;
 
   return (
     <div className="space-y-4">
@@ -175,33 +165,42 @@ export function ProductDetailView({ productId }: { productId: string }) {
               Sản phẩm
             </Link>
           </nav>
-          <h1 className="break-words text-xl font-semibold">{product.name}</h1>
+          <h1 className="break-words text-xl font-semibold">
+            {product.name} {!product.is_active && <Badge tone="neutral">Đã ngừng kinh doanh</Badge>}
+          </h1>
         </div>
         <Button
-          variant="danger"
-          disabled={hasVariants}
-          title={hasVariants ? "Cần xóa hết biến thể trước" : undefined}
-          onClick={() => setPanel({ type: "delete", product })}
+          variant={product.is_active ? "danger" : "outline"}
+          onClick={() => setPanel({ type: "active", product })}
         >
-          <Trash2 className="size-4" strokeWidth={1.75} aria-hidden />
-          Xóa
+          {product.is_active ? (
+            <CircleStop className="size-4" strokeWidth={1.75} aria-hidden />
+          ) : (
+            <CirclePlay className="size-4" strokeWidth={1.75} aria-hidden />
+          )}
+          {product.is_active ? "Ngừng kinh doanh" : "Kinh doanh lại"}
         </Button>
       </div>
 
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,7fr)_minmax(0,3fr)]">
         <div className="min-w-0 space-y-4">
-          <ProductInfoSection shopId={shop.id} root={root} categories={categories} onChanged={reload} />
+          <ProductInfoSection
+            shopId={shop.id}
+            root={root}
+            categories={categories}
+            suppliers={suppliers}
+            onChanged={reload}
+          />
           <VariantSection
             root={root}
             onStockChanged={reload}
             onCreate={() => setPanel({ type: "create" })}
             onEdit={(variant) => setPanel({ type: "edit", variant })}
-            onDelete={(variant) => setPanel({ type: "delete", product: variant })}
+            onActiveChange={(variant) => setPanel({ type: "active", product: variant })}
           />
         </div>
         <div className="min-w-0 space-y-4">
           <AttributeSection root={root} actions={attributeActions} />
-          <UnitSection root={root} actions={unitActions} />
         </div>
       </div>
 
@@ -209,19 +208,33 @@ export function ProductDetailView({ productId }: { productId: string }) {
         <VariantSheet
           shopId={shop.id}
           root={root}
+          suppliers={suppliers}
           variant={panel.type === "edit" ? panel.variant : undefined}
           hasInitialStock={panel.type === "create"}
+          isCostHidden
           onSubmit={handleVariantSubmit}
           onClose={() => setPanel(null)}
         />
       )}
-      {panel?.type === "delete" && (
+      {panel?.type === "active" && (
         <ConfirmDialog
-          title={panel.product.parent_id ? "Xóa biến thể" : "Xóa sản phẩm"}
-          description={`Xóa vĩnh viễn ${panel.product.name}? Thao tác này không thể hoàn tác.`}
-          confirmLabel={panel.product.parent_id ? "Xóa biến thể" : "Xóa sản phẩm"}
-          isDangerous
-          onConfirm={() => handleDelete(panel.product)}
+          title={panel.product.is_active ? "Ngừng kinh doanh" : "Kinh doanh lại"}
+          description={
+            panel.product.is_active
+              ? `${panel.product.name} sẽ không bán và không nhập được nữa.${
+                  !panel.product.parent_id && activeVariantCount > 0
+                    ? ` ${activeVariantCount} biến thể cũng ngừng theo.`
+                    : ""
+                } Đơn hàng cũ, sổ kho và tồn hiện có vẫn giữ nguyên, sau này mở lại được.`
+              : `${panel.product.name} sẽ bán và nhập lại được.${
+                  !panel.product.parent_id && root.variants.length > 0
+                    ? " Các biến thể vẫn đang ngừng, biến thể nào bán lại thì mở riêng."
+                    : ""
+                }`
+          }
+          confirmLabel={panel.product.is_active ? "Ngừng kinh doanh" : "Kinh doanh lại"}
+          isDangerous={panel.product.is_active}
+          onConfirm={() => handleActive(panel.product)}
           onClose={() => setPanel(null)}
         />
       )}

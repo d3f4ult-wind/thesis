@@ -1,0 +1,8 @@
+$ SELECT indexname, indexdef FROM pg_indexes WHERE tablename = 'sale_order' AND indexname LIKE 'idx%';
+             indexname             |                                                                       indexdef                                                                       
+-----------------------------------+------------------------------------------------------------------------------------------------------------------------------------------------------
+ idx_sale_order_shop_id_created_at | CREATE INDEX idx_sale_order_shop_id_created_at ON public.sale_order USING btree (shop_id, created_at DESC)
+ idx_sale_order_account_id         | CREATE INDEX idx_sale_order_account_id ON public.sale_order USING btree (account_id)
+ idx_sale_order_unpaid             | CREATE INDEX idx_sale_order_unpaid ON public.sale_order USING btree (shop_id, created_at DESC) WHERE ((status = 1) AND (paid_amount < total_amount))
+(3 rows)
+

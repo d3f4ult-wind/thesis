@@ -1,7 +1,7 @@
 "use client";
 
+/** Quản trị viên tạo cửa hàng và chọn ai làm ở đó. Thông tin in trên hóa đơn thì chủ tự điền ở trang Cài đặt. */
 import { useState } from "react";
-import { useSession } from "@/components/auth/use-session";
 import { AccountPicker } from "@/components/shops/account-picker";
 import { ShopAccountRow } from "@/components/shops/shop-account-row";
 import { Badge } from "@/components/ui/badge";
@@ -11,7 +11,7 @@ import { Overlay, OverlayBody, OverlayFooter } from "@/components/ui/overlay";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/toast";
 import { errorMessage } from "@/lib/api";
-import { DEFAULT_ROLE_CODE } from "@/lib/roles";
+import { DEFAULT_ROLE_CODE, isManagerCode } from "@/lib/roles";
 import { createShop, getShopAccounts, updateShopAsAdmin } from "@/lib/shops";
 import { useQuery } from "@/lib/use-query";
 import { validateName } from "@/lib/validation";
@@ -26,7 +26,6 @@ interface ShopFormSheetProps {
 
 export function ShopFormSheet({ shop, onClose, onSaved }: ShopFormSheetProps) {
   const showToast = useToast();
-  const { user } = useSession();
   const initial = useQuery<ShopAccountDraft[]>(`shop-form:${shop?.id ?? "new"}`, async (signal) =>
     shop ? getShopAccounts(shop.id, signal) : [],
   );
@@ -44,9 +43,9 @@ export function ShopFormSheet({ shop, onClose, onSaved }: ShopFormSheetProps) {
       handleRemove(account.id);
       return;
     }
-    const { id, phone, is_active } = account;
+    const { id, name: accountName, phone, is_active } = account;
     const role_code = initial.data?.find((item) => item.id === id)?.role_code ?? DEFAULT_ROLE_CODE;
-    setDraft([...accounts, { id, phone, is_active, role_code }]);
+    setDraft([...accounts, { id, name: accountName, phone, is_active, role_code }]);
   }
 
   function handleRemove(id: string) {
@@ -111,26 +110,31 @@ export function ShopFormSheet({ shop, onClose, onSaved }: ShopFormSheetProps) {
               />
               <section aria-label="Tài khoản trong cửa hàng" className="space-y-1.5">
                 <h3 className="text-sm font-medium">
-                  Tài khoản trong cửa hàng <span className="tabular-nums">({accounts.length})</span>
+                  Người làm ở cửa hàng <span className="tabular-nums">({accounts.length})</span>
                 </h3>
                 {accounts.length === 0 ? (
-                  <p className="text-sm text-zinc-600">Chưa có tài khoản nào.</p>
+                  <p className="text-sm text-zinc-600">Chưa có ai. Chọn ở danh sách trên.</p>
                 ) : (
                   <ul className="divide-y divide-zinc-200">
                     {accounts.map((account) => (
                       <ShopAccountRow
                         key={account.id}
+                        name={account.name}
                         phone={account.phone}
                         roleCode={account.role_code}
                         disabled={isSubmitting}
                         onRoleChange={(roleCode) => handleRole(account.id, roleCode)}
                         onRemove={() => handleRemove(account.id)}
                       >
-                        {account.id === user?.id && <Badge tone="neutral">Bạn</Badge>}
                         {!account.is_active && <Badge tone="danger">Đã khóa</Badge>}
                       </ShopAccountRow>
                     ))}
                   </ul>
+                )}
+                {accounts.length > 0 && !accounts.some((account) => isManagerCode(account.role_code)) && (
+                  <p className="text-sm text-amber-800">
+                    Chưa có ai là chủ, nên không ai thêm được sản phẩm và xem được doanh thu của cửa hàng này.
+                  </p>
                 )}
               </section>
             </>

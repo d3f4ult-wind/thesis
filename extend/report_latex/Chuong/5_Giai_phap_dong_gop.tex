@@ -1,0 +1,238 @@
+\documentclass[../DoAn.tex]{subfiles}
+\begin{document}
+% =====================================================================
+% CHƯƠNG 5 – CÁC GIẢI PHÁP VÀ ĐÓNG GÓP NỔI BẬT (mẫu: tối thiểu 5 trang). Bản cho nhánh main, viết ngày 28/12/2026.
+% Mỗi mục: (i) vấn đề, (ii) giải pháp, (iii) kết quả. Không lặp lại nội dung chương trước.
+% Nguồn: extend/nghiep-vu/NGHIEP_VU.md, SO_SANH_NGHIEP_VU.md, extend/BAO_MAT.md, extend/NHAT_KY_SUA_DOI.md.
+% =====================================================================
+
+Chương này trình bày sáu giải pháp mà em thấy đáng nói nhất trong đồ án: giữ đúng tiền và tồn kho khi nhiều người cùng bán (mục \ref{section:5.1}), dùng sổ kho chỉ ghi thêm để biết vì sao còn bấy nhiêu hàng (mục \ref{section:5.2}), phân quyền kết hợp đổi người bằng PIN và chống dò mật khẩu (mục \ref{section:5.3}), nhập nhiều sản phẩm từ Excel hoặc từ ảnh (mục \ref{section:5.4}), xử lý lỗi ở một chỗ chung cùng hai loại nhật ký (mục \ref{section:5.5}), và đối chiếu bản dựng khung với yêu cầu của khách rồi sửa mà không mất dữ liệu cũ (mục \ref{section:5.6}).
+
+\section{Giữ đúng tiền và tồn kho khi nhiều người cùng bán}
+\label{section:5.1}
+
+\subsection{Vấn đề}
+Tồn kho đúng là điều chủ cửa hàng muốn nhất. Cửa hàng có ba người bán, người bán trên máy tính ở quầy, người bán trên điện thoại lúc đi giao hàng, nên có thể có hai đơn cùng chứa một sản phẩm được lưu gần như cùng lúc. Nếu chỉ đọc số tồn, so với số cần bán rồi ghi thì cả hai yêu cầu có thể cùng đọc thấy còn 1 cái, cùng cho là đủ hàng và cùng trừ. Kết quả là bán hai cái trong khi chỉ có một, lại quay về đúng cảnh khách chờ rồi mới biết hết hàng.
+
+Khi nghĩ tới các trường hợp bất thường thì có thêm bốn vấn đề nữa. Thứ nhất, lưu một đơn phải ghi vào nhiều bảng, nếu lỗi giữa chừng thì đơn đã có mà kho chưa trừ. Thứ hai, bấm hủy đơn hai lần liên tiếp, hoặc hai người cùng hủy một đơn, thì hàng được cộng lại vào kho hai lần. Thứ ba, hai người cùng mở một đơn nợ. Ví dụ đơn đã trả 200.000 đồng, Bố thu thêm 300.000 thành 500.000. Màn hình của Mẹ mở từ trước nên vẫn hiện 200.000, Mẹ thu 400.000 và gửi lên tổng là 600.000. Số 600.000 ghi đè lên 500.000, thế là sổ thiếu mất 300.000 đồng mà không ai biết. Thứ tư, đang bấm lưu đơn trên điện thoại thì mất mạng, người bán không biết đã lưu chưa nên bấm lại, thế là ra hai đơn giống hệt nhau và kho bị trừ hai lần.
+
+Còn một chuyện thực tế khác: số trong máy có thể lệch với hàng trên kệ, ví dụ máy ghi còn 0 nhưng thật ra vẫn còn hàng vì chưa ai nhập phiếu. Nếu máy nhất quyết không cho bán thì người bán không bán được món hàng đang cầm trên tay và sẽ quay lại ghi sổ.
+
+\subsection{Giải pháp}
+\textbf{Gói vào một giao dịch.} Cả phương thức lưu đơn được đánh dấu \texttt{@Transactional}. Ghi đơn, ghi dòng hàng, ghi sổ kho hoặc cùng thành công hoặc cùng bị hủy.
+
+\textbf{Khóa trước rồi mới đọc.} Trước khi đọc tồn, hệ thống khóa các sản phẩm có trong đơn bằng câu lệnh \texttt{SELECT ... FOR UPDATE}. Yêu cầu thứ hai muốn khóa cùng sản phẩm thì phải chờ yêu cầu thứ nhất xong, tới lượt mình thì cộng sổ kho ra được số tồn đã trừ. Câu truy vấn khóa viết như sau:
+
+\begin{lstlisting}[language=Java,basicstyle=\footnotesize\ttfamily,frame=single,breaklines=true,showstringspaces=false]
+@Lock(LockModeType.PESSIMISTIC_WRITE)
+@Query("SELECT p FROM Product p"
+     + " WHERE p.id IN :ids AND p.shop.id = :shopId"
+     + " ORDER BY p.id")
+List<Product> findAllForUpdate(
+        @Param("ids") Collection<UUID> ids,
+        @Param("shopId") UUID shopId);
+\end{lstlisting}
+
+Phần \texttt{ORDER BY p.id} tuy ngắn nhưng quan trọng. Giả sử đơn thứ nhất ghi gạch rồi tới vòi sen, đơn thứ hai ghi vòi sen rồi tới gạch. Nếu khóa theo thứ tự trong đơn thì đơn thứ nhất giữ gạch và chờ vòi sen, đơn thứ hai giữ vòi sen và chờ gạch, hai bên chờ nhau mãi (khóa chết). Đơn nào cũng khóa theo cùng một thứ tự thì không bị. Khi thu nợ và hủy đơn, hệ thống cũng khóa đơn trước rồi mới kiểm tra trạng thái, nên yêu cầu hủy thứ hai sẽ thấy đơn đã hủy và bị từ chối.
+
+\textbf{Kiểm tra số cũ trên màn hình.} Khóa chỉ bắt các yêu cầu chạy lần lượt, không biết được con số người dùng đang nhìn đã cũ hay chưa. Vì vậy khi thu nợ, giao diện gửi kèm số ``đã trả'' đang hiện trên màn hình. Máy chủ thấy số này khác với số đang lưu thì không ghi, báo số tiền vừa thay đổi và cho tải lại đơn. Trong ví dụ ở trên, Mẹ sẽ thấy đơn đã trả 500.000 đồng rồi nhập lại cho đúng. Sửa giá sản phẩm và kiểm kê cũng làm tương tự: đang đi đếm hàng mà có người bán mất hai cái thì máy bắt đếm lại.
+
+\textbf{Mỗi giỏ hàng có một mã riêng.} Khi bắt đầu một giỏ hàng mới, giao diện sinh ra một mã ngẫu nhiên và gửi kèm mỗi lần bấm lưu. Mất mạng rồi bấm lại thì mã vẫn như cũ, máy chủ thấy mã này đã có đơn thì trả lại đúng đơn đó, không tạo đơn mới. Cột chứa mã được đặt ràng buộc duy nhất nên cơ sở dữ liệu cũng không cho lưu trùng. Nếu người bán đã sửa giỏ hàng trước khi bấm lại, máy báo giỏ này đã lưu thành đơn nào, để người bán mở đơn đó ra xem chứ không lặng lẽ bỏ qua phần vừa sửa. Phiếu nhập hàng cũng có mã như vậy.
+
+\textbf{Xin mã đơn trước tiên.} Mã đơn như DH000001 được đánh số tăng dần theo từng cửa hàng. Hai người cùng đếm ``đang có 5 đơn'' thì cả hai cùng ra số 6. Vì vậy bước đầu tiên khi lưu đơn là giữ một khóa riêng của sổ mã, tới khi lưu xong mới nhả. Nhờ khóa này mà việc kiểm tra giỏ đã lưu chưa cũng chắc chắn đúng: hai lần bấm đến cùng lúc thì lần sau phải chờ lần trước xong rồi mới được xem. Cái giá là các đơn của cùng một cửa hàng phải lưu lần lượt, nhưng mỗi lần lưu chỉ mất vài phần trăm giây nên ba người bán không thấy gì.
+
+\textbf{Vẫn cho bán khi máy báo thiếu.} Khi thiếu hàng, máy không tự lưu mà liệt kê sản phẩm nào thiếu, cần bao nhiêu, còn bao nhiêu. Người bán chắc chắn hàng có trên kệ thì chọn ``Vẫn bán''. Khi đó số tồn thành số âm, chủ cửa hàng nhìn vào là biết món này cần kiểm kê lại.
+
+\textbf{Máy chủ tự tính tiền, cơ sở dữ liệu tính lại lần nữa.} Giao diện chỉ gửi đơn giá, số lượng, giảm giá và số khách trả; thành tiền và tổng đơn do máy chủ tính. Ngoài ra các bảng có ràng buộc CHECK: tổng đơn phải bằng tiền hàng trừ giảm giá, số đã trả không được lớn hơn tổng đơn, thành tiền phải bằng đơn giá nhân số lượng rồi làm tròn. Có người sửa thẳng trong cơ sở dữ liệu mà sai quy tắc thì PostgreSQL cũng từ chối.
+
+\subsection{Kết quả đạt được}
+Phần này được thử bằng các ca kiểm thử cho nhiều người làm cùng một việc cùng lúc, chạy trên PostgreSQL thật. Bảng \ref{table:thu_dong_thoi} là kết quả.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{|P{7.1cm}|P{6.95cm}|}
+\hline
+\textbf{Gửi cùng lúc} & \textbf{Kết quả} \\ \hline
+8 người mua một món chỉ còn 5 cái & 5 người mua được, 3 người được báo thiếu hàng, tồn về 0 \\ \hline
+6 lần bấm lưu cùng một giỏ hàng & 1 đơn được tạo, kho trừ một lần \\ \hline
+8 đơn cùng có hai món, một nửa số đơn xếp hai món theo thứ tự ngược lại & 8 đơn đều lưu, không đơn nào bị kẹt \\ \hline
+5 người thu nợ một đơn từ cùng một màn hình cũ & 1 người thu được, 4 người được báo tải lại đơn \\ \hline
+5 người cùng hủy một đơn & 1 người hủy được, hàng chỉ cộng lại kho một lần \\ \hline
+5 lần bấm lưu cùng một phiếu nhập & 1 phiếu được tạo, kho cộng một lần \\ \hline
+6 người bán và 6 người nhập cùng một món & Cả 12 lần đều lưu, tồn cuối đúng, dòng nào trong sổ kho cũng khớp \\ \hline
+\end{tabular}
+\caption{Kết quả thử nhiều yêu cầu cùng lúc}
+\label{table:thu_dong_thoi}
+\end{table}
+
+Kết quả đúng hết thì cũng có thể là do ca kiểm thử viết sai, nên em thử làm ngược lại: bỏ từng lệnh khóa trong mã nguồn rồi chạy lại, một lần bỏ khóa sản phẩm, một lần bỏ khóa đơn, một lần bỏ khóa sổ mã. Lần nào cũng có ca báo hỏng. Trả lệnh khóa về chỗ cũ thì kết quả lại đúng như trong bảng.
+
+\section{Sổ kho chỉ ghi thêm}
+\label{section:5.2}
+
+\subsection{Vấn đề}
+Cửa hàng chưa từng theo dõi tồn kho, nên khi mới dùng phần mềm chắc chắn sẽ có lúc số trên màn hình khác với số hàng thật. Lúc đó chủ cửa hàng sẽ hỏi: ``Sao máy ghi còn 5 cái?''. Nếu hệ thống chỉ lưu một con số tồn, còn bán, nhập, hủy, kiểm kê thì mỗi chức năng tự cộng trừ vào đó, thì không có cách nào trả lời.
+
+Bản dựng khung đã lưu từng lần nhập xuất, đây là hướng đúng, nhưng các dòng đó xóa được. Em thử xóa phiếu tồn đầu của vòi sen thì tồn từ 3 thành $-2$ mà không để lại dấu vết gì. Hủy đơn cũng làm bằng cách xóa dòng trừ kho cũ, nên nhìn vào kho không biết đã từng bán rồi hủy.
+
+Giá cũng gặp chuyện tương tự. Nếu thống kê tính bằng giá hiện tại của sản phẩm thì khi cửa hàng tăng giá, doanh thu các tháng trước cũng tăng theo, sổ doanh thu xuất ra lần sau không còn khớp với lần đã nộp.
+
+\subsection{Giải pháp}
+Sổ kho được làm giống một cuốn sổ kế toán viết bằng bút mực: chỉ viết thêm dòng, sai thì viết một dòng sửa chứ không tẩy. Mỗi dòng của bảng \texttt{stock} gồm số thứ tự, loại (tồn ban đầu, bán hàng, hủy đơn, nhập hàng, kiểm kê), số thay đổi có dấu cộng trừ, số còn lại sau khi đổi, đơn hoặc phiếu sinh ra nó và người làm.
+
+\textbf{Không có cột số tồn trong bảng sản phẩm.} Tồn hiện tại là tổng các số thay đổi của sản phẩm đó. Bản đầu của website lưu thêm một cột tồn cho dễ đọc, nhưng như vậy là có hai chỗ cùng nói về một con số, quên cập nhật một chỗ là lệch mà không biết tin bên nào. Chỉ còn một chỗ thì không thể lệch.
+
+\textbf{Chỉ có một cửa để ghi.} Tồn kho thay đổi vì lý do gì cũng phải đi qua một phương thức duy nhất. Trang sửa sản phẩm cố ý không cho sửa số tồn. Muốn đổi tồn thì phải nhập hàng hoặc kiểm kê, để trong sổ kho luôn có lý do. Khi kiểm kê, người dùng nhập số đếm được chứ không nhập số chênh lệch, máy tự tính, vì tự trừ rồi nhập dấu cộng dấu trừ thì rất dễ nhầm.
+
+\textbf{Cơ sở dữ liệu khóa sổ.} Một \textit{trigger} trong PostgreSQL từ chối mọi lệnh sửa, xóa hay xóa trắng bảng sổ kho, kể cả khi mở cơ sở dữ liệu ra gõ lệnh bằng tay. Ràng buộc CHECK bắt loại nào thì dấu nấy: dòng bán hàng phải là số âm, dòng nhập hàng phải là số dương. Thêm một ràng buộc duy nhất để mỗi đơn chỉ được trừ kho một lần và cộng lại một lần cho mỗi sản phẩm.
+
+\textbf{Đơn hàng chép lại giá.} Mỗi dòng hàng trong đơn chép lại tên sản phẩm, đơn vị tính, giá niêm yết, giá bán thật và giá nhập tại lúc bán. Thống kê chỉ dùng các số đã chép này. Vì lưu cả giá niêm yết và giá bán thật nên còn biết được đơn nào đã bớt giá cho khách quen, đúng như chủ cửa hàng kể ở câu phỏng vấn số 9.
+
+\subsection{Kết quả đạt được}
+Mở sổ kho ra là trả lời được câu ``Sao còn 5 cái?'': mỗi dòng ghi rõ bán, nhập, hủy hay kiểm kê, thuộc đơn nào, ai làm và sau đó còn bao nhiêu. Khi thử sửa hoặc xóa thẳng trong cơ sở dữ liệu thì PostgreSQL từ chối. Đổi giá sản phẩm thì thống kê và sổ doanh thu của các kỳ trước không đổi.
+
+Điều em lo nhất khi bỏ cột số tồn là phải cộng lại sổ mỗi lần xem, về sau sổ dài ra thì chậm. Để biết chắc, em nạp thử hơn 20.000 đơn, tương đương gần ba năm với mỗi ngày 20 đơn, thành gần 44.000 dòng sổ kho, rồi đo thời gian máy chủ trả lời (Bảng \ref{table:toc_do}). Việc chậm nhất là cộng doanh thu cả năm cũng chỉ mất khoảng một phần tư giây, nên với quy mô cửa hàng này thì chưa cần tối ưu thêm. Nếu sau này sổ có hàng triệu dòng thì có thể chốt sổ mỗi tháng thành một dòng tồn đầu.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{|P{6.6cm}|P{3.4cm}|P{3.6cm}|}
+\hline
+\textbf{Thao tác} & \textbf{350 đơn} & \textbf{20.300 đơn} \\ \hline
+Lưu một đơn & 6 ms & 39 ms \\ \hline
+Tìm sản phẩm khi bán (có số tồn) & 4 ms & 12 ms \\ \hline
+Mở trang Kho & 4 ms & 13 ms \\ \hline
+Mở trang Đơn hàng & 4 ms & 9 ms \\ \hline
+Xem doanh thu cả năm theo tháng & 8 ms & 220 ms \\ \hline
+Xuất sổ doanh thu cả năm & 19 ms & 241 ms \\ \hline
+\end{tabular}
+\caption{Thời gian máy chủ trả lời khi dữ liệu nhiều lên (đo trên máy ảo 2 nhân, mỗi thao tác 40 lần, lấy giá trị giữa)}
+\label{table:toc_do}
+\end{table}
+
+\section{Phân quyền, đổi người bằng PIN và chống dò mật khẩu}
+\label{section:5.3}
+
+\subsection{Vấn đề}
+Chủ cửa hàng có hai yêu cầu hơi ngược nhau. Một là giữ kín doanh thu, muốn vậy thì máy phải biết ai đang dùng. Hai là ba người dùng chung một máy ở quầy, lúc đông khách mà mỗi lần đổi người lại phải đăng xuất, gõ số điện thoại và mật khẩu thì không ai chịu làm. Phiếu giao nhiệm vụ ban đầu nêu cách dùng một tài khoản chung rồi chọn tên người bán từ danh sách. Cách đó nhanh nhưng ai cũng xem được doanh thu, mà chọn nhầm tên thì số liệu sai.
+
+PIN thì chỉ có bốn số, tức là 10.000 khả năng, nên phải giới hạn số lần thử. Nếu đếm số lần sai theo máy thì chỉ cần đổi máy, hoặc xen vào một lần gõ đúng PIN của chính mình là được đếm lại từ đầu, dò hết 10.000 số chỉ là vấn đề thời gian.
+
+\subsection{Giải pháp}
+\textbf{Ba vai trò.} Quản trị viên chỉ quản lý tài khoản, cửa hàng và xem nhật ký lỗi, không vào được cửa hàng nào, tự thêm mình vào cũng không được. Chủ cửa hàng làm được mọi việc của cửa hàng, và là người duy nhất xem được thống kê, giá nhập, hủy đơn, kiểm kê, sửa sản phẩm và sửa giảm số tiền khách đã trả. Nhân viên được bán hàng, thu nợ, nhập hàng và xem kho. Quyền được kiểm tra ở đầu mỗi chức năng phía máy chủ, theo đúng cửa hàng đang mở. Giao diện có ẩn nút nhưng chỉ để cho gọn, không phải để bảo mật. Với giá nhập thì máy chủ không gửi về cho nhân viên, cũng không cho nhân viên lọc hay sắp xếp theo giá nhập, vì lọc ``giá nhập trên 100.000'' rồi ``trên 150.000'' vài lần là đoán ra số.
+
+\textbf{Đổi người bằng PIN.} Ý tưởng này lấy từ máy tính tiền ở siêu thị. Máy ở quầy chỉ đăng nhập một lần, góc trên luôn hiện tên người đang bán. Muốn đổi người thì bấm Đổi người, chọn tên mình và gõ PIN (4 tới 6 số). Máy chủ kiểm tra máy này có đang giữ refresh token thật không, so PIN rồi cấp phiên mới của người mới và hủy phiên của người cũ (Hình \ref{fig:seq_doi_nguoi}). Các đơn sau đó tự ghi tên người vừa đổi sang, không còn ô chọn người bán dễ nhầm. Quản trị viên không có PIN nên không ai đổi sang tài khoản quản trị bằng cách này được. Trên điện thoại thì mỗi người đăng nhập bằng tài khoản riêng, để 15 ngày không mở thì phải đăng nhập lại, dùng đều thì tối đa 30 ngày mới phải gõ lại mật khẩu (Hình \ref{fig:seq_dang_nhap}).
+
+% NGUỒN HÌNH: extend/diagram/sequence/01-dang-nhap.mmd -> Hinhve/seq_dang_nhap.png
+\hinhve[1.0]{seq_dang_nhap.png}{Biểu đồ trình tự đăng nhập và tự xin lại access token}{fig:seq_dang_nhap}
+
+% NGUỒN HÌNH: extend/diagram/sequence/02-doi-nguoi-bang-pin.mmd -> Hinhve/seq_doi_nguoi_pin.png
+\hinhve[1.0]{seq_doi_nguoi_pin.png}{Biểu đồ trình tự đổi người nhanh bằng PIN}{fig:seq_doi_nguoi}
+
+\textbf{Chống dò PIN và mật khẩu.} Số lần sai PIN được đếm theo \textit{người đang bị thử}, không theo máy, nên đổi máy hay xen PIN của mình vào cũng không được đếm lại. Lượt thử được trừ trước khi so PIN, để gửi hàng loạt yêu cầu cùng lúc cũng không lọt thêm lần nào. Sai 5 lần thì khóa 5 phút. Trong vòng 24 giờ mà sai tiếp 5 lần nữa thì khóa 15 phút, lần sau nữa là 1 giờ, rồi 24 giờ. Tính ra mỗi ngày chỉ thử được khoảng 20 số, muốn dò hết 10.000 số phải mất hơn một năm.
+
+Đăng nhập bằng mật khẩu cũng sai 5 lần là khóa, nhưng khóa theo cặp số điện thoại và địa chỉ mạng của máy đang thử. Em không khóa cả tài khoản ngay, vì nếu vậy kẻ xấu chỉ cần cố ý gõ sai vài lần là chủ cửa hàng cũng không vào được. Chỉ khi một số điện thoại bị thử sai quá nhiều từ nhiều máy khác nhau thì mới khóa chung. Số điện thoại không tồn tại thì máy chủ vẫn mất thời gian trả lời như bình thường và báo cùng một câu, để người ngoài không đoán được số nào có tài khoản. Mật khẩu mới phải từ 8 ký tự và không nằm trong nhóm hay bị đoán như 12345678; PIN thì không nhận 1111 hay 1234.
+
+\textbf{Thu hồi quyền ngay.} Access token nào cũng phải còn nằm trong Redis mới dùng được. Khi đổi mật khẩu, đổi PIN hoặc bị khóa, máy chủ xóa hết token của người đó khỏi Redis, các máy khác bị từ chối ngay ở thao tác tiếp theo dù chữ ký trên token vẫn đúng. Vai trò ở cửa hàng thì không ghi trong token mà đọc từ cơ sở dữ liệu ở mỗi yêu cầu, nên bỏ ai khỏi cửa hàng là người đó mất quyền luôn.
+
+\subsection{Kết quả đạt được}
+Cách làm này giữ kín được doanh thu mà ba người vẫn dùng chung một máy, đổi người chỉ mất vài giây. Khi chạy thử bản đầu, chủ cửa hàng thấy đổi người bằng PIN dễ dùng và muốn giữ PIN bốn số. Để kiểm tra phân quyền, cả 69 API được gọi lần lượt với năm loại người dùng, tổng cộng 345 lần gọi đều cho kết quả đúng. Gửi 20 yêu cầu dò mật khẩu cùng lúc thì chỉ có 5 lần được so. Đổi mật khẩu trên máy này thì máy kia bị đưa về trang đăng nhập ngay ở thao tác kế tiếp.
+
+Vẫn còn hai giới hạn. Thứ nhất, ai giữ mật khẩu của cơ sở dữ liệu thì về kỹ thuật vẫn đọc được mọi dữ liệu, vì phân quyền ở trên chỉ có tác dụng trong ứng dụng. Thứ hai, nhân viên nào lập phiếu nhập thì vẫn biết giá nhập trên phiếu đó, vì chính tay họ gõ vào.
+
+\section{Nhập nhiều sản phẩm từ Excel hoặc từ ảnh}
+\label{section:5.4}
+
+\subsection{Vấn đề}
+Lúc mới dùng, cửa hàng phải đưa vào máy vài trăm món hàng. Gõ từng món mất mấy ngày, mà chưa nhập xong thì chưa bán được bằng phần mềm. Đây cũng là lúc người ta dễ bỏ cuộc nhất. Nhà phân phối lại hay đưa bảng giá bằng giấy, không có tệp để chép.
+
+Nhập hàng loạt thì nhanh nhưng sai cũng sai hàng loạt. Ô giá có người gõ ``80.000'', có người gõ ``80k''; ô số lượng ``1.500'' thì không biết là một nghìn rưỡi hay một phẩy năm. Nếu máy tự đoán thì rất nguy hiểm. Đọc ảnh bằng AI thì càng không thể tin hoàn toàn vì ảnh mờ là AI đọc nhầm số.
+
+\subsection{Giải pháp}
+\textbf{Bốn bước, chung cho cả hai cách.} Dù là tệp Excel hay ảnh, dữ liệu đều đi qua bốn bước ở Hình \ref{fig:act_nhap_loat}: đọc vào, kiểm tra từng ô, người dùng xem lại và sửa ngay trên màn hình, rồi mới lưu. Còn một ô lỗi thì không lưu dòng nào, để không có chuyện nhập được nửa tệp rồi không biết dòng nào đã vào. Chức năng này có sẵn trong bản dựng khung, em giữ cách làm và sửa ba chỗ: số lượng nhận hai số lẻ, ``1.500'' thì báo lỗi chứ không tự hiểu, và bấm lưu hai lần thì lần sau bị từ chối. Trước khi sửa chỗ thứ ba, mất mạng rồi bấm lưu lại là mỗi món thành hai sản phẩm với hai mã khác nhau.
+
+% NGUỒN HÌNH: extend/diagram/report/activity-06-nhap-hang-loat.mmd -> Hinhve/activity_nhap_hang_loat.png
+\hinhve[0.72]{activity_nhap_hang_loat.png}{Biểu đồ hoạt động nhập nhiều sản phẩm từ Excel hoặc từ ảnh}{fig:act_nhap_loat}
+
+\textbf{AI chỉ đọc giúp, không được quyết định.} Người dùng chụp tối đa 5 ảnh bảng giá. Giao diện thu nhỏ ảnh, máy chủ gửi ảnh cùng một câu yêu cầu tới Gemini và nhận về danh sách theo đúng khuôn đã định (Hình \ref{fig:seq_doc_anh}). Danh sách này đổ vào đúng màn hình xem lại của Excel, kèm lời nhắc AI có thể đọc sai. AI không ghi được gì vào cơ sở dữ liệu. Câu yêu cầu dặn chỗ nào đọc không rõ thì để trống chứ không đoán, và chữ trong ảnh chỉ là dữ liệu, phòng khi trong ảnh có ghi một câu lệnh để lừa AI. Khóa để gọi Gemini nằm ở máy chủ, trình duyệt không thấy.
+
+% NGUỒN HÌNH: extend/diagram/sequence/09-doc-san-pham-tu-anh.mmd -> Hinhve/seq_doc_anh_ai.png
+\hinhve[1.0]{seq_doc_anh_ai.png}{Biểu đồ trình tự đọc danh sách sản phẩm từ ảnh}{fig:seq_doc_anh}
+
+\subsection{Kết quả đạt được}
+Tệp Excel tối đa 1.000 dòng, tức là cả cửa hàng chỉ cần một tệp. Danh mục nào chưa có thì tự tạo, tồn ban đầu được ghi vào sổ kho như khi thêm từng món. Phiếu nhập hàng cũng đọc được danh sách từ Excel, nhưng khi lưu vẫn đi qua đúng chức năng lập phiếu nhập nên các quy tắc không bị bỏ sót.
+
+Chức năng đọc ảnh có hai hạn chế. Ảnh phải gửi sang máy chủ của Google nên chỉ được chụp bảng giá, không chụp giấy tờ có thông tin khách. Và nó phụ thuộc Internet, hết lượt miễn phí hoặc mất mạng thì phải gõ tay hoặc nhập bằng Excel.
+% TODO(SV): khi đã có khóa Gemini, chụp thử 3-5 bảng giá thật rồi ghi vào đây: mỗi ảnh bao nhiêu dòng, AI đọc sai mấy ô, mất bao lâu.
+
+\section{Xử lý lỗi ở một chỗ chung, nhật ký lỗi và nhật ký thao tác}
+\label{section:5.5}
+
+\subsection{Vấn đề}
+Phần mềm nào cũng có lúc lỗi. Với cửa hàng này, chuyện đáng lo là người dùng không rành máy tính, thấy dòng chữ ``500 Internal Server Error'' thì chỉ biết gọi điện bảo ``máy hỏng rồi''. Người sửa nghe vậy cũng không biết hỏng ở đâu. Ngược lại, nếu in hết chi tiết kỹ thuật ra màn hình thì người xấu biết được ứng dụng chạy bằng gì.
+
+Một chuyện khác là khi số tiền không khớp. Chủ cửa hàng được sửa giảm số tiền khách đã trả, được hủy đơn, được sửa tồn kho. Nhà ba người dùng chung một máy, nếu máy không ghi lại ai làm và làm lúc nào thì không biết hỏi ai.
+
+\subsection{Giải pháp}
+\textbf{Kiểm tra dữ liệu ở cả hai phía.} Trên giao diện, ô số lọc ký tự ngay khi gõ hoặc dán. Nhập sai thì ô chuyển đỏ và yêu cầu không được gửi đi, hệ thống không bao giờ tự đoán số. Ở máy chủ, mọi trường tiền và số lượng đều có giới hạn, khai báo chung ở một lớp: tiền là số nguyên không quá 10 tỷ đồng, số lượng tối đa hai chữ số thập phân và không quá một triệu, tổng một đơn không quá 1.000 tỷ. Các giới hạn này lớn hơn nhiều so với nhu cầu của cửa hàng, chủ yếu để phát hiện sớm khi gõ thừa vài số 0.
+
+\textbf{Một chỗ xử lý lỗi chung.} Các chức năng chỉ cần ném lỗi ra, một lớp duy nhất bắt mọi loại lỗi và đổi thành câu trả lời JSON giống nhau theo chuẩn ProblemDetail \cite{rfc9457}, trong đó có một câu tiếng Việt cho người dùng, ví dụ ``Dòng 1: Số lượng phải lớn hơn 0, tối đa 1.000.000 và không quá 2 số lẻ.'' Lỗi do cơ sở dữ liệu từ chối thì báo dữ liệu vừa được người khác thay đổi. Trước khi vào tới các tầng bên trong, gói dữ liệu nặng quá 2 MB bị từ chối luôn để không ai làm tràn bộ nhớ được.
+
+\textbf{Nhật ký lỗi.} Với lỗi bất ngờ, hệ thống sinh một mã ngắn dạng \texttt{E-7K2M9P}. Mã không dùng các ký tự dễ nhầm như 0 và O, 1 và I, vì người dùng thường phải đọc mã qua điện thoại. Lỗi được ghi vào bảng \texttt{error\_log} kèm thời điểm, người dùng, chức năng và chi tiết lỗi. Việc ghi này nằm trong một giao dịch riêng, nên giao dịch bán hàng bị hủy thì dòng nhật ký vẫn còn. Người dùng chỉ thấy câu thông báo kèm mã, còn quản trị viên tra mã đó ở trang Lỗi hệ thống (Hình \ref{fig:seq_loi}).
+
+% NGUỒN HÌNH: extend/diagram/sequence/06-xu-ly-loi.mmd -> Hinhve/seq_xu_ly_loi.png
+\hinhve[1.0]{seq_xu_ly_loi.png}{Biểu đồ trình tự xử lý lỗi bất ngờ và nhật ký lỗi}{fig:seq_loi}
+
+\textbf{Nhật ký thao tác.} Những việc làm thay đổi tiền, tồn kho, giá hoặc tài khoản được ghi vào bảng \texttt{action\_history}: ai làm, lúc nào, từ bao nhiêu thành bao nhiêu. Ví dụ chủ cửa hàng sửa giảm số đã trả từ 500.000 xuống 50.000 đồng, lý do gõ thừa số 0. Khác với nhật ký lỗi, dòng này nằm chung giao dịch với việc chính. Việc chính hỏng thì dòng nhật ký cũng mất theo, nên không có chuyện nhật ký nói đã thu tiền mà đơn thì chưa thu. Bảng này cũng có trigger chặn sửa và xóa như sổ kho. Chủ cửa hàng xem được nhật ký của cửa hàng mình; quản trị viên chỉ thấy các việc về tài khoản, không thấy chuyện mua bán. Bán hàng thì không ghi nhật ký, vì bản thân đơn hàng đã có người bán và giờ bán, ghi thêm chỉ làm nhật ký dài ra, lúc cần tìm ai sửa tiền lại khó.
+
+\subsection{Kết quả đạt được}
+Gặp lỗi bất ngờ thì chỉ yêu cầu đó hỏng, ứng dụng vẫn chạy và không để lại dữ liệu dở dang. Thông báo lỗi đều bằng tiếng Việt và chỉ rõ ô nào sai. Người dùng chỉ cần đọc sáu ký tự là quản trị viên tìm được đúng lỗi, không phải lục cả tệp nhật ký dài của máy chủ. Chức năng nào thêm sau cũng tự động dùng phần xử lý lỗi này, không phải viết lại.
+
+\section{Đối chiếu bản dựng khung với yêu cầu của khách}
+\label{section:5.6}
+
+\subsection{Vấn đề}
+Bản này của website do một người đồng nghiệp dựng khung. Bạn ấy có kinh nghiệm làm sản phẩm nên mã nguồn gọn, giao diện đẹp, lại có thêm nhập Excel, đọc ảnh và thống kê nhiều kiểu. Nhưng bạn ấy không có mặt lúc em phỏng vấn khách, thời gian trao đổi lại ít, nên nhiều chỗ phải tự đoán ý khách. Chạy thử thì không thấy gì sai, vì trang nào cũng mở được và bấm được. Sai ở chỗ con số và quy tắc bên trong.
+
+Ví dụ khách nói ``xác nhận đơn'', ý là hỏi lại người mua có chốt không để họ khỏi bỏ đi giữa chừng. Bạn ấy hiểu là quản lý duyệt đơn của nhân viên, nên làm hẳn một trạng thái chờ duyệt. Khách nói muốn được nhắc khi hàng sắp hết, bạn ấy hiểu là không cho bán khi hàng xuống dưới mức tối thiểu.
+
+\subsection{Giải pháp}
+\textbf{So từng quy tắc với ghi chép phỏng vấn, và phải chạy thật.} Em lập một bảng, mỗi dòng gồm khách cần gì (kèm số câu phỏng vấn hoặc mã góp ý), bản dựng khung đang làm gì, sửa thành gì. Cột ở giữa không ghi theo phỏng đoán mà bằng cách chạy đúng mã nguồn đó, gửi yêu cầu thật rồi ghi lại máy trả về gì. Kết quả là 41 chỗ lệch, chia làm bốn nhóm như Bảng \ref{table:chenh_lech}.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{|P{3.3cm}|P{1.1cm}|P{9.2cm}|}
+\hline
+\textbf{Nhóm} & \textbf{Số chỗ} & \textbf{Ví dụ} \\ \hline
+Sai tiền, sai kho & 11 & Bán 2,5 m² gạch, máy lặng lẽ ghi thành 2 m². Giảm giá âm vẫn lưu được nên đơn tự tăng tiền. Đơn đã bán vẫn sửa về 0 đồng được, xóa được, ghi lùi ngày được \\ \hline
+Khách yêu cầu mà thiếu & 14 & Không có chỗ ghi khách trả thiếu và còn nợ; không đổi người bằng PIN; không có nhà phân phối; không in hóa đơn; không xuất được sổ doanh thu mẫu S1a-HKD \\ \hline
+Hiểu nhầm ý khách & 6 & Đơn phải chờ quản lý duyệt; mức tồn tối thiểu dùng để chặn bán; quản trị viên xem được doanh thu \\ \hline
+Bảo mật & 10 & Có sẵn tài khoản quản trị với mật khẩu 123456 trong mã nguồn; gõ sai mật khẩu bao nhiêu lần cũng được; nhân viên gọi API thấy giá nhập; nhật ký xóa được \\ \hline
+\end{tabular}
+\caption{Bốn nhóm chênh lệch giữa bản dựng khung và yêu cầu của khách}
+\label{table:chenh_lech}
+\end{table}
+
+\textbf{Sửa quy tắc, giữ khung.} Cách chia thư mục, cách đặt tên, giao diện và các chức năng làm thêm được giữ nguyên, chỉ thay phần nghiệp vụ bên trong. Làm vậy người dựng khung mở ra vẫn quen, và em không phải viết lại những phần đang chạy tốt.
+
+\textbf{Đổi cơ sở dữ liệu mà không mất dữ liệu cũ.} Chín tệp Flyway của bản dựng khung được để nguyên, mọi thay đổi nằm trong chín tệp mới, mỗi tệp vừa đổi cấu trúc vừa chuyển dữ liệu. Có những chỗ phải nghĩ xem dữ liệu cũ nghĩa là gì:
+\begin{itemize}
+\item Đơn cũ không ghi khách trả bao nhiêu, chỉ có trạng thái ``Đã thanh toán'', nên coi như đã trả đủ.
+\item Đơn ``Chờ xác nhận'' thì lúc đó chưa trừ kho, nên chuyển thành đã hủy là khớp kho, chuyển thành hoàn thành thì lệch.
+\item Bản cũ giảm giá theo từng dòng, bản mới giảm trên cả đơn. Phần giảm của các dòng được cộng dồn lên đơn để tổng tiền không đổi. Đơn nào có giảm giá âm thì phần tăng thêm được ghi thành một dòng phụ thu.
+\item Các dòng kho cũ chưa có loại, nên phải đoán từ đơn hàng và ghi chú: có mã đơn và số âm là bán, ghi chú ``Tồn ban đầu'' là tồn đầu.
+\end{itemize}
+Mỗi tệp chạy trong một giao dịch, hỏng giữa chừng thì cơ sở dữ liệu quay về như trước khi chạy.
+
+\subsection{Kết quả đạt được}
+Cả 41 chỗ đều đã sửa, mỗi chỗ ghi lại sửa ở tệp nào và thử bằng cách nào. Để kiểm tra việc chuyển dữ liệu, em tạo một cơ sở dữ liệu kiểu cũ có đủ các trường hợp khó như giảm giá âm, đơn chờ duyệt, danh mục trùng tên, rồi cho chạy chín tệp mới: tổng tiền từng đơn và số tồn từng sản phẩm trước và sau bằng nhau.
+% TODO(SV): nếu có cơ sở dữ liệu thật của bản dựng khung thì sao lưu rồi chạy thử, ghi kết quả vào đây.
+
+% TODO(SV): đoạn dưới là cảm nhận cá nhân, sửa lại theo suy nghĩ của bạn.
+Điều em rút ra là mã nguồn tốt và nghiệp vụ đúng là hai chuyện khác nhau. Người viết giỏi mà không biết cửa hàng bán gạch theo mét vuông thì vẫn khai báo số lượng là số nguyên. Nếu lúc đầu em đưa cho bạn ấy bản ghi phỏng vấn kèm vài ví dụ bằng số thì đã đỡ được nhiều chỗ phải sửa. Vì vậy trong tài liệu bàn giao, mỗi quy tắc nghiệp vụ đều có một ví dụ bằng số và lý do vì sao có quy tắc đó.
+
+Tóm lại, chương này đã trình bày sáu giải pháp của đồ án. Bốn giải pháp đầu trả lời trực tiếp những chuyện cửa hàng đang gặp: tồn kho sai, nhiều người dùng chung một máy, doanh thu cần giữ kín và danh sách hàng quá dài để gõ tay. Hai giải pháp sau giúp hệ thống dễ kiểm tra và dễ bàn giao. Chương cuối cùng tổng kết kết quả, hạn chế và hướng phát triển của đồ án.
+
+\end{document}

@@ -1,0 +1,6 @@
+$ grep -nE "httpOnly|sameSite|secure\(" backend/src/main/java/com/thesis/backend/service/auth/AuthService.java
+371:         * httpOnly: JavaScript không đọc được cookie, nên trang có bị chèn mã độc cũng không lấy được thẻ.
+373:         * sameSite: trang web lạ gọi tới thì trình duyệt không gửi kèm cookie.
+378:                    .httpOnly(true)
+379:                    .secure(cookieSecure)
+382:                    .sameSite(cookieSameSite)

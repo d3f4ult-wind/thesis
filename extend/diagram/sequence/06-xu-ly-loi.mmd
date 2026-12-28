@@ -1,0 +1,26 @@
+%%{init: {"theme":"neutral","themeVariables":{"noteBkgColor":"#f2f2f2","noteTextColor":"#000000","noteBorderColor":"#999999","actorLineColor":"#888888","signalColor":"#000000","signalTextColor":"#000000","actorTextColor":"#000000","labelTextColor":"#000000","loopTextColor":"#000000"},"sequence":{"mirrorActors":false,"actorMargin":14,"width":146,"height":68,"boxMargin":6,"noteMargin":8,"messageMargin":28,"wrap":true,"messageFontSize":18,"noteFontSize":17,"actorFontSize":18}}}%%
+%% SEQUENCE – XỬ LÝ LỖI BẤT NGỜ, NHẬT KÝ LỖI (Chương 5, mục 5.5 – Hình "seq_xu_ly_loi.png"). 28/12/2026.
+%% Khớp GlobalExceptionHandler, BaseController.handleException, ErrorLogService.create.
+sequenceDiagram
+    actor U as Người dùng
+    participant FE as Giao diện web
+    participant S as Controller, Service
+    participant H as Xử lý lỗi chung
+    participant E as ErrorLog Service
+    participant DB as PostgreSQL
+
+    U->>FE: Bấm lưu
+    FE->>S: Gọi API
+    S->>S: Có lỗi, giao dịch bị hủy hết
+    S->>H: Ném lỗi
+    alt Lỗi do dữ liệu hoặc nghiệp vụ (400, 403, 404, 409)
+        H-->>FE: Câu tiếng Việt nói rõ lý do
+        FE-->>U: Hiện đúng câu đó
+    else Lỗi bất ngờ của máy chủ (500)
+        H->>H: Tạo mã lỗi, ví dụ E-7K2M9P
+        H->>E: create(mã, người gặp, chức năng, lỗi)
+        E->>DB: Ghi nhật ký lỗi trong giao dịch riêng
+        H-->>FE: "Có lỗi xảy ra, dữ liệu chưa được lưu", kèm mã lỗi
+        FE-->>U: Hiện câu báo và mã để đọc cho quản trị viên
+    end
+    Note over U,FE: Không gọi được máy chủ thì giao diện báo mất kết nối, giỏ hàng vẫn còn

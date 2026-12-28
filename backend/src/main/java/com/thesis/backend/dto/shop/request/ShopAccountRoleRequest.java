@@ -11,6 +11,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import lombok.Data;
 
+/** Gán một người vào cửa hàng. roleCode là chuỗi 0 và 1, xem enum ERole: "11" là chủ, "01" là nhân viên. */
 @Data
 public class ShopAccountRoleRequest {
     @NotNull(message = ErrorMessage.SHOP_EMPTY_ACCOUNT)

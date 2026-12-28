@@ -1,5 +1,6 @@
 "use client";
 
+/** Hàng nút lọc nhanh theo danh mục ở màn hình bán hàng. */
 import { UNCATEGORIZED } from "@/components/products/use-products";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -42,7 +43,7 @@ export function CategoryFilter({ shopId, selectedId, onSelect }: CategoryFilterP
     <div
       role="group"
       aria-label="Lọc theo danh mục"
-      className="flex max-h-28 shrink-0 flex-wrap gap-2 overflow-y-auto border-b border-zinc-200 p-3"
+      className="flex max-h-36 shrink-0 flex-wrap gap-2 overflow-y-auto border-b border-zinc-200 p-3"
     >
       {options.map(({ id, name }) => {
         const isSelected = selectedId === id;

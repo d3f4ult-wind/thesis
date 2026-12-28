@@ -1,10 +1,14 @@
 "use client";
 
+/** Một người trong cửa hàng: tên, số điện thoại và vai trò. Mỗi người chỉ là chủ hoặc nhân viên, không có vai trò khác. */
 import { Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { hasRole, SHOP_ROLES, toggleRole } from "@/lib/roles";
+import { DEFAULT_ROLE_CODE, isManagerCode, MANAGER_ROLE_CODE, SHOP_ROLES } from "@/lib/roles";
+import { CONTROL_CLASS } from "@/components/ui/field";
+import { cn } from "@/lib/utils";
 
 interface ShopAccountRowProps {
+  name: string;
   phone: string;
   roleCode: string;
   disabled: boolean;
@@ -13,40 +17,49 @@ interface ShopAccountRowProps {
   onRemove: () => void;
 }
 
-export function ShopAccountRow({ phone, roleCode, disabled, children, onRoleChange, onRemove }: ShopAccountRowProps) {
+export function ShopAccountRow({
+  name,
+  phone,
+  roleCode,
+  disabled,
+  children,
+  onRoleChange,
+  onRemove,
+}: ShopAccountRowProps) {
+  const role = isManagerCode(roleCode) ? SHOP_ROLES[0] : SHOP_ROLES[1];
   return (
-    <li className="flex items-center gap-2 py-2.5">
-      <div className="min-w-0 flex-1 space-y-1.5">
-        <div className="flex flex-wrap items-center gap-1.5 text-sm font-medium tabular-nums">
-          {phone}
-          {children}
+    <li className="space-y-1.5 py-2.5">
+      <div className="flex items-center gap-2">
+        <div className="min-w-0 flex-1 text-sm">
+          <div className="flex flex-wrap items-center gap-1.5 font-medium">
+            <span className="break-words">{name}</span>
+            {children}
+          </div>
+          <div className="tabular-nums text-zinc-600">{phone}</div>
         </div>
-        <fieldset disabled={disabled} className="flex flex-wrap gap-x-4 gap-y-1">
-          <legend className="sr-only">Vai trò của {phone}</legend>
-          {SHOP_ROLES.map(({ index, label }) => (
-            <label key={index} className="flex cursor-pointer items-center gap-2 text-sm text-zinc-600">
-              <input
-                type="checkbox"
-                checked={hasRole(roleCode, index)}
-                onChange={() => onRoleChange(toggleRole(roleCode, index))}
-                className="size-4 accent-yellow-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-yellow-500"
-              />
-              {label}
-            </label>
-          ))}
-        </fieldset>
+        <select
+          aria-label={`Vai trò của ${name}`}
+          disabled={disabled}
+          value={isManagerCode(roleCode) ? MANAGER_ROLE_CODE : DEFAULT_ROLE_CODE}
+          onChange={(event) => onRoleChange(event.target.value)}
+          className={cn(CONTROL_CLASS, "h-9 px-2")}
+        >
+          <option value={MANAGER_ROLE_CODE}>{SHOP_ROLES[0].label}</option>
+          <option value={DEFAULT_ROLE_CODE}>{SHOP_ROLES[1].label}</option>
+        </select>
+        <Button
+          variant="ghost"
+          size="icon"
+          disabled={disabled}
+          title="Bỏ khỏi cửa hàng"
+          aria-label={`Bỏ ${name} khỏi cửa hàng`}
+          className="hover:bg-rose-50 hover:text-rose-700"
+          onClick={onRemove}
+        >
+          <Trash2 className="size-4" strokeWidth={1.75} aria-hidden />
+        </Button>
       </div>
-      <Button
-        variant="ghost"
-        size="icon"
-        disabled={disabled}
-        title="Xóa khỏi cửa hàng"
-        aria-label={`Xóa ${phone} khỏi cửa hàng`}
-        className="hover:bg-rose-50 hover:text-rose-700"
-        onClick={onRemove}
-      >
-        <Trash2 className="size-4" strokeWidth={1.75} aria-hidden />
-      </Button>
+      <p className="text-xs text-zinc-600">{role.description}</p>
     </li>
   );
 }

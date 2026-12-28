@@ -7,6 +7,7 @@ import com.thesis.backend.entity.account.Account;
 import jakarta.persistence.*;
 import lombok.*;
 
+/** Ai làm ở cửa hàng nào, với vai trò gì. Một người có thể làm ở nhiều cửa hàng. */
 @Entity
 @Table(name = "shop_account")
 @Getter

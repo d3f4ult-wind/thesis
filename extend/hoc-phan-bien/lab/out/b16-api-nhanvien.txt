@@ -1,0 +1,2 @@
+$ curl -s -w ' (%{http_code})' -H "Authorization: Bearer $VE_TI" "http://localhost:3000/statistic/revenue?shop_id=$QUAN&from_date=$NGAY&to_date=$NGAY"
+{"detail":"Bạn không có quyền làm việc này.","instance":"/statistic/revenue","status":403,"title":"Forbidden"} (403)

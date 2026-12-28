@@ -1,5 +1,9 @@
 "use client";
 
+/**
+ * Chọn nhiều sản phẩm để ngừng kinh doanh một lượt. Chọn sản phẩm gốc là chọn luôn các biến thể của nó.
+ * Đổi trang, đổi bộ lọc thì bỏ chọn hết ("scope" khác đi), để không lỡ tay ngừng những món không còn nhìn thấy.
+ */
 import { useState } from "react";
 import type { ProductRow } from "@/components/products/use-products";
 import type { Product } from "@/types/warehouse";

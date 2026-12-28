@@ -1,0 +1,9 @@
+$ grep -n getManagedShop backend/src/main/java/com/thesis/backend/service/statistic/StatisticService.java
+47: * THỐNG KÊ, chỉ chủ xem được. Mọi hàm đều gọi getManagedShop đầu tiên nên nhân viên gọi thẳng API cũng bị từ chối.
+62:        ShopServiceExtension.getManagedShop(_shopRepository, user, shopId);
+96:        ShopServiceExtension.getManagedShop(_shopRepository, user, shopId);
+111:        ShopServiceExtension.getManagedShop(_shopRepository, user, shopId);
+121:        ShopServiceExtension.getManagedShop(_shopRepository, user, shopId);
+138:        ShopServiceExtension.getManagedShop(_shopRepository, user, shopId);
+168:        ShopServiceExtension.getManagedShop(_shopRepository, user, shopId);
+177:        ShopServiceExtension.getManagedShop(_shopRepository, user, shopId);

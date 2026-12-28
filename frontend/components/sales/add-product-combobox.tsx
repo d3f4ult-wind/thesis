@@ -1,5 +1,6 @@
 "use client";
 
+/** Ô gõ để thêm món vào phiếu nhập: gõ tên hoặc mã, dùng phím mũi tên và Enter để chọn, không cần chuột. */
 import { useId, useState } from "react";
 import { Plus } from "lucide-react";
 import { ProductSummary } from "@/components/sales/product-summary";
@@ -10,14 +11,17 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { searchProducts } from "@/lib/products";
 import { useQuery } from "@/lib/use-query";
 import { cn } from "@/lib/utils";
-import type { Product } from "@/types/warehouse";
+import type { FilterItem } from "@/types/paging";
+import type { Product, ProductField } from "@/types/warehouse";
 
 interface AddProductComboboxProps {
   shopId: string;
+  /** Chỉ cho chọn những món thỏa điều kiện này, ví dụ đang kinh doanh. */
+  filters?: FilterItem<ProductField>[];
   onSelect: (product: Product) => void;
 }
 
-export function AddProductCombobox({ shopId, onSelect }: AddProductComboboxProps) {
+export function AddProductCombobox({ shopId, filters = [], onSelect }: AddProductComboboxProps) {
   const listId = useId();
   const query = useStockQuery();
   const [isOpen, setIsOpen] = useState(false);
@@ -25,7 +29,7 @@ export function AddProductCombobox({ shopId, onSelect }: AddProductComboboxProps
   const { keyword } = query.paging;
   const { data, error, isLoading, reload } = useQuery(
     `add-product:${shopId}:${JSON.stringify(query.paging)}`,
-    async (signal) => (keyword ? searchProducts(shopId, { filters: [], ...query.paging }, signal) : null),
+    async (signal) => (keyword ? searchProducts(shopId, { filters, ...query.paging }, signal) : null),
   );
   const text = query.text.trim();
   const isExpanded = isOpen && text !== "";

@@ -7,6 +7,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import lombok.Data;
 
+/** Thêm hoặc sửa một giá trị của thuộc tính. */
 @Data
 public class ProductAttributeValueRequest {
     @NotBlank(message = ErrorMessage.PRODUCT_ATTRIBUTE_VALUE_EMPTY)

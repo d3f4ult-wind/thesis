@@ -1,3 +1,4 @@
+/** Khung trắng có tiêu đề, dùng cho từng mục của trang sản phẩm. */
 import { useId } from "react";
 
 interface DetailCardProps {

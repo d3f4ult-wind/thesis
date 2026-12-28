@@ -1,0 +1,3 @@
+$ UPDATE account SET pin_hashed = 'x' WHERE is_admin;
+ERROR:  new row for relation "account" violates check constraint "chk_account_admin_no_pin"
+DETAIL:  Failing row contains (565121be-9a61-4949-b4d2-645ad6ee1c16, 0900000001, $2a$12$HNEk1KyWM0yZXmuy0u/ns.K5B7vULn.ugz/wgUxt5O0DetWqyXf.O, t, t, 2026-12-28 08:56:49.484035+07, 2026-12-28 08:56:49.484058+07, Quản trị viên, x).

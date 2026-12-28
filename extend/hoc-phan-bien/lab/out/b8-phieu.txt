@@ -1,0 +1,6 @@
+$ SELECT r.code, r.total_amount, d.product_name, d.quantity, d.cost_price FROM stock_receipt r JOIN stock_receipt_product d ON d.stock_receipt_id = r.id;
+   code   | total_amount |   product_name   | quantity | cost_price 
+----------+--------------+------------------+----------+------------
+ PN000001 |      1400000 | Ấm siêu tốc 1.7L |     5.00 |     280000
+(1 row)
+

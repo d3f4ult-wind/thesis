@@ -7,6 +7,7 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Embeddable;
 import lombok.*;
 
+/** Khoá chính gồm hai cột (sản phẩm, thuộc tính), nên mỗi biến thể chỉ có một giá trị cho mỗi thuộc tính. */
 @Embeddable
 @Data
 @NoArgsConstructor

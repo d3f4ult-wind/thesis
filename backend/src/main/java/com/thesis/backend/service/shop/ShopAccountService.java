@@ -6,7 +6,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import java.util.stream.Collectors;
 
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
@@ -37,6 +36,7 @@ import com.thesis.backend.shared.enums.ETypeReference;
 
 import lombok.RequiredArgsConstructor;
 
+/** Ai làm việc ở cửa hàng nào, với vai trò gì. Chỉ quản trị viên được đổi, và mọi lần đổi đều ghi nhật ký. */
 @Service
 @RequiredArgsConstructor
 public class ShopAccountService {
@@ -70,13 +70,15 @@ public class ShopAccountService {
 
             if (roleCode == null) {
                 _shopAccountRepository.delete(shopAccount);
-                _actionHistoryService.create(user, shop, ETypeReference.SHOP, ActionMessage.DELETE, oldInfo);
+                _actionHistoryService.create(user, shop, ETypeReference.SHOP, shop.getId(),
+                        ActionMessage.SHOP_ACCOUNT_REMOVE, oldInfo);
                 continue;
             }
 
             shopAccount.setRoleCode(roleCode);
             _shopAccountRepository.save(shopAccount);
-            _actionHistoryService.create(user, shop, ETypeReference.SHOP, ActionMessage.UPDATE,
+            _actionHistoryService.create(user, shop, ETypeReference.SHOP, shop.getId(),
+                    ActionMessage.SHOP_ACCOUNT_UPDATE,
                     ActionHistoryServiceExtension.toUpdateDetail(oldInfo,
                             ShopAccountServiceExtension.toHistoryInfo(shopAccount)));
         }
@@ -94,8 +96,13 @@ public class ShopAccountService {
 
         for (UUID accountId : roleCodes.keySet()) {
             ShopAccount shopAccount = newAccounts.get(accountId);
+            // Quản trị viên không được vào cửa hàng: vào được là xem được doanh thu, mà doanh thu chỉ chủ mới được xem
+            if (shopAccount.getAccount().getIsAdmin()) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, ErrorMessage.SHOP_ADMIN_NOT_ALLOWED);
+            }
             _shopAccountRepository.save(shopAccount);
-            _actionHistoryService.create(user, shop, ETypeReference.SHOP, ActionMessage.CREATE,
+            _actionHistoryService.create(user, shop, ETypeReference.SHOP, shop.getId(),
+                    ActionMessage.SHOP_ACCOUNT_ADD,
                     ShopAccountServiceExtension.toHistoryInfo(shopAccount));
         }
 
@@ -122,14 +129,16 @@ public class ShopAccountService {
         }
 
         public static String toHistoryInfo(ShopAccount shopAccount) {
-            String roles = Arrays.stream(ERole.values())
-                    .filter(role -> RoleService.hasRole(shopAccount.getRoleCode(), role))
+            // Chủ có cả hai vai trò ("11"), nhưng ghi nhật ký thì chỉ cần ghi vai trò cao nhất cho dễ đọc
+            String role = Arrays.stream(ERole.values())
+                    .filter(item -> RoleService.hasRole(shopAccount.getRoleCode(), item))
                     .map(ERole::getComment)
-                    .collect(Collectors.joining(", "));
+                    .findFirst()
+                    .orElse("không có");
 
             return String.join("\n",
-                    "Tài khoản: " + shopAccount.getAccount().getPhone(),
-                    "Role: " + (roles.isEmpty() ? "Không có" : roles));
+                    "Tài khoản: " + shopAccount.getAccount().getName() + " (" + shopAccount.getAccount().getPhone() + ")",
+                    "Vai trò: " + role);
         }
     }
 }

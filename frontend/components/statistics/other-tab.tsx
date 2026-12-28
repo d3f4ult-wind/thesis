@@ -1,5 +1,6 @@
 "use client";
 
+/** Thống kê theo người bán, theo trạng thái đơn, theo giờ và theo thứ trong tuần. */
 import { Users } from "lucide-react";
 import { OrderStatusBadge } from "@/components/sales/order-status-badge";
 import { useShop } from "@/components/shops/shop-context";
@@ -29,28 +30,31 @@ export function OtherTab({ range }: { range: DateRange }) {
   const { shop } = useShop();
   const scope = `${shop.id}:${range.from}:${range.to}`;
   const accounts = useQuery(`statistic-accounts:${scope}`, (signal) => getAccountStatistics(shop.id, range, signal));
-  const revenue = useQuery(`statistic-statuses:${scope}`, (signal) => getRevenueStatistic(shop.id, range, signal));
+  const revenue = useQuery(`statistic-statuses:${scope}`, (signal) =>
+    getRevenueStatistic(shop.id, range, "", signal),
+  );
   const times = useQuery(`statistic-times:${scope}`, (signal) => getTimeStatistic(shop.id, range, signal));
 
   return (
     <>
-      <StatisticSection title="Theo nhân viên" result={accounts}>
+      <StatisticSection title="Theo người bán" result={accounts}>
         {(items) => {
           const total = items.reduce((sum, item) => sum + item.revenue, 0);
           return items.length === 0 ? (
             <StateMessage
               icon={Users}
-              title="Chưa có đơn đã thanh toán"
+              title="Chưa bán đơn nào"
               description="Thử chọn khoảng thời gian khác."
             />
           ) : (
             <StatisticTable
-              columns={["Nhân viên", "Số đơn", "Doanh thu", "Lợi nhuận", "Tỷ trọng doanh thu"]}
+              columns={["Người bán", "Số đơn", "Doanh thu", "Lãi gộp", "Tỷ trọng doanh thu"]}
               rows={items.map((item) => ({
                 key: item.account_phone,
                 cells: [
-                  <span key="phone" className="tabular-nums">
-                    {item.account_phone}
+                  <span key="name">
+                    <span className="font-medium">{item.account_name}</span>{" "}
+                    <span className="text-xs tabular-nums text-zinc-600">{item.account_phone}</span>
                   </span>,
                   formatNumber(item.order_count),
                   formatNumber(item.revenue),
@@ -68,16 +72,16 @@ export function OtherTab({ range }: { range: DateRange }) {
           const total = statuses.reduce((sum, item) => sum + item.order_count, 0);
           return (
             <StatisticTable
-              columns={["Trạng thái", "Số đơn", "Tỷ lệ"]}
+              columns={["Trạng thái", "Số đơn", "Tổng tiền", "Tỷ lệ số đơn"]}
               rows={statuses.map((item) => ({
                 key: item.status,
                 cells: [
                   <OrderStatusBadge key="status" status={item.status} />,
                   formatNumber(item.order_count),
+                  formatNumber(item.total_amount),
                   <RatioBar key="ratio" value={item.order_count} total={total} />,
                 ],
               }))}
-              footer={["Tổng", formatNumber(total), ""]}
             />
           );
         }}

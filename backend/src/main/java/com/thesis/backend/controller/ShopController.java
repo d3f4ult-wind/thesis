@@ -5,7 +5,6 @@ import java.util.UUID;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import com.thesis.backend.dto.history.request.ActionHistoryDeleteRequest;
 import com.thesis.backend.dto.history.response.ActionHistoryResponse;
 import com.thesis.backend.dto.shop.request.ShopUpdateRequest;
 import com.thesis.backend.dto.shop.response.ShopResponse;
@@ -18,6 +17,7 @@ import com.thesis.backend.shared.filter.TableFilterRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
+/** Địa chỉ API của cửa hàng mà mình làm việc: danh sách, sửa thông tin in hoá đơn, nhật ký thao tác. */
 @RestController
 @RequestMapping("/shop")
 @RequiredArgsConstructor
@@ -42,12 +42,5 @@ public class ShopController extends BaseController {
             @PathVariable UUID id,
             @Valid @RequestBody TableFilterRequest request) {
         return ResponseEntity.ok(_actionHistoryService.search(getUserHeader(), id, request));
-    }
-
-    @PostMapping("/{id}/history/delete")
-    public ResponseEntity<Boolean> deleteHistory(
-            @PathVariable UUID id,
-            @Valid @RequestBody ActionHistoryDeleteRequest request) {
-        return ResponseEntity.ok(_actionHistoryService.deleteAll(getUserHeader(), id, request));
     }
 }

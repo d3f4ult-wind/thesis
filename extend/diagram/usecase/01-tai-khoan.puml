@@ -1,0 +1,67 @@
+@startuml
+' Phân hệ Tài khoản, đăng nhập và cửa hàng – sinh từ gen_usecase.py (bố cục PlantUML tự sắp, có thể khác file .drawio)
+left to right direction
+skinparam defaultFontName "DejaVu Sans"
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam usecase {
+  BackgroundColor white
+  BorderColor black
+}
+skinparam actorStyle stick
+
+actor "Người dùng" as ND
+actor "Nhân viên" as NV
+rectangle "Phân hệ Tài khoản, đăng nhập và cửa hàng" {
+  package "Đăng nhập và đổi người" {
+    usecase "Đăng nhập bằng số điện thoại" as DN
+    usecase "Đăng xuất" as DX
+    usecase "Đổi mật khẩu của mình" as DMK
+    usecase "Đổi PIN của mình" as DPIN
+    usecase "Đổi người nhanh bằng PIN" as DOI
+    usecase "Xác thực số điện thoại và mật khẩu" as XT
+    usecase "Chọn cửa hàng" as CHON
+    usecase "Khóa tạm khi sai 5 lần" as KHOADN
+    usecase "Kiểm tra PIN" as KTPIN
+    usecase "Khóa PIN khi sai 5 lần" as KHOAPIN
+  }
+  package "Quản trị hệ thống" {
+    usecase "Tạo tài khoản, đặt PIN" as TAO
+    usecase "Sửa tên, số điện thoại" as SUA
+    usecase "Khóa / mở khóa tài khoản" as KHOA
+    usecase "Đặt lại mật khẩu / PIN" as RS
+    usecase "Quản lý tài khoản (xem danh sách)" as QL
+    usecase "Tạo, sửa cửa hàng" as TCH
+    usecase "Gán người làm, chọn vai trò" as GAN
+    usecase "Quản lý cửa hàng (xem danh sách)" as QLCH
+    usecase "Đánh dấu lỗi đã xử lý / mở lại" as DXL
+    usecase "Xem nhật ký tài khoản" as NKT
+    usecase "Xem nhật ký lỗi hệ thống" as NKL
+  }
+}
+actor "Quản trị viên" as AD
+
+ND -- DN
+ND -- DX
+ND -- DMK
+NV -- DPIN
+NV -- DOI
+QL -- AD
+QLCH -- AD
+NKL -- AD
+NKT -- AD
+NV --|> ND
+AD --|> ND
+DN ..> XT : <<include>>
+KHOADN ..> XT : <<extend>>
+CHON ..> DN : <<extend>>
+DOI ..> KTPIN : <<include>>
+KHOAPIN ..> KTPIN : <<extend>>
+TAO ..> QL : <<extend>>
+SUA ..> QL : <<extend>>
+KHOA ..> QL : <<extend>>
+RS ..> QL : <<extend>>
+TCH ..> QLCH : <<extend>>
+GAN ..> QLCH : <<extend>>
+DXL ..> NKL : <<extend>>
+@enduml

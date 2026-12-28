@@ -1,5 +1,6 @@
 "use client";
 
+/** Ô nhập số có dấu chấm hàng nghìn khi rời ô. Đặt decimals = 2 thì nhận số lẻ, gõ dấu chấm hay phẩy đều được. */
 import { useState, type ComponentProps } from "react";
 import { CONTROL_CLASS } from "@/components/ui/field";
 import { cn, formatNumber } from "@/lib/utils";

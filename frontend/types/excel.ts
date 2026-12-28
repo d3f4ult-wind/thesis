@@ -1,5 +1,7 @@
-export type ExcelImportType = "PRODUCT" | "STOCK_IMPORT" | "STOCK_EXPORT";
-export type ExcelColumnType = "TEXT" | "NUMBER" | "BOOLEAN";
+/** Nhập từ Excel: danh sách sản phẩm (PRODUCT) và hàng nhà phân phối vừa chở tới (STOCK_RECEIPT). */
+
+export type ExcelImportType = "PRODUCT" | "STOCK_RECEIPT";
+export type ExcelColumnType = "TEXT" | "NUMBER" | "BOOLEAN" | "DECIMAL";
 
 export interface ExcelColumn {
   name: string;

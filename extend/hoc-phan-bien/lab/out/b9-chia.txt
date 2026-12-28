@@ -1,0 +1,7 @@
+$ SELECT d.product_name, d.line_total, round(20000 * sum(d.line_total) OVER (ORDER BY d.sort_order) / 1580000) AS giam_cong_don FROM sale_order_product d JOIN sale_order o ON o.id = d.sale_order_id WHERE o.code = 'DH000001';
+     product_name      | line_total | giam_cong_don 
+-----------------------+------------+---------------
+ Ấm siêu tốc 1.7L      |     600000 |          7595
+ Gạch thẻ ốp trang trí |     980000 |         20000
+(2 rows)
+

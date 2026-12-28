@@ -9,6 +9,7 @@ import org.springframework.data.domain.Sort;
 import com.thesis.backend.shared.filter.FilterConfig;
 import com.thesis.backend.shared.filter.FilterField;
 
+/** Khai báo các cột được lọc, tìm và sắp xếp ở danh sách cửa hàng. */
 public final class ShopFilterConfig {
     public static final FilterConfig CONFIG = new FilterConfig(
             Map.of(

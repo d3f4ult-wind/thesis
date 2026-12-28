@@ -1,0 +1,27 @@
+%%{init: {"theme":"neutral","themeVariables":{"fontSize":"17px","primaryColor":"#ffffff","primaryBorderColor":"#333333","primaryTextColor":"#000000","lineColor":"#333333","edgeLabelBackground":"#ffffff"},"flowchart":{"nodeSpacing":34,"rankSpacing":26,"padding":8,"wrappingWidth":420,"curve":"linear"}}}%%
+%% ACTIVITY – NHẬP NHIỀU SẢN PHẨM TỪ EXCEL HOẶC TỪ ẢNH (Chương 5, mục 5.4 – Hình "activity_nhap_hang_loat.png"). 27/12/2026.
+%% Khớp ExcelImportService (read, check, importProducts) và ProductAiService.readImages. Chỉ chủ cửa hàng.
+%% Ô nền xám = việc máy tự làm.
+%% Ký hiệu UML: chấm đen = bắt đầu, vòng tròn đôi = kết thúc, hình thoi = rẽ nhánh (điều kiện ghi trong ngoặc vuông trên mũi tên).
+flowchart TD
+    S(( )) --> T{ }
+    T -- "[tệp Excel]" --> A1[Tải tệp mẫu, điền rồi chọn tệp]
+    T -- "[ảnh bảng giá]" --> A2[Chọn tối đa 5 ảnh]
+    A1 --> B1[Máy chủ đọc từng dòng trong tệp]
+    A2 --> B2[Gửi ảnh cho Gemini đọc,<br/>nhận về danh sách]
+    B1 & B2 --> C[Kiểm tra từng ô, đánh dấu ô sai]
+    C --> R[Xem lại trên màn hình, sửa hoặc bỏ dòng]
+    R --> L[Bấm Lưu, máy chủ kiểm tra lại từ đầu]
+    L --> D{ }
+    D -- "[còn ô sai]" --> C
+    D -- "[đúng hết]" --> F[Lưu tất cả trong một giao dịch:<br/>danh mục mới, sản phẩm, tồn ban đầu, nhật ký] --> Z(((" ")))
+    classDef may fill:#e6e6e6,stroke:#333,color:#000
+    classDef nguoi fill:#ffffff,stroke:#333,color:#000
+    classDef re fill:#ffffff,stroke:#333
+    classDef dau fill:#000,stroke:#000
+    classDef cuoi fill:#ffffff,stroke:#000,stroke-width:2px
+    class A1,A2,R nguoi
+    class B1,B2,C,L,F may
+    class T,D re
+    class S dau
+    class Z cuoi

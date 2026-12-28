@@ -9,13 +9,16 @@ import com.thesis.backend.shared.constant.ErrorMessage;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Size;
 import lombok.Getter;
 import lombok.Setter;
 
+/** Phần chung của mọi yêu cầu xem danh sách: trang mấy, mỗi trang bao nhiêu dòng, lọc và xếp theo gì. */
 @Getter
 @Setter
 public class PagingRequest {
     @Valid
+    @Size(max = 20, message = ErrorMessage.FILTER_TOO_MANY)
     @JsonProperty("filters")
     private List<FilterItem> filters = new ArrayList<>();
 

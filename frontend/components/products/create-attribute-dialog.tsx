@@ -1,5 +1,6 @@
 "use client";
 
+/** Thêm một thuộc tính kèm luôn các giá trị, mỗi dòng một giá trị. Giá trị gõ trùng thì chỉ lấy một. */
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { TextAreaField, TextField } from "@/components/ui/field";

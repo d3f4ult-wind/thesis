@@ -1,0 +1,30 @@
+%%{init: {"theme":"neutral","themeVariables":{"fontSize":"17px","primaryColor":"#ffffff","primaryBorderColor":"#333333","primaryTextColor":"#000000","lineColor":"#333333","edgeLabelBackground":"#ffffff"},"flowchart":{"nodeSpacing":34,"rankSpacing":26,"padding":8,"wrappingWidth":420,"curve":"linear"}}}%%
+%% ACTIVITY – XỬ LÝ LƯU ĐƠN PHÍA MÁY CHỦ (Chương 2, đặc tả UC-B01 – Hình "activity_xac_nhan_don.png"). 27/12/2026.
+%% Khớp SaleOrderService.create. Toàn bộ trong MỘT giao dịch; lỗi ở bất kỳ bước nào thì hủy hết (rollback).
+%% Ký hiệu UML: chấm đen = bắt đầu, vòng tròn đôi = kết thúc, hình thoi = rẽ nhánh (điều kiện ghi trong ngoặc vuông trên mũi tên).
+flowchart TD
+    S(( )) --> V[Kiểm tra quyền ở cửa hàng<br/>và dữ liệu gửi lên]
+    V --> D0{ }
+    D0 -- "[sai]" --> R
+    D0 -- "[hợp lệ]" --> D[Khóa sổ mã của cửa hàng, lấy mã đơn,<br/>rồi tìm đơn đã lưu với cùng mã giỏ]
+    D --> D1{ }
+    D1 -- "[đã có đơn]" --> X0[Trả lại đơn đã lưu] --> E2
+    D1 -- "[chưa có]" --> L[Khóa các sản phẩm theo mã tăng dần,<br/>rồi mới đọc số tồn từ sổ kho]
+    L --> D2{ }
+    D2 -- "[ngừng kinh doanh, hoặc<br/>thiếu hàng mà không chọn Vẫn bán]" --> R
+    D2 -- "[đủ hàng, hoặc chọn Vẫn bán]" --> T[Chép tên, đơn vị, ba loại giá vào từng dòng,<br/>tự tính thành tiền và tổng đơn]
+    T --> D3{ }
+    D3 -- "[giảm giá hoặc tiền trả<br/>lớn hơn mức cho phép]" --> R
+    D3 -- "[hợp lý]" --> SV[Lưu đơn và các dòng hàng]
+    SV --> SK[Mỗi món thêm một dòng trừ vào sổ kho]
+    SK --> C[Chốt giao dịch] --> E2(((" ")))
+    R[Hủy giao dịch, không lưu gì,<br/>báo lý do cho người bán] --> E1(((" ")))
+    classDef may fill:#e6e6e6,stroke:#333,color:#000
+    classDef nguoi fill:#ffffff,stroke:#333,color:#000
+    classDef re fill:#ffffff,stroke:#333
+    classDef dau fill:#000,stroke:#000
+    classDef cuoi fill:#ffffff,stroke:#000,stroke-width:2px
+    class V,D,X0,L,T,SV,SK,C,R nguoi
+    class D0,D1,D2,D3 re
+    class S dau
+    class E1,E2 cuoi

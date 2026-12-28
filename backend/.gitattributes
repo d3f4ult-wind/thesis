@@ -1,2 +1,4 @@
 /mvnw text eol=lf
 *.cmd text eol=crlf
+# Linux trong container không đọc được file .sh xuống dòng kiểu Windows
+*.sh text eol=lf

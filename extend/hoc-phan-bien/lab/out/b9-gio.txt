@@ -1,0 +1,6 @@
+$ SELECT timestamptz '2026-12-28 06:30+07' AT TIME ZONE 'UTC' AS gio_utc, timestamptz '2026-12-28 06:30+07' AT TIME ZONE 'Asia/Ho_Chi_Minh' AS gio_viet_nam;
+       gio_utc       |    gio_viet_nam     
+---------------------+---------------------
+ 2026-12-27 23:30:00 | 2026-12-28 06:30:00
+(1 row)
+

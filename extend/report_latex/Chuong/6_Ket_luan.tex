@@ -1,0 +1,25 @@
+\documentclass[../DoAn.tex]{subfiles}
+\begin{document}
+% =====================================================================
+% CHƯƠNG 6 – KẾT LUẬN VÀ HƯỚNG PHÁT TRIỂN. Bản cho nhánh main, viết ngày 28/12/2026.
+% Nguồn hạn chế: extend/nghiep-vu/NGHIEP_VU.md mục 7, extend/BAO_MAT.md mục 4, extend/NHAT_KY_SUA_DOI.md mục 8.
+% =====================================================================
+
+\section{Kết luận}
+
+So với KiotViet hay Sapo, hệ thống của đồ án có ít chức năng hơn nhiều: không quản lý khách hàng, khuyến mãi, bán nhiều kênh hay hóa đơn điện tử. Em cố ý làm như vậy vì đồ án chỉ làm những gì cửa hàng đang cần. Đổi lại, hệ thống có vài thứ hợp với riêng cửa hàng này, gồm đổi người bán bằng PIN trên máy dùng chung, thấy số tồn ngay khi lập đơn, che giá nhập trước mặt khách và sổ doanh thu theo mẫu dành cho hộ kinh doanh. So với ghi sổ tay thì cửa hàng đỡ được việc nhớ giá, tính tiền, tìm lại đơn cũ và cộng số liệu, và quan trọng nhất là biết trong kho còn bao nhiêu hàng.
+
+Đồ án đã làm được các việc sau: (i) khảo sát cửa hàng qua hai buổi phỏng vấn và viết thành yêu cầu có ghi rõ nguồn; (ii) phân tích thiết kế với biểu đồ use case, biểu đồ hoạt động, biểu đồ trình tự và cơ sở dữ liệu mười sáu bảng; (iii) làm ra website có đủ các chức năng trong phiếu giao nhiệm vụ; (iv) cho chủ cửa hàng chạy thử bản đầu, nhận năm góp ý và làm theo cả năm; (v) đối chiếu bản dựng khung với yêu cầu của khách, tìm ra và sửa 41 chỗ lệch mà vẫn giữ được dữ liệu cũ; (vi) kiểm thử với 85 ca tự động, trong đó có các ca nhiều người bấm cùng lúc và ca thử quyền của cả 69 API; (vii) đóng gói để cài lên máy mới bằng một lệnh; và (viii) viết tài liệu để người khác tiếp nhận được. Trong đó, phần em làm kỹ nhất là giữ cho số tiền và số tồn kho luôn đúng khi nhiều người cùng bán (Chương \ref{chapter:SolutionAndContribution}).
+
+Đồ án vẫn còn những chỗ chưa làm được. Thứ nhất, bản hiện tại chưa được cửa hàng dùng hằng ngày, nên em chưa biết cả ba người có quen tay không, chữ trên màn hình có vừa mắt bố mẹ không. Hóa đơn chưa được in thử trên máy in thật. Thứ hai, vài nghiệp vụ còn làm đơn giản. Phiếu nhập đã lưu thì không hủy được, nhập sai phải sửa bằng kiểm kê. Hủy đơn thì phải hủy cả đơn, khách trả lại một món thì phải hủy rồi lập đơn mới. Giá nhập lấy theo lần nhập gần nhất nên lãi gộp chỉ là con số ước lượng. Hệ thống chưa có danh sách khách hàng, muốn biết một người nợ tổng cộng bao nhiêu thì phải tìm theo tên rồi tự cộng. Thứ ba, về kỹ thuật, bộ cài chưa kèm sẵn HTTPS nên chưa dùng được từ xa, chưa có sao lưu tự động, đăng nhập mới có một lớp là mật khẩu, và lỗi hệ thống được ghi lại nhưng chưa tự báo cho quản trị viên. Hệ thống phải chạy năm phần cùng lúc nên tốn bộ nhớ hơn bản đầu.
+% TODO(SV): sau khi triển khai và dùng thử thật tại cửa hàng, cập nhật đoạn trên (bỏ ý "chưa được dùng hằng ngày", thêm kết quả).
+
+Qua đồ án, em rút ra ba bài học. Bài học đầu tiên là chạy được chưa có nghĩa là đúng. Bản dựng khung bấm vào đâu cũng chạy, nhưng chỉ cần bán 2,5 m² gạch là sai. Nếu không ngồi so từng con số với lời khách kể thì có lẽ tới lúc cửa hàng dùng thật mới phát hiện. Bài học thứ hai là hiểu đúng khách hàng cần gì quan trọng hơn làm thật nhiều chức năng, và cái mình hiểu thì phải viết ra cho người làm cùng, không thể nghĩ là họ cũng biết. Bài học thứ ba là nên thử những tình huống xấu như hai người bấm cùng lúc, mạng bị đứt, có người cố ý phá, vì tự bấm một mình thì không bao giờ gặp.
+
+\section{Hướng phát triển}
+
+Trước mắt, em muốn hoàn thiện những phần đã làm: (i) cho cả ba người trong cửa hàng dùng thử bản này, in thử trên máy in thật rồi sửa theo góp ý; (ii) triển khai theo cách chủ cửa hàng chọn, kèm HTTPS và lịch sao lưu mỗi đêm; (iii) hủy phiếu nhập và trả lại từng món trong đơn; (iv) tự gửi tin nhắn cho quản trị viên khi có lỗi; và (v) nâng cấp thư viện, vì Spring Boot 4.0 hết thời gian hỗ trợ miễn phí vào cuối năm 2026, trước khi dùng lâu dài nên chuyển lên bản mới hơn.
+
+Xa hơn, nếu cửa hàng có nhu cầu thì có thể làm thêm: danh sách khách hàng kèm tổng nợ; tính giá vốn bình quân để lãi gộp sát hơn; quét mã vạch bằng camera điện thoại; kết nối hóa đơn điện tử nếu cửa hàng thuộc diện phải dùng; và cho bán khi mất mạng rồi đồng bộ sau. Tuy vậy em nghĩ những thứ này chỉ nên làm khi cửa hàng thật sự cần, để phần mềm không trở nên quá nhiều chức năng như phần mềm cửa hàng đã bỏ.
+
+\end{document}

@@ -11,6 +11,7 @@ import com.thesis.backend.shared.controller.BaseController;
 
 import lombok.RequiredArgsConstructor;
 
+/** Địa chỉ API xem thông tin của chính mình. Tạo và sửa tài khoản nằm ở AdminController. */
 @RestController
 @RequestMapping("/account")
 @RequiredArgsConstructor

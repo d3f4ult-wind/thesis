@@ -1,0 +1,3 @@
+$ INSERT INTO stock (shop_id, product_id, account_id, type, amount, balance) SELECT shop_id, product_id, account_id, 1, 5, 17 FROM stock LIMIT 1;
+ERROR:  new row for relation "stock" violates check constraint "chk_stock_type"
+DETAIL:  Failing row contains (9df83fdd-3b3f-40c2-b479-8c4467b96069, 460d1109-a15c-4bcc-8c42-15bcdb170292, 665aa837-5197-47bd-84db-93fcc64d0917, 0c670c59-c759-407d-8b37-d84f42139886, null, 5.00, null, 2026-12-28 09:44:07.262948+07, 80016, 1, 17.00, null).

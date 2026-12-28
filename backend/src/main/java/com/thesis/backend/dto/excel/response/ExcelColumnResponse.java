@@ -5,6 +5,7 @@ import com.thesis.backend.shared.enums.EExcelColumnType;
 
 import lombok.*;
 
+/** Mô tả một cột, để giao diện biết tiêu đề, kiểu dữ liệu và cột nào bắt buộc. */
 @Data
 @Builder
 @AllArgsConstructor

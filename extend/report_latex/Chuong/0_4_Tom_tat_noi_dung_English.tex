@@ -1,0 +1,15 @@
+\documentclass[../DoAn.tex]{subfiles}
+\begin{document}
+
+\begin{center}
+    \Large{\textbf{ABSTRACT}}\\
+\end{center}
+\vspace{1cm}
+% Mục không bắt buộc. Nếu không muốn trình bày, xoá dòng \subfile{Chuong/0_4_...} trong DoAn.tex.
+Many small family shops in Vietnam still write their goods and sales in paper notebooks. The shop studied in this thesis, which sells building materials and plumbing goods, works the same way: three family members sell together, each product group has its own notebook, prices are remembered by heart, and nobody knows exactly how many items are left in stock. The shop once tried a commercial sales program but stopped using it, because it had too many features and only one of the three people could use it.
+
+This thesis builds a website for this shop, following what the owner confirmed. The server is written in Java with Spring Boot, the pages are written in TypeScript with Next.js and work on both computers and phones, and the data is stored in PostgreSQL. The website manages products, goods receipts, stocktaking, sales with discounts, deposits and debts, invoice printing, debt collection, low-stock alerts and statistics, and it exports the revenue book to Excel using the S1a-HKD form for household businesses. The product list can be loaded from an Excel file or from photos of a price list.
+
+Most of the work went into keeping money and stock numbers correct. An order is saved and the stock is reduced in one transaction, products are locked while they are being sold, and the stock is summed from a ledger that can only be appended to. The system also has three roles, lets sellers switch users with a PIN on a shared computer, and records errors and money-related actions so that they can be checked later. The business logic is covered by 85 automated tests that run on a real database. The owner saw a demo of the first version, rated it 9/10 and gave five suggestions, and the current version follows all five. The whole system is packed with Docker Compose and can be installed on a new machine with one command.
+
+\end{document}

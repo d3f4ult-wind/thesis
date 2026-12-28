@@ -1,0 +1,10 @@
+$ grep -n "// Bước" backend/src/main/java/com/thesis/backend/service/sale/SaleOrderService.java
+145:        // Bước 1: xin mã đơn. Bước này khoá luôn "sổ mã" của cửa hàng tới khi xong gói, nên hai lần bấm Lưu
+149:        // Bước 2: giỏ này đã lưu rồi thì trả lại đơn cũ, không ra đơn thứ hai. Phải làm SAU bước 1 mới chắc:
+161:        // Bước 3: KHOÁ các sản phẩm rồi mới đọc tồn. Ví dụ còn đúng 1 vòi sen, hai máy cùng bán: máy thứ hai phải chờ
+167:        // Bước 4: thiếu hàng thì dừng lại hỏi người bán, trừ khi họ đã xem và bấm "Vẫn bán"
+172:        // Bước 5: tính tiền ở máy chủ. Không tin con số tổng nào do trình duyệt gửi lên
+187:        // Bước 6: lưu đơn, rồi mỗi món ghi một dòng trừ vào sổ kho. Cùng một gói nên có cả hai, hoặc không có gì
+273:        // Bước 1: khoá đơn RỒI mới xem đã huỷ chưa. Đảo thứ tự là hai người bấm cùng lúc sẽ hoàn kho hai lần
+279:        // Bước 2: khoá các sản phẩm trong đơn, rồi cộng lại đúng số đã trừ lúc bán.
+287:        // Bước 3: đổi trạng thái và ghi nhật ký

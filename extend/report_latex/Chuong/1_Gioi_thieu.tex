@@ -1,0 +1,61 @@
+\documentclass[../DoAn.tex]{subfiles}
+\begin{document}
+% =====================================================================
+% CHƯƠNG 1 – GIỚI THIỆU ĐỀ TÀI (mẫu yêu cầu 3–6 trang). Bản cho nhánh main, viết ngày 28/12/2026.
+% Nguồn số liệu: ghi chép 2 buổi phỏng vấn (PV-n = câu phỏng vấn số n), phiếu giao nhiệm vụ, extend/nghiep-vu/NGHIEP_VU.md.
+% =====================================================================
+
+\section{Đặt vấn đề}
+\label{section:1.1}
+% Chỉ trình bày VẤN ĐỀ, không trình bày giải pháp (yêu cầu của mẫu).
+
+Ở Việt Nam có rất nhiều cửa hàng bán lẻ do một gia đình tự trông coi. Các cửa hàng này thường chỉ có vài người bán, không có kế toán và cũng không có ai chuyên về máy tính, nên việc ghi đơn, theo dõi hàng và cộng doanh thu phần lớn vẫn làm bằng sổ tay. Khi ít mặt hàng thì ghi sổ là đủ. Khi có nhiều nhóm hàng và nhiều người cùng bán thì sổ tay bắt đầu gây khó.
+
+Đồ án bắt đầu từ một cửa hàng cụ thể. Đó là cửa hàng vật liệu xây dựng, điện nước của một gia đình ba người gồm bố, mẹ và con gái, cả ba cùng quản lý và bán hàng. Cửa hàng bán bảy nhóm hàng là điện nước, lọc nước, bếp từ, điện lạnh, điện gia dụng, thiết bị vệ sinh và gạch ốp lát, mở cửa từ khoảng 6 giờ 30 tới 23 giờ 30 mỗi ngày. Em đã phỏng vấn trực tiếp chủ cửa hàng hai buổi và ghi lại được năm khó khăn chính.
+
+Khó khăn thứ nhất là thông tin nằm rải rác. Mỗi nhóm hàng ghi riêng một quyển sổ, trong đó chủ yếu có tên hàng, loại hàng và giá bán. Muốn xem lại một lần bán cũ hay giá của một món, người bán phải lật nhiều quyển, có khi tìm không ra. Khó khăn thứ hai là tính tiền và nhớ giá. Cửa hàng có hàng trăm mặt hàng, khách quen lại hay mặc cả, nên lúc đông khách mà tính tay thì vừa chậm vừa dễ nhầm.
+
+Khó khăn thứ ba cũng là điều chủ cửa hàng muốn giải quyết nhất: không biết trong kho còn bao nhiêu hàng. Chủ cửa hàng kể có lần khách hỏi mua một món, người bán bảo khách chờ để đi lấy, tới nơi mới thấy món đó đã hết. Khách mất công chờ, người bán mất công tìm, còn cửa hàng thì mất một đơn hàng.
+
+Khó khăn thứ tư là cửa hàng ít khi cộng được doanh thu, chi phí và lãi. Mỗi người tự ghi phần mình bán nên không ai biết món nào bán chạy, món nào để lâu chưa bán được, tới kỳ kê khai thuế lại phải ngồi cộng sổ. Khó khăn thứ năm là tiền đặt cọc và tiền khách nợ cũng ghi tay nên dễ sót, trong khi chủ cửa hàng lại không muốn người khác biết doanh thu.
+
+Cửa hàng từng dùng một phần mềm bán hàng có sẵn trên thị trường, nhưng được một thời gian thì bỏ. Theo lời chủ cửa hàng, phần mềm có quá nhiều chức năng, ba người thì chỉ một người dùng được. Vì vậy phần mềm mới phải đủ đơn giản để cả nhà dùng được hằng ngày, trong đó có hai người lớn tuổi.
+
+Nếu làm được điều này, cửa hàng sẽ biết còn bao nhiêu hàng trước khi trả lời khách, tính tiền nhanh hơn, tìm lại đơn cũ dễ hơn và đỡ công cộng sổ khi kê khai thuế. Những cửa hàng khác có hoàn cảnh giống vậy cũng có thể dùng được.
+
+\section{Mục tiêu và phạm vi đề tài}
+\label{section:1.2}
+
+Trên thị trường đã có nhiều phần mềm quản lý bán hàng, ví dụ KiotViet \cite{kiotviet} và Sapo \cite{sapo}. Các phần mềm này có đủ chức năng bán tại quầy, quản lý kho, khách hàng, khuyến mãi, bán trên nhiều kênh và kết nối hóa đơn điện tử, người dùng trả phí theo tháng hoặc theo năm. Chúng chạy ổn định và có người hỗ trợ khi gặp lỗi. Nhưng với cửa hàng em khảo sát, nhiều chức năng quá lại thành khó dùng: có những màn hình và lựa chọn không bao giờ cần tới, người lớn tuổi khó làm quen. Một vài yêu cầu riêng, như ba người dùng chung một máy ở quầy hay giấu doanh thu với nhân viên, thì phải tự cấu hình khá nhiều. Mục \ref{section:2.1} so sánh kỹ hơn.
+
+Mục tiêu của đồ án là xây dựng một website quản lý bán hàng và tồn kho riêng cho cửa hàng này, lấy những gì khách hàng đã xác nhận khi phỏng vấn và những gì ghi trong phiếu giao nhiệm vụ làm gốc. Các chức năng chính gồm: (i) quản lý sản phẩm với tên, danh mục, đơn vị tính, giá bán, giá nhập, nhà phân phối, ảnh và số lượng tồn; (ii) bán hàng nhiều sản phẩm trong một đơn, tự tính tổng tiền, cho sửa giá và giảm giá, ghi nhận tiền mặt hoặc chuyển khoản, trả đủ, đặt cọc hoặc ghi nợ, và tự trừ kho khi lưu đơn; (iii) quản lý kho gồm nhập hàng, xem tồn, kiểm kê và cảnh báo hàng sắp hết; (iv) tra cứu đơn cũ theo ngày, sản phẩm hoặc đơn còn nợ, kèm chức năng thu nợ; (v) thống kê doanh thu theo ngày, tuần, tháng, hàng bán chạy, hàng bán chậm và lãi gộp; (vi) xuất sổ doanh thu ra tệp Excel theo mẫu dành cho hộ kinh doanh; (vii) in hóa đơn theo mẫu giấy cửa hàng đang dùng; và (viii) đăng nhập, phân quyền để giữ kín doanh thu.
+
+Website còn có vài chức năng khách chưa yêu cầu, do người dựng khung làm thêm và em giữ lại: một hệ thống dùng được cho nhiều cửa hàng, sản phẩm có biến thể (ví dụ dây cấp nước dài 40, 60, 80 cm), đưa danh sách hàng vào máy từ tệp Excel hoặc từ ảnh chụp, và thống kê theo người bán, theo danh mục, theo giờ. Em giữ vì chúng nằm ở trang riêng của chủ cửa hàng, người bán hàng ở quầy không nhìn thấy, nên màn hình bán hàng vẫn đơn giản. Những thứ đã hỏi mà khách chưa cần thì đồ án không làm, gồm quản lý số sê-ri và thời hạn bảo hành, bán hàng nhiều kênh, chương trình khuyến mãi, trả lại từng món trong đơn và hóa đơn điện tử. Em sợ thêm nhiều chức năng quá thì cửa hàng lại bỏ phần mềm như lần trước.
+
+% TODO(SV): đọc kỹ đoạn dưới, sửa cho đúng với sự thật ai làm phần nào, và NÓI TRƯỚC với thầy hướng dẫn.
+Website này có hai bản. Bản đầu em làm bằng HTML, CSS, JavaScript và MySQL, đã cho chủ cửa hàng xem chạy thử. Bản trình bày trong báo cáo là bản thứ hai, do một người đồng nghiệp đang làm ở công ty phần mềm dựng khung giúp em, gồm cách tổ chức mã nguồn, giao diện và các chức năng làm thêm ở trên. Bạn ấy không có mặt lúc phỏng vấn nên nhiều chỗ về tiền, kho và quyền xem chưa đúng ý khách. Em đối chiếu lại từng chức năng với ghi chép phỏng vấn, tìm ra 41 chỗ lệch rồi sửa và viết kiểm thử cho phần nghiệp vụ. Mục \ref{section:5.6} kể lại việc này.
+
+\section{Định hướng giải pháp}
+\label{section:1.3}
+
+Đồ án làm theo hướng ứng dụng web tách làm hai chương trình. Chương trình phía máy chủ cung cấp \gls{REST} \gls{API}, viết bằng Java với Spring Boot. Chương trình giao diện viết bằng TypeScript với Next.js và React, chạy ở một cổng riêng và gọi tới API đó. Dữ liệu lưu trong hệ quản trị cơ sở dữ liệu PostgreSQL, ảnh sản phẩm lưu trong kho ảnh MinIO, phiên đăng nhập lưu trong Redis. Năm phần này được đóng gói bằng Docker Compose nên cài lên máy mới chỉ cần một lệnh.
+% TODO(SV): phiếu giao nhiệm vụ ghi MySQL, bản này dùng PostgreSQL. Phải hỏi thầy hướng dẫn trước khi nộp. (Bộ khung giao diện thì thầy đã đồng ý.)
+
+Khi thiết kế, em bám theo ba nguyên tắc rút ra từ khảo sát. Thứ nhất là tồn kho phải đúng: lưu đơn và trừ kho nằm trong cùng một giao dịch cơ sở dữ liệu, sản phẩm bị khóa trong lúc kiểm tra tồn để hai người không cùng bán một món cuối cùng, và số tồn được cộng từ một cuốn sổ kho chỉ ghi thêm. Thứ hai là đơn giản cho người bán: màn hình bán hàng hiện luôn số tồn, chỉ có hai bước là chọn hàng và thanh toán, ba người dùng chung máy thì đổi người bằng mã PIN 4 đến 6 số thay vì đăng xuất rồi đăng nhập lại. Thứ ba là giữ kín doanh thu: hệ thống có ba vai trò là quản trị viên, chủ cửa hàng và nhân viên, trong đó chỉ chủ cửa hàng xem được thống kê và giá nhập.
+
+Chương \ref{chapter:SolutionAndContribution} trình bày sáu giải pháp của đồ án: (i) giữ cho tiền và tồn kho đúng khi nhiều người cùng bán; (ii) sổ kho chỉ ghi thêm, không sửa được; (iii) phân quyền ba vai trò, đổi người bằng PIN và chống dò mật khẩu; (iv) nhập nhiều sản phẩm từ Excel hoặc từ ảnh, có bước xem lại; (v) xử lý lỗi ở một chỗ chung, kèm nhật ký lỗi và nhật ký thao tác; và (vi) đối chiếu bản dựng khung với yêu cầu của khách, sửa cơ sở dữ liệu mà không mất dữ liệu cũ. Kết quả là một ứng dụng web chạy được đầy đủ các chức năng trong phiếu giao nhiệm vụ, kèm tài liệu nghiệp vụ và bộ kiểm thử.
+
+\section{Bố cục đồ án}
+\label{section:1.4}
+
+Phần còn lại của báo cáo được chia thành năm chương.
+
+Chương \ref{chapter:Related_works} kể lại kết quả khảo sát ở cửa hàng, so sánh với các phần mềm đã có và liệt kê các góp ý của chủ cửa hàng sau buổi chạy thử. Từ đó chương này xác định các chức năng cần làm bằng biểu đồ use case, mô tả quy trình bán hàng, đặc tả các use case quan trọng nhất và nêu các yêu cầu phi chức năng.
+
+Chương \ref{chapter:Methodology} giới thiệu các công nghệ và kiến thức được dùng, gồm giao dịch và khóa trong cơ sở dữ liệu, PostgreSQL, Spring Boot, JPA và Hibernate, Flyway, JWT, Redis, MinIO, Next.js, Apache POI, Gemini và Docker. Với mỗi công nghệ, chương này nói rõ nó giải quyết yêu cầu nào.
+
+Chương \ref{chapter:Experiment} trình bày thiết kế kiến trúc, thiết kế giao diện, lớp và cơ sở dữ liệu, quá trình xây dựng ứng dụng, kết quả kiểm thử và cách triển khai.
+
+Chương \ref{chapter:SolutionAndContribution} trình bày sáu giải pháp của đồ án, mỗi giải pháp viết theo thứ tự vấn đề, cách giải quyết và kết quả. Chương \ref{chapter:conclusion} tổng kết những việc đã làm được, những chỗ còn hạn chế và hướng phát triển.
+
+\end{document}

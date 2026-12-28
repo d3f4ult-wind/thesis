@@ -11,6 +11,7 @@ import com.thesis.backend.entity.shop.Shop;
 import jakarta.persistence.*;
 import lombok.*;
 
+/** Một giá trị của thuộc tính, ví dụ "Trắng". */
 @Entity
 @Table(name = "product_attribute_value")
 @Getter

@@ -1,0 +1,2 @@
+$ new BigDecimal("0.1").add(new BigDecimal("0.2"))
+$2 ==> 0.3

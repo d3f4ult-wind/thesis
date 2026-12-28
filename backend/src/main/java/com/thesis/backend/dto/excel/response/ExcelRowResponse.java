@@ -6,6 +6,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 
 import lombok.*;
 
+/** Một dòng Excel kèm lỗi của từng ô (chữ đỏ) và ghi chú của từng ô (tên món, tồn sẽ đổi thế nào). */
 @Data
 @Builder
 @AllArgsConstructor

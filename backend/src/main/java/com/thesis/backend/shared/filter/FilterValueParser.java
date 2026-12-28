@@ -13,6 +13,10 @@ import org.springframework.web.server.ResponseStatusException;
 
 import com.thesis.backend.shared.constant.ErrorMessage;
 
+/**
+ * Đổi chữ giao diện gửi lên thành đúng kiểu của cột: "100000" thành số, "2026-12-27" thành ngày.
+ * Chữ không đổi được thì báo lỗi 400, không ghép thẳng vào câu SQL.
+ */
 public final class FilterValueParser {
     private FilterValueParser() {
     }

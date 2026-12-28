@@ -1,0 +1,12 @@
+$ find backend/src/test -name "*Test.java" | sort
+backend/src/test/java/com/thesis/backend/middleware/ApiPermissionTest.java
+backend/src/test/java/com/thesis/backend/middleware/ApiSecurityTest.java
+backend/src/test/java/com/thesis/backend/service/auth/AuthServiceTest.java
+backend/src/test/java/com/thesis/backend/service/auth/SecretRulesTest.java
+backend/src/test/java/com/thesis/backend/service/product/ProductServiceTest.java
+backend/src/test/java/com/thesis/backend/service/sale/SaleOrderServiceTest.java
+backend/src/test/java/com/thesis/backend/service/statistic/RevenueBookTest.java
+backend/src/test/java/com/thesis/backend/service/statistic/StatisticServiceTest.java
+backend/src/test/java/com/thesis/backend/service/stock/StockServiceTest.java
+backend/src/test/java/com/thesis/backend/shared/util/MoneyTest.java
+backend/src/test/java/com/thesis/backend/support/DatabaseTest.java

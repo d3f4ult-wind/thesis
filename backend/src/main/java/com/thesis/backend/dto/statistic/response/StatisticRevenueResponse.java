@@ -8,6 +8,7 @@ import com.thesis.backend.shared.enums.EStatisticPeriod;
 
 import lombok.*;
 
+/** Số liệu cho trang Thống kê: tổng kỳ này, tổng kỳ trước để so, và từng cột của biểu đồ. */
 @Data
 @Builder
 @AllArgsConstructor
@@ -33,4 +34,12 @@ public class StatisticRevenueResponse {
 
     @JsonProperty("statuses")
     private List<StatisticStatusResponse> statuses;
+
+    /** Khách đã trả bao nhiêu trong tổng doanh thu của kỳ. */
+    @JsonProperty("paid_amount")
+    private Long paidAmount;
+
+    /** Khách còn nợ bao nhiêu trên các đơn của kỳ. */
+    @JsonProperty("debt_amount")
+    private Long debtAmount;
 }

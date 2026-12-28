@@ -1,5 +1,6 @@
 "use client";
 
+/** Chọn người làm ở cửa hàng. Không hiện quản trị viên, vì quản trị viên không được vào cửa hàng. */
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Search } from "lucide-react";
@@ -27,8 +28,11 @@ export function AccountPicker({ selectedIds, disabled, onToggle }: AccountPicker
     searchAccounts(
       {
         keyword: keyword || undefined,
-        filters: [{ name: "is_active", type: "EQUAL", value: "true" }],
-        sort: { name: "phone", direction: "ASC" },
+        filters: [
+          { name: "is_active", type: "EQUAL", value: "true" },
+          { name: "is_admin", type: "EQUAL", value: "false" },
+        ],
+        sort: { name: "name", direction: "ASC" },
         page_index: 1,
         page_size: RESULT_LIMIT,
       },
@@ -44,8 +48,8 @@ export function AccountPicker({ selectedIds, disabled, onToggle }: AccountPicker
 
   return (
     <fieldset disabled={disabled} className="space-y-1.5">
-      <legend className="text-sm font-medium">Chọn tài khoản</legend>
-      <p className="text-sm text-zinc-600">Không bắt buộc, có thể chọn nhiều tài khoản đang hoạt động.</p>
+      <legend className="text-sm font-medium">Chọn người làm ở cửa hàng</legend>
+      <p className="text-sm text-zinc-600">Chọn được nhiều người. Mỗi người chọn vai trò chủ hay nhân viên ở dưới.</p>
       <div className="overflow-hidden rounded-lg border border-zinc-200">
         <div className="relative border-b border-zinc-200 p-2">
           <Search
@@ -55,14 +59,14 @@ export function AccountPicker({ selectedIds, disabled, onToggle }: AccountPicker
           />
           <input
             type="search"
-            aria-label="Tìm tài khoản theo số điện thoại"
-            placeholder="Tìm số điện thoại"
+            aria-label="Tìm theo tên hoặc số điện thoại"
+            placeholder="Tìm tên, số điện thoại"
             value={text}
             onChange={(event) => setText(event.target.value)}
             onKeyDown={(event) => {
               if (event.key === "Enter") event.preventDefault();
             }}
-            className={cn(CONTROL_CLASS, "w-full pl-9 tabular-nums")}
+            className={cn(CONTROL_CLASS, "w-full pl-9")}
           />
         </div>
         <div aria-busy={query.isLoading} className="h-56 overflow-y-auto">
@@ -81,7 +85,7 @@ export function AccountPicker({ selectedIds, disabled, onToggle }: AccountPicker
             </div>
           ) : data.items.length === 0 ? (
             <div className="space-y-1 p-4 text-sm text-zinc-600">
-              <p>{keyword ? "Không có tài khoản phù hợp." : "Chưa có tài khoản nào đang hoạt động."}</p>
+              <p>{keyword ? "Không có tài khoản phù hợp." : "Chưa có tài khoản người bán nào."}</p>
               <Link href="/admin/accounts" className="font-medium text-amber-700 hover:underline">
                 Đến màn Tài khoản
               </Link>
@@ -92,7 +96,7 @@ export function AccountPicker({ selectedIds, disabled, onToggle }: AccountPicker
                 <label
                   key={account.id}
                   className={cn(
-                    "flex cursor-pointer items-center gap-3 px-4 py-2.5 text-sm tabular-nums",
+                    "flex cursor-pointer items-center gap-3 px-4 py-2.5 text-sm",
                     selectedIds.includes(account.id) ? "bg-yellow-50 font-medium" : "hover:bg-zinc-50",
                   )}
                 >
@@ -102,12 +106,13 @@ export function AccountPicker({ selectedIds, disabled, onToggle }: AccountPicker
                     onChange={() => onToggle(account)}
                     className="size-4 accent-yellow-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-yellow-500"
                   />
-                  {account.phone}
+                  <span className="min-w-0 flex-1 break-words">{account.name}</span>
+                  <span className="shrink-0 tabular-nums text-zinc-600">{account.phone}</span>
                 </label>
               ))}
               {data.total_items > data.items.length && (
                 <p className="border-t border-zinc-200 px-4 py-2.5 text-sm text-zinc-600">
-                  Còn {data.total_items - data.items.length} tài khoản khác, nhập số điện thoại để tìm.
+                  Còn {data.total_items - data.items.length} tài khoản khác, gõ tên hoặc số điện thoại để tìm.
                 </p>
               )}
             </div>

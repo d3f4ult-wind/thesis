@@ -19,10 +19,10 @@ import com.thesis.backend.repository.shop.ShopRepository;
 import com.thesis.backend.service.shop.ShopService.ShopServiceExtension;
 import com.thesis.backend.shared.constant.ErrorMessage;
 import com.thesis.backend.shared.controller.UserHeader;
-import com.thesis.backend.shared.enums.ERole;
 
 import lombok.RequiredArgsConstructor;
 
+/** DANH MỤC sản phẩm do quán tự đặt: gạch ốp lát, điện nước, lọc nước... Còn sản phẩm thì không xoá được danh mục. */
 @Service
 @RequiredArgsConstructor
 public class ProductCategoryService {
@@ -32,7 +32,7 @@ public class ProductCategoryService {
 
     @Transactional(readOnly = true)
     public List<ProductCategoryResponse> getAll(UserHeader user, UUID shopId) {
-        ShopServiceExtension.getShopByRoles(_shopRepository, user, shopId, ERole.MANAGE, ERole.SALE);
+        ShopServiceExtension.getWorkingShop(_shopRepository, user, shopId);
 
         return _productMapper.toCategoryResponses(_productCategoryRepository.findByShopIdOrderByName(shopId));
     }
@@ -41,10 +41,11 @@ public class ProductCategoryService {
     public ProductCategoryResponse create(UserHeader user, UUID shopId, ProductCategoryRequest request) {
         Shop shop = ShopServiceExtension.getManagedShop(_shopRepository, user, shopId);
 
-        return _productMapper.toCategoryResponse(_productCategoryRepository.save(ProductCategory.builder()
-                .shop(shop)
-                .name(request.getName().trim())
-                .build()));
+        return _productMapper.toCategoryResponse(ProductCategoryServiceExtension.save(_productCategoryRepository,
+                ProductCategory.builder()
+                        .shop(shop)
+                        .name(request.getName().trim())
+                        .build()));
     }
 
     @Transactional
@@ -56,7 +57,8 @@ public class ProductCategoryService {
                 categoryId);
         category.setName(request.getName().trim());
 
-        return _productMapper.toCategoryResponse(_productCategoryRepository.saveAndFlush(category));
+        return _productMapper.toCategoryResponse(
+                ProductCategoryServiceExtension.save(_productCategoryRepository, category));
     }
 
     @Transactional
@@ -75,6 +77,16 @@ public class ProductCategoryService {
 
     public static class ProductCategoryServiceExtension {
         private ProductCategoryServiceExtension() {
+        }
+
+        /** Lưu và đổi lỗi trùng tên của database thành câu báo dễ hiểu. "Gạch" và "gạch" tính là trùng. */
+        public static ProductCategory save(ProductCategoryRepository productCategoryRepository,
+                ProductCategory category) {
+            try {
+                return productCategoryRepository.saveAndFlush(category);
+            } catch (DataIntegrityViolationException e) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, ErrorMessage.PRODUCT_CATEGORY_NAME_EXISTS);
+            }
         }
 
         public static ProductCategory getCategory(ProductCategoryRepository productCategoryRepository, UUID shopId,

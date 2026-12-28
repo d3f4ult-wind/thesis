@@ -1,0 +1,191 @@
+\documentclass[../DoAn.tex]{subfiles}
+\begin{document}
+\providecommand{\kq}{\dots}
+% \vachkhongngat: vạch kẻ ngang mà LaTeX không được ngắt trang ngay sau nó. Đặt dưới dòng tên nhóm trong bảng dài,
+% để tên nhóm không nằm trơ một mình ở cuối trang còn các dòng của nhóm thì ở trang sau (\hline và \cline đều cho ngắt ở đó).
+\makeatletter
+\providecommand{\vachkhongngat}{\noalign{\penalty\@M}\multispan\LT@cols\unskip\leaders\hrule\@height\arrayrulewidth\hfill\cr\noalign{\penalty\@M}}
+\makeatother
+% =====================================================================
+% PHỤ LỤC B – CHI TIẾT KIỂM THỬ VÀ DANH SÁCH API. Bản cho nhánh main, viết ngày 28/12/2026.
+% Bảng API sinh từ các lớp Controller, cột quyền khớp với bảng trong ApiPermissionTest.java (gọi thử 345 lần).
+% =====================================================================
+
+\section{Danh sách tình huống bất thường}
+Bảng \ref{table:kich_ban_xau} là 45 tình huống bất thường đã được nghĩ tới, chia thành năm nhóm. Cột mức cho biết nếu xử lý sai thì nghiêm trọng tới đâu: Cao là sai số tiền, tồn kho hoặc lộ quyền; TB là người dùng bị kẹt hoặc nhận thông báo khó hiểu; Thấp là chỉ gây khó chịu. Chữ trong ngoặc kép là câu máy hiện ra.
+
+\begin{longtable}{|P{0.9cm}|P{5.0cm}|P{6.4cm}|P{0.9cm}|}
+\caption{Các tình huống bất thường và cách xử lý}\label{table:kich_ban_xau}\\ \hline
+\textbf{Mã} & \textbf{Tình huống} & \textbf{Hệ thống làm gì} & \textbf{Mức} \\ \hline
+\endfirsthead
+\hline \textbf{Mã} & \textbf{Tình huống} & \textbf{Hệ thống làm gì} & \textbf{Mức} \\ \hline
+\endhead \hline \endlastfoot
+\multicolumn{4}{|l|}{\textbf{Ngừng dùng, xóa thứ đang được dùng}} \\* \vachkhongngat
+1.1 & Ngừng hợp tác nhà phân phối đang gắn với sản phẩm & Được phép. Sản phẩm vẫn giữ tên nhà phân phối đó và vẫn bán bình thường & TB \\ \hline
+1.2 & Lập phiếu nhập từ nhà phân phối đã ngừng hợp tác & Từ chối: ``Nhà phân phối đã ngừng hợp tác, vui lòng chọn nhà khác.'' & TB \\ \hline
+1.3 & Xóa danh mục còn sản phẩm & Từ chối: ``Danh mục còn sản phẩm (kể cả sản phẩm đã ngừng kinh doanh), không xóa được.'' & TB \\ \hline
+1.4 & Ngừng kinh doanh sản phẩm đang nằm trong giỏ của máy khác & Máy kia lưu đơn thì báo ``Sản phẩm đã ngừng kinh doanh'' kèm tên sản phẩm, không lưu gì & TB \\ \hline
+1.5 & Nhập hàng cho sản phẩm đã ngừng kinh doanh & Cả phiếu bị từ chối, dòng đúng cũng không được cộng kho & Cao \\ \hline
+1.6 & Lỡ ngừng kinh doanh nhầm & Lọc ``Đã ngừng'' ở trang Sản phẩm rồi bấm mở lại & TB \\ \hline
+1.7 & Mở lại một biến thể khi sản phẩm gốc còn đang ngừng & Từ chối: ``Sản phẩm gốc đang ngừng kinh doanh, hãy mở lại sản phẩm gốc trước.'' & Thấp \\ \hline
+1.8 & Xóa tài khoản đã từng bán hàng & Từ chối, gợi ý khóa tài khoản. Đơn cũ vẫn giữ tên người bán & Cao \\ \hline
+1.9 & Xóa cửa hàng đã có sản phẩm hoặc đơn & Từ chối. Chỉ xóa được cửa hàng còn trống & Cao \\ \hline
+\multicolumn{4}{|l|}{\textbf{Nhập sai dữ liệu}} \\* \vachkhongngat
+2.1 & Gõ chữ vào ô tiền (``abc'', ``1tr5'', ``15k'') & Ô chỉ nhận chữ số, dán vào cũng bị lọc & Cao \\ \hline
+2.2 & Xóa trống ô Khách trả rồi bấm Xác nhận & Không đoán là trả đủ hay chưa trả: ``Vui lòng nhập số tiền khách trả. Khách chưa trả thì nhập 0.'' & Cao \\ \hline
+2.3 & Số lượng có 3 số lẻ (0,125 m²) & Báo lỗi, không tự làm tròn & Cao \\ \hline
+2.4 & Số lượng bằng 0 & Từ chối, chỉ rõ dòng nào & Thấp \\ \hline
+2.5 & Giá có phần lẻ hoặc trên 10 tỷ đồng & ``Giá phải là số nguyên từ 0 đến 10.000.000.000 đồng.'' & TB \\ \hline
+2.6 & Tổng đơn trên 1.000 tỷ (gõ thừa số 0) & ``Số tiền quá lớn, vui lòng kiểm tra lại giá và số lượng.'' & TB \\ \hline
+2.7 & Giảm giá âm, giảm quá tiền hàng, trả quá tổng đơn & Từ chối ở giao diện, ở máy chủ và ở cơ sở dữ liệu & Cao \\ \hline
+2.8 & Giá bán thấp hơn giá nhập & Hỏi lại một lần, vẫn cho lưu vì có lúc bán xả hàng & Thấp \\ \hline
+2.9 & Trùng tên danh mục (khác chữ hoa, chữ thường), trùng mã sản phẩm & Từ chối: ``Tên danh mục đã có.'', ``Mã sản phẩm đã tồn tại.'' & Thấp \\ \hline
+2.10 & Ô số lượng trong Excel ghi ``1.500'' & Tô đỏ ô đó, không tự hiểu là 1,5 hay 1500 & Cao \\ \hline
+2.11 & Tệp Excel có một dòng sai & Không lưu dòng nào, người dùng sửa ngay trên màn hình rồi lưu lại & Cao \\ \hline
+2.12 & Đổi đuôi một tệp khác thành \texttt{.jpg} rồi tải lên làm ảnh & Từ chối: ``Ảnh phải có định dạng JPG, PNG hoặc WEBP.'' & TB \\ \hline
+2.13 & Gọi thẳng API với dữ liệu sai kiểu & ``Dữ liệu gửi lên không đúng định dạng.'', không ghi vào nhật ký lỗi & Thấp \\ \hline
+\multicolumn{4}{|l|}{\textbf{Lỗi bất ngờ}} \\* \vachkhongngat
+3.1 & Lỗi lập trình trong một chức năng & Chỉ yêu cầu đó thất bại, giao dịch bị hủy nên không lưu dở. Người dùng thấy mã lỗi dạng \texttt{E-7K2M9P} & Cao \\ \hline
+3.2 & Cơ sở dữ liệu hỏng đúng lúc ghi nhật ký lỗi & Vẫn trả mã lỗi cho người dùng, chi tiết nằm ở tệp nhật ký của máy chủ & Thấp \\ \hline
+3.3 & Mất mạng khi đang bấm Xác nhận & ``Mất kết nối khi đang lưu. Kiểm tra mạng rồi bấm Xác nhận lại, bấm lại không tạo đơn trùng.'' Giỏ hàng vẫn còn & Cao \\ \hline
+3.4 & Kho ảnh bị hỏng hoặc chưa bật & Vẫn bán hàng được, chỉ không thấy ảnh & TB \\ \hline
+3.5 & Chưa điền khóa Gemini, hoặc hết lượt miễn phí & Chỉ chức năng đọc ảnh báo lỗi, nhập Excel và gõ tay vẫn dùng được & Thấp \\ \hline
+3.6 & Gửi gói dữ liệu rất nặng vào trang đăng nhập & Từ chối trước khi đọc vào bộ nhớ & TB \\ \hline
+3.7 & Khóa ký JWT quá ngắn, mật khẩu quản trị dễ đoán khi chạy thật & Máy chủ không khởi động và in ra lý do & Cao \\ \hline
+\multicolumn{4}{|l|}{\textbf{Nhiều người làm cùng lúc, bấm hai lần}} \\* \vachkhongngat
+4.1 & Hai máy cùng bán món cuối cùng & Máy sau thấy ``Có món không đủ hàng trong kho.'' kèm danh sách món thiếu & Cao \\ \hline
+4.2 & Bấm Xác nhận nhiều lần cho một giỏ & Một đơn, kho trừ một lần & Cao \\ \hline
+4.3 & Bấm lưu lại nhưng đã sửa giỏ & ``Đơn này đã lưu trước đó với nội dung khác.'' kèm mã đơn đã lưu & Cao \\ \hline
+4.4 & Hai máy cùng thu nợ một đơn & Máy sau bị từ chối và tải lại đơn, tiền máy trước vừa thu không bị ghi đè & Cao \\ \hline
+4.5 & Hai người cùng hủy một đơn & Người sau thấy ``Đơn hàng đã hủy trước đó.'', kho chỉ cộng lại một lần & Cao \\ \hline
+4.6 & Đang đếm hàng thì có người bán món đó & ``Tồn kho vừa thay đổi vì có người bán hoặc nhập hàng. Vui lòng xem số mới rồi đếm lại.'' & Cao \\ \hline
+4.7 & Đang sửa sản phẩm thì phiếu nhập vừa đổi giá nhập & Từ chối và tải lại giá mới, phần đang gõ vẫn giữ & Cao \\ \hline
+4.8 & Bấm lưu danh sách Excel hai lần & Lần sau bị từ chối: ``Danh sách này đã được lưu rồi, vui lòng xem lại trang Sản phẩm.'' & Cao \\ \hline
+\multicolumn{4}{|l|}{\textbf{Tài khoản, quyền}} \\* \vachkhongngat
+5.1 & Khóa tài khoản của người đang dùng & Người đó mất quyền ngay ở thao tác kế tiếp & Cao \\ \hline
+5.2 & Dò mật khẩu, gửi 20 lần cùng lúc & Chỉ 5 lần được thử, sau đó khóa 5 phút, lần sau khóa lâu hơn & Cao \\ \hline
+5.3 & Dò PIN từ nhiều máy & Đếm theo người bị dò nên đổi máy không được đếm lại & Cao \\ \hline
+5.4 & Nhân viên gõ thẳng địa chỉ trang Thống kê hoặc gọi API doanh thu & Giao diện chặn, máy chủ trả ``Bạn không có quyền làm việc này.'' & Cao \\ \hline
+5.5 & Chủ cửa hàng khác gõ đúng mã đơn của cửa hàng này & ``Không tìm thấy đơn hàng.'' & Cao \\ \hline
+5.6 & Quản trị viên tự thêm mình vào cửa hàng để xem doanh thu & Từ chối & Cao \\ \hline
+5.7 & Quản trị viên tự khóa mình & Từ chối, để hệ thống luôn còn người quản trị & TB \\ \hline
+5.8 & Đặt tên khách là một đoạn mã JavaScript & Hiện nguyên dòng chữ đó, không chạy & Cao \\
+\end{longtable}
+
+\section{Kết quả kiểm thử tự động}
+Bảng \ref{table:unit_test} là bộ kiểm thử tự động, chạy bằng lệnh \texttt{.\textbackslash mvnw.cmd test} (cần bật PostgreSQL và Redis trước). Lần chạy ngày 28/12/2026 có 85 ca và tất cả đều đạt.
+% TODO(SV): chạy lại trên máy của mình trước khi nộp; nếu số ca hoặc ngày khác thì sửa câu trên và bảng dưới.
+
+{\small
+\begin{longtable}{|P{4.2cm}|P{6.7cm}|P{1.15cm}|P{1.15cm}|}
+\caption{Kết quả kiểm thử tự động}\label{table:unit_test}\\ \hline
+\textbf{Lớp kiểm thử} & \textbf{Nội dung} & \textbf{Số ca} & \textbf{Đạt} \\ \hline
+\endfirsthead
+\hline \textbf{Lớp kiểm thử} & \textbf{Nội dung} & \textbf{Số ca} & \textbf{Đạt} \\ \hline
+\endhead \hline \endlastfoot
+SaleOrderServiceTest & Tính tiền, số lượng lẻ, thiếu hàng, vẫn bán, bấm lưu nhiều lần, thu nợ, hủy đơn, nhiều người cùng bán, cách ly giữa các cửa hàng & 15 & 15 \\ \hline
+StockServiceTest & Nhập hàng, kiểm kê, vừa bán vừa nhập cùng lúc, lọc sắp hết, khóa sổ kho & 10 & 10 \\ \hline
+ProductServiceTest & Tìm không dấu, giấu giá nhập với nhân viên, giá vừa bị đổi, ngừng kinh doanh & 6 & 6 \\ \hline
+AuthServiceTest & Đăng nhập, đổi người bằng PIN, dò mật khẩu và PIN, thu hồi phiên & 10 & 10 \\ \hline
+SecretRulesTest & Mật khẩu và PIN dễ đoán & 18 & 18 \\ \hline
+ApiSecurityTest & Chưa đăng nhập, vé giả, trang web lạ, gói dữ liệu quá lớn & 13 & 13 \\ \hline
+ApiPermissionTest & Gọi hết 69 API bằng năm loại người; API mới phải có trong bảng quyền & 2 & 2 \\ \hline
+StatisticServiceTest & Doanh thu, gộp theo tuần, hàng bán chậm, quyền xem & 4 & 4 \\ \hline
+RevenueBookTest & Sổ doanh thu mẫu S1a-HKD & 3 & 3 \\ \hline
+MoneyTest & Nhân tiền với số lượng lẻ, làm tròn, giới hạn & 4 & 4 \\ \hline
+\textbf{Tổng} & & \textbf{85} & \textbf{85} \\
+\end{longtable}}
+
+\section{Danh sách API}
+Bảng \ref{table:api} là 69 API của hệ thống và ai được gọi. Trừ phần đăng nhập, tài khoản và quản trị, API nào cũng phải kèm mã cửa hàng (\texttt{shop\_id}), máy chủ kiểm tra người gọi có vai trò gì ở đúng cửa hàng đó. Các trang của giao diện thì tải được tự do vì không chứa dữ liệu, mọi dữ liệu đều phải lấy qua các API dưới đây.
+
+{\small
+\begin{longtable}{|P{1.75cm}|P{4.75cm}|P{3.95cm}|P{2.8cm}|}
+\caption{Danh sách API}\label{table:api}\\ \hline
+\textbf{Phương thức} & \textbf{Đường dẫn} & \textbf{Dùng để} & \textbf{Ai được gọi} \\ \hline
+\endfirsthead
+\hline \textbf{Phương thức} & \textbf{Đường dẫn} & \textbf{Dùng để} & \textbf{Ai được gọi} \\ \hline
+\endhead \hline \endlastfoot
+\multicolumn{4}{|l|}{\textbf{Đăng nhập} (\texttt{AuthController})} \\* \vachkhongngat
+POST & \texttt{/\allowbreak{}auth/\allowbreak{}login} & Đăng nhập & Không cần đăng nhập \\ \hline
+POST & \texttt{/\allowbreak{}auth/\allowbreak{}refresh} & Xin access token mới & Không cần đăng nhập \\ \hline
+POST & \texttt{/\allowbreak{}auth/\allowbreak{}logout} & Đăng xuất & Không cần đăng nhập \\ \hline
+GET & \texttt{/\allowbreak{}auth/\allowbreak{}switchable} & Danh sách người đổi sang được & Đã đăng nhập \\ \hline
+POST & \texttt{/\allowbreak{}auth/\allowbreak{}switch} & Đổi người bằng PIN & Đã đăng nhập \\ \hline
+POST & \texttt{/\allowbreak{}auth/\allowbreak{}change-\allowbreak{}password} & Đổi mật khẩu của mình & Đã đăng nhập \\ \hline
+POST & \texttt{/\allowbreak{}auth/\allowbreak{}change-\allowbreak{}pin} & Đổi PIN của mình & Đã đăng nhập \\ \hline
+\multicolumn{4}{|l|}{\textbf{Tài khoản của mình} (\texttt{AccountController})} \\* \vachkhongngat
+GET & \texttt{/\allowbreak{}account/\allowbreak{}\{id\}} & Xem tài khoản của mình & Đã đăng nhập \\ \hline
+\multicolumn{4}{|l|}{\textbf{Quản trị} (\texttt{AdminController})} \\* \vachkhongngat
+POST & \texttt{/\allowbreak{}admin/\allowbreak{}account/\allowbreak{}search} & Danh sách tài khoản & Quản trị viên \\ \hline
+POST & \texttt{/\allowbreak{}admin/\allowbreak{}account} & Tạo tài khoản & Quản trị viên \\ \hline
+DELETE & \texttt{/\allowbreak{}admin/\allowbreak{}account/\allowbreak{}\{id\}} & Xóa tài khoản tạo nhầm, chưa dùng & Quản trị viên \\ \hline
+PATCH & \texttt{/\allowbreak{}admin/\allowbreak{}account/\allowbreak{}\{id\}/\allowbreak{}active} & Khóa, mở khóa & Quản trị viên \\ \hline
+PATCH & \texttt{/\allowbreak{}admin/\allowbreak{}account/\allowbreak{}\{id\}} & Sửa tài khoản, đặt lại mật khẩu, PIN & Quản trị viên \\ \hline
+POST & \texttt{/\allowbreak{}admin/\allowbreak{}shop/\allowbreak{}search} & Danh sách cửa hàng & Quản trị viên \\ \hline
+POST & \texttt{/\allowbreak{}admin/\allowbreak{}shop} & Tạo cửa hàng & Quản trị viên \\ \hline
+PATCH & \texttt{/\allowbreak{}admin/\allowbreak{}shop/\allowbreak{}\{id\}} & Sửa cửa hàng, gán người làm & Quản trị viên \\ \hline
+DELETE & \texttt{/\allowbreak{}admin/\allowbreak{}shop/\allowbreak{}\{id\}} & Xóa cửa hàng còn trống & Quản trị viên \\ \hline
+GET & \texttt{/\allowbreak{}admin/\allowbreak{}shop/\allowbreak{}\{id\}/\allowbreak{}account} & Người làm của cửa hàng & Quản trị viên \\ \hline
+POST & \texttt{/\allowbreak{}admin/\allowbreak{}history/\allowbreak{}search} & Nhật ký tài khoản & Quản trị viên \\ \hline
+POST & \texttt{/\allowbreak{}admin/\allowbreak{}error-\allowbreak{}log/\allowbreak{}search} & Nhật ký lỗi & Quản trị viên \\ \hline
+PATCH & \texttt{/\allowbreak{}admin/\allowbreak{}error-\allowbreak{}log/\allowbreak{}\{id\}/\allowbreak{}resolved} & Đánh dấu đã xử lý lỗi & Quản trị viên \\ \hline
+\multicolumn{4}{|l|}{\textbf{Cửa hàng} (\texttt{ShopController})} \\* \vachkhongngat
+POST & \texttt{/\allowbreak{}shop/\allowbreak{}search} & Các cửa hàng mình làm & Đã đăng nhập \\ \hline
+PATCH & \texttt{/\allowbreak{}shop/\allowbreak{}\{id\}} & Sửa thông tin cửa hàng & Chủ \\ \hline
+POST & \texttt{/\allowbreak{}shop/\allowbreak{}\{id\}/\allowbreak{}history/\allowbreak{}search} & Nhật ký thao tác & Chủ \\ \hline
+\multicolumn{4}{|l|}{\textbf{Sản phẩm, danh mục, biến thể} (\texttt{ProductController})} \\* \vachkhongngat
+POST & \texttt{/\allowbreak{}product/\allowbreak{}search} & Tìm sản phẩm & Chủ, nhân viên \\ \hline
+GET & \texttt{/\allowbreak{}product/\allowbreak{}\{id\}} & Chi tiết sản phẩm và biến thể & Chủ \\ \hline
+POST & \texttt{/\allowbreak{}product} & Thêm sản phẩm & Chủ \\ \hline
+PUT & \texttt{/\allowbreak{}product/\allowbreak{}\{id\}} & Sửa sản phẩm & Chủ \\ \hline
+PATCH & \texttt{/\allowbreak{}product/\allowbreak{}\{id\}/\allowbreak{}stock-\allowbreak{}status} & Bật, tắt theo dõi tồn & Chủ \\ \hline
+PATCH & \texttt{/\allowbreak{}product/\allowbreak{}active} & Ngừng, mở lại kinh doanh & Chủ \\ \hline
+POST & \texttt{/\allowbreak{}product/\allowbreak{}image} & Tải ảnh lên & Chủ \\ \hline
+GET & \texttt{/\allowbreak{}product/\allowbreak{}category} & Danh sách danh mục & Chủ, nhân viên \\ \hline
+POST & \texttt{/\allowbreak{}product/\allowbreak{}category} & Thêm danh mục & Chủ \\ \hline
+PUT & \texttt{/\allowbreak{}product/\allowbreak{}category/\allowbreak{}\{id\}} & Đổi tên danh mục & Chủ \\ \hline
+DELETE & \texttt{/\allowbreak{}product/\allowbreak{}category/\allowbreak{}\{id\}} & Xóa danh mục còn trống & Chủ \\ \hline
+POST & \texttt{/\allowbreak{}product/\allowbreak{}\{id\}/\allowbreak{}attribute} & Thêm thuộc tính & Chủ \\ \hline
+PUT & \texttt{/\allowbreak{}product/\allowbreak{}\{id\}/\allowbreak{}attribute/\allowbreak{}\{id\}} & Đổi tên thuộc tính & Chủ \\ \hline
+DELETE & \texttt{/\allowbreak{}product/\allowbreak{}\{id\}/\allowbreak{}attribute/\allowbreak{}\{id\}} & Xóa thuộc tính chưa dùng & Chủ \\ \hline
+POST & \texttt{/\allowbreak{}product/\allowbreak{}\{id\}/\allowbreak{}attribute/\allowbreak{}\{id\}/\allowbreak{}value} & Thêm giá trị thuộc tính & Chủ \\ \hline
+PUT & \texttt{/\allowbreak{}product/\allowbreak{}\{id\}/\allowbreak{}attribute/\allowbreak{}\{id\}/\allowbreak{}value/\allowbreak{}\{id\}} & Sửa giá trị thuộc tính & Chủ \\ \hline
+DELETE & \texttt{/\allowbreak{}product/\allowbreak{}\{id\}/\allowbreak{}attribute/\allowbreak{}\{id\}/\allowbreak{}value/\allowbreak{}\{id\}} & Xóa giá trị chưa dùng & Chủ \\ \hline
+\multicolumn{4}{|l|}{\textbf{Bán hàng} (\texttt{SaleOrderController})} \\* \vachkhongngat
+POST & \texttt{/\allowbreak{}sale-\allowbreak{}order/\allowbreak{}search} & Tra cứu đơn & Chủ, nhân viên \\ \hline
+GET & \texttt{/\allowbreak{}sale-\allowbreak{}order/\allowbreak{}\{id\}} & Chi tiết đơn, dùng cả khi in & Chủ, nhân viên \\ \hline
+POST & \texttt{/\allowbreak{}sale-\allowbreak{}order} & Lưu đơn, trừ kho & Chủ, nhân viên \\ \hline
+PATCH & \texttt{/\allowbreak{}sale-\allowbreak{}order/\allowbreak{}\{id\}/\allowbreak{}payment} & Thu nợ, sửa số đã trả & Chủ, nhân viên \\ \hline
+POST & \texttt{/\allowbreak{}sale-\allowbreak{}order/\allowbreak{}\{id\}/\allowbreak{}cancel} & Hủy đơn & Chủ \\ \hline
+\multicolumn{4}{|l|}{\textbf{Kho} (\texttt{StockController})} \\* \vachkhongngat
+POST & \texttt{/\allowbreak{}stock/\allowbreak{}search} & Tồn kho, hàng sắp hết & Chủ, nhân viên \\ \hline
+POST & \texttt{/\allowbreak{}stock/\allowbreak{}history/\allowbreak{}search} & Sổ kho & Chủ, nhân viên \\ \hline
+POST & \texttt{/\allowbreak{}stock/\allowbreak{}adjust} & Kiểm kê & Chủ \\ \hline
+POST & \texttt{/\allowbreak{}stock/\allowbreak{}receipt/\allowbreak{}search} & Danh sách phiếu nhập & Chủ, nhân viên \\ \hline
+POST & \texttt{/\allowbreak{}stock/\allowbreak{}receipt} & Lập phiếu nhập & Chủ, nhân viên \\ \hline
+\multicolumn{4}{|l|}{\textbf{Nhà phân phối} (\texttt{SupplierController})} \\* \vachkhongngat
+GET & \texttt{/\allowbreak{}supplier} & Danh sách nhà phân phối & Chủ, nhân viên \\ \hline
+POST & \texttt{/\allowbreak{}supplier} & Thêm nhà phân phối & Chủ \\ \hline
+PUT & \texttt{/\allowbreak{}supplier/\allowbreak{}\{id\}} & Sửa nhà phân phối & Chủ \\ \hline
+PATCH & \texttt{/\allowbreak{}supplier/\allowbreak{}\{id\}/\allowbreak{}active} & Ngừng, hợp tác lại & Chủ \\ \hline
+\multicolumn{4}{|l|}{\textbf{Thống kê} (\texttt{StatisticController})} \\* \vachkhongngat
+GET & \texttt{/\allowbreak{}statistic/\allowbreak{}revenue} & Doanh thu, lãi gộp, còn nợ & Chủ \\ \hline
+POST & \texttt{/\allowbreak{}statistic/\allowbreak{}product/\allowbreak{}search} & Hàng bán chạy, bán ít & Chủ \\ \hline
+GET & \texttt{/\allowbreak{}statistic/\allowbreak{}category} & Theo danh mục & Chủ \\ \hline
+POST & \texttt{/\allowbreak{}statistic/\allowbreak{}stock-\allowbreak{}alert/\allowbreak{}search} & Hàng sắp hết & Chủ \\ \hline
+GET & \texttt{/\allowbreak{}statistic/\allowbreak{}slow-\allowbreak{}product} & Hàng bán chậm & Chủ \\ \hline
+GET & \texttt{/\allowbreak{}statistic/\allowbreak{}account} & Theo người bán & Chủ \\ \hline
+GET & \texttt{/\allowbreak{}statistic/\allowbreak{}time} & Theo giờ, theo ngày trong tuần & Chủ \\ \hline
+GET & \texttt{/\allowbreak{}statistic/\allowbreak{}export} & Xuất Excel thống kê & Chủ \\ \hline
+GET & \texttt{/\allowbreak{}statistic/\allowbreak{}revenue-\allowbreak{}book} & Xuất sổ S1a-HKD & Chủ \\ \hline
+\multicolumn{4}{|l|}{\textbf{Nhập từ Excel, từ ảnh} (\texttt{ExcelController})} \\* \vachkhongngat
+GET & \texttt{/\allowbreak{}excel/\allowbreak{}template} & Tải tệp mẫu & Chủ; nhân viên nếu là tệp hàng nhập \\ \hline
+POST & \texttt{/\allowbreak{}excel/\allowbreak{}read} & Đọc tệp Excel & Chủ; nhân viên nếu là tệp hàng nhập \\ \hline
+POST & \texttt{/\allowbreak{}excel/\allowbreak{}read-\allowbreak{}image} & Đọc ảnh bằng AI & Chủ \\ \hline
+POST & \texttt{/\allowbreak{}excel/\allowbreak{}check} & Kiểm tra lại sau khi sửa & Chủ; nhân viên nếu là tệp hàng nhập \\ \hline
+POST & \texttt{/\allowbreak{}excel/\allowbreak{}import} & Lưu danh sách sản phẩm & Chủ \\
+\end{longtable}
+}
+
+\end{document}

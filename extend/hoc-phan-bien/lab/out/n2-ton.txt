@@ -1,0 +1,7 @@
+$ SELECT p.name, SUM(s.amount) AS ton FROM stock s JOIN product p ON p.id = s.product_id GROUP BY p.name ORDER BY p.name DESC;
+         name          |  ton  
+-----------------------+-------
+ Ấm siêu tốc 1.7L      | 12.00
+ Gạch thẻ ốp trang trí | 16.50
+(2 rows)
+

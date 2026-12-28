@@ -1,0 +1,2 @@
+$ curl -s -w ' (%{http_code})' -H 'Origin: http://trang-la.vn' -H "Authorization: Bearer $VE_TI" "http://localhost:3000/product/category?shop_id=$QUAN"
+Invalid CORS request (403)

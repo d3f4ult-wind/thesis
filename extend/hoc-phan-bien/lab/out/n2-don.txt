@@ -1,0 +1,7 @@
+$ SELECT code, total_amount, paid_amount, status FROM sale_order ORDER BY code;
+   code   | total_amount | paid_amount | status 
+----------+--------------+-------------+--------
+ DH000001 |      1560000 |     1560000 |      1
+ DH000002 |       320000 |      320000 |      2
+(2 rows)
+

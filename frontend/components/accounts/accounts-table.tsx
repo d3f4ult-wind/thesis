@@ -1,5 +1,6 @@
 "use client";
 
+/** Bảng tài khoản. Không khóa hay xóa được tài khoản của chính mình, để lúc nào cũng còn quản trị viên vào được. */
 import { ArrowDown, ArrowUp, ChevronsUpDown, Lock, LockOpen, SquarePen, Trash2 } from "lucide-react";
 import { AdminBadge, StatusBadge } from "@/components/accounts/account-badges";
 import { Badge } from "@/components/ui/badge";
@@ -11,7 +12,8 @@ import type { Account, AccountField } from "@/types/account";
 import type { SortItem } from "@/types/paging";
 
 const COLUMNS: { field: AccountField; label: string; isSortable: boolean; className?: string }[] = [
-  { field: "phone", label: "Số điện thoại", isSortable: true },
+  { field: "name", label: "Tên", isSortable: true },
+  { field: "phone", label: "Số điện thoại", isSortable: true, className: "hidden sm:table-cell" },
   { field: "is_admin", label: "Loại tài khoản", isSortable: true, className: "hidden sm:table-cell" },
   { field: "is_active", label: "Trạng thái", isSortable: true, className: "hidden sm:table-cell" },
   { field: "created_at", label: "Ngày tạo", isSortable: true, className: "hidden md:table-cell" },
@@ -96,12 +98,16 @@ export function AccountsTable({
               const toggleLabel = account.is_active ? "Khóa" : "Mở khóa";
               return (
                 <tr key={account.id} className="hover:bg-zinc-50">
-                  <td className={cn(CELL_CLASS, "whitespace-nowrap font-medium tabular-nums")}>
-                    {account.phone} {isSelf && <Badge tone="neutral">Bạn</Badge>}
-                    <div className="mt-1.5 space-y-1 whitespace-normal font-normal sm:hidden">
-                      <StatusBadge isActive={account.is_active} />
-                      <AdminBadge isAdmin={account.is_admin} />
+                  <td className={cn(CELL_CLASS, "font-medium")}>
+                    <span className="break-words">{account.name}</span> {isSelf && <Badge tone="neutral">Bạn</Badge>}{" "}
+                    {!account.is_admin && !account.has_pin && <Badge tone="warning">Chưa có PIN</Badge>}
+                    <div className="mt-1.5 space-y-1 font-normal sm:hidden">
+                      <div className="tabular-nums text-zinc-600">{account.phone}</div>
+                      <StatusBadge isActive={account.is_active} /> <AdminBadge isAdmin={account.is_admin} />
                     </div>
+                  </td>
+                  <td className={cn(CELL_CLASS, "hidden whitespace-nowrap tabular-nums sm:table-cell")}>
+                    {account.phone}
                   </td>
                   <td className={cn(CELL_CLASS, "hidden sm:table-cell")}>
                     <AdminBadge isAdmin={account.is_admin} />
@@ -119,8 +125,8 @@ export function AccountsTable({
                     <Button
                       variant="ghost"
                       size="icon"
-                      title={"Sửa tài khoản"}
-                      aria-label={`Sửa tài khoản ${account.phone}`}
+                      title="Sửa tài khoản"
+                      aria-label={`Sửa tài khoản ${account.name}`}
                       onClick={() => onEdit(account)}
                     >
                       <SquarePen className="size-4" strokeWidth={1.75} aria-hidden />
@@ -130,7 +136,7 @@ export function AccountsTable({
                       size="icon"
                       disabled={isSelf}
                       title={isSelf ? "Không thể khóa tài khoản của chính mình" : toggleLabel}
-                      aria-label={`${toggleLabel} tài khoản ${account.phone}`}
+                      aria-label={`${toggleLabel} tài khoản ${account.name}`}
                       onClick={() => onToggleActive(account)}
                     >
                       <ToggleIcon className="size-4" strokeWidth={1.75} aria-hidden />
@@ -140,7 +146,7 @@ export function AccountsTable({
                       size="icon"
                       disabled={isSelf}
                       title={isSelf ? "Không thể xóa tài khoản của chính mình" : "Xóa"}
-                      aria-label={`Xóa tài khoản ${account.phone}`}
+                      aria-label={`Xóa tài khoản ${account.name}`}
                       className="hover:bg-rose-50 hover:text-rose-700"
                       onClick={() => onDelete(account)}
                     >

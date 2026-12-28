@@ -1,0 +1,59 @@
+@startuml
+' Phân hệ Sản phẩm và danh mục – sinh từ gen_usecase.py (bố cục PlantUML tự sắp, có thể khác file .drawio)
+left to right direction
+skinparam defaultFontName "DejaVu Sans"
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam usecase {
+  BackgroundColor white
+  BorderColor black
+}
+skinparam actorStyle stick
+
+actor "Nhân viên" as NV
+rectangle "Phân hệ Sản phẩm và danh mục" {
+  package "Tra cứu sản phẩm" {
+    usecase "Xem danh sách sản phẩm và tồn kho" as XDS
+    usecase "Tìm kiếm theo tên, mã" as TK
+    usecase "Lọc theo danh mục" as LOC
+    usecase "Xem ảnh sản phẩm" as ANH
+    usecase "Xem giá nhập (che sẵn)" as GIANHAP
+  }
+  package "Quản lý sản phẩm, danh mục (chỉ Chủ cửa hàng)" {
+    usecase "Tạo biến thể theo thuộc tính" as BT
+    usecase "Tải ảnh sản phẩm lên" as ANHSP
+    usecase "Thêm sản phẩm" as THEM
+    usecase "Kiểm tra thông tin sản phẩm" as KTTT
+    usecase "Cập nhật sản phẩm, đổi giá" as CN
+    usecase "Ngừng kinh doanh / mở lại sản phẩm" as NGUNG
+    usecase "Quản lý danh mục" as DM
+    usecase "Quản lý nhà phân phối" as NPP
+    usecase "Xem lại và sửa từng dòng" as XEMLAI
+    usecase "Nhập sản phẩm từ tệp Excel" as EXCEL
+    usecase "Đọc sản phẩm từ ảnh bằng AI" as AI
+    usecase "Nhập nhiều sản phẩm cùng lúc" as NHAPHL
+  }
+}
+actor "Chủ cửa hàng" as CHU
+
+NV -- XDS
+GIANHAP -- CHU
+THEM -- CHU
+CN -- CHU
+NGUNG -- CHU
+DM -- CHU
+NPP -- CHU
+NHAPHL -- CHU
+TK ..> XDS : <<extend>>
+LOC ..> XDS : <<extend>>
+ANH ..> XDS : <<extend>>
+THEM ..> KTTT : <<include>>
+CN ..> KTTT : <<include>>
+BT ..> THEM : <<extend>>
+ANHSP ..> THEM : <<extend>>
+EXCEL --|> NHAPHL
+AI --|> NHAPHL
+EXCEL ..> XEMLAI : <<include>>
+AI ..> XEMLAI : <<include>>
+CHU --|> NV
+@enduml

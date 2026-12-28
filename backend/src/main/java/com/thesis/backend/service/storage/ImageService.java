@@ -14,6 +14,12 @@ import com.thesis.backend.shared.enums.EStorageFolder;
 
 import lombok.RequiredArgsConstructor;
 
+/**
+ * NHẬN ẢNH NGƯỜI DÙNG TẢI LÊN: tối đa 5 MB, chỉ JPG, PNG, WEBP.
+ *
+ * Loại ảnh đoán bằng mấy byte đầu của file, không tin đuôi file hay loại do trình duyệt gửi lên. Đổi tên trang web chứa mã
+ * độc thành "anh.png" thì vẫn bị phát hiện.
+ */
 @Service
 @RequiredArgsConstructor
 public class ImageService {
@@ -55,6 +61,7 @@ public class ImageService {
             }
         }
 
+        /** File JPG luôn bắt đầu bằng ba byte FF D8 FF, PNG và WEBP cũng có dấu riêng. Không khớp dấu nào thì từ chối. */
         public static ImageType detectType(byte[] header) {
             if (hasBytes(header, 0, 0xFF, 0xD8, 0xFF)) {
                 return new ImageType(".jpg", MediaType.IMAGE_JPEG_VALUE);

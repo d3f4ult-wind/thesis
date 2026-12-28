@@ -1,5 +1,6 @@
 "use client";
 
+/** Chọn thuộc tính cho một sản phẩm, mỗi hàng một cặp: "Chiều dài" là "60 cm". Mỗi thuộc tính chỉ chọn một giá trị. */
 import { Plus, X } from "lucide-react";
 import type { AttributeRow } from "@/components/products/product-form";
 import { Button } from "@/components/ui/button";

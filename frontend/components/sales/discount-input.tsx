@@ -1,5 +1,6 @@
 "use client";
 
+/** Ô giảm giá, bấm nút "đ" hoặc "%" để chọn gõ theo số tiền hay phần trăm. Đổi qua lại thì số tự quy đổi. */
 import { NumberInput } from "@/components/ui/number-input";
 import { toDiscount, toPercent, type Discount } from "@/lib/sales";
 import { cn } from "@/lib/utils";
@@ -9,7 +10,6 @@ interface DiscountInputProps {
   label: string;
   value: Discount;
   base: number;
-  isSigned?: boolean;
   isInvalid?: boolean;
   disabled?: boolean;
   className?: string;
@@ -21,7 +21,6 @@ export function DiscountInput({
   label,
   value,
   base,
-  isSigned = false,
   isInvalid = false,
   disabled = false,
   className,
@@ -42,13 +41,14 @@ export function DiscountInput({
         id={id}
         aria-label={label}
         aria-invalid={isInvalid}
-        isSigned={isSigned}
         disabled={disabled}
-        maxDigits={isPercent ? 5 : 15}
+        maxDigits={isPercent ? 3 : 13}
         decimals={isPercent ? 2 : 0}
         value={value.discountPercent ?? value.discount}
         onChange={(next) =>
-          onChange(isPercent ? { discount: 0, discountPercent: next } : { discount: next, discountPercent: null })
+          onChange(
+            isPercent ? { discount: 0, discountPercent: Math.min(100, next) } : { discount: next, discountPercent: null },
+          )
         }
         className={className}
       />

@@ -1,5 +1,6 @@
 "use client";
 
+/** Tự đổi mật khẩu. Đổi xong thì các máy khác đang đăng nhập tài khoản này bị thoát, máy đang dùng thì không. */
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { TextField } from "@/components/ui/field";
@@ -38,7 +39,7 @@ export function ChangePasswordDialog({ onClose }: { onClose: () => void }) {
     setIsSubmitting(true);
     try {
       await changePassword({ current_password: current, new_password: next });
-      showToast("Đã đổi mật khẩu.");
+      showToast("Đã đổi mật khẩu. Các máy khác đã bị đăng xuất.");
       onClose();
     } catch (cause) {
       showToast(errorMessage(cause), "error");
@@ -59,7 +60,7 @@ export function ChangePasswordDialog({ onClose }: { onClose: () => void }) {
             onChange={(event) => setCurrent(event.target.value)}
           />
           <TextField
-            label="Mật khẩu mới (ít nhất 6 ký tự)"
+            label="Mật khẩu mới (ít nhất 8 ký tự)"
             type="password"
             autoComplete="new-password"
             value={next}

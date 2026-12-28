@@ -10,6 +10,7 @@ import org.springframework.data.domain.Sort;
 import com.thesis.backend.shared.filter.FilterConfig;
 import com.thesis.backend.shared.filter.FilterField;
 
+/** Khai báo các cột được lọc, tìm và sắp xếp ở danh sách sản phẩm và tồn kho. */
 public final class ProductFilterConfig {
     public static final FilterConfig CONFIG = new FilterConfig(
             Map.ofEntries(
@@ -21,7 +22,8 @@ public final class ProductFilterConfig {
                     Map.entry("cost_price", new FilterField("costPrice", Long.class)),
                     Map.entry("product_category_id", new FilterField("productCategory.id", UUID.class)),
                     Map.entry("parent_id", new FilterField("parent.id", UUID.class)),
-                    Map.entry("unit_id", new FilterField("unit.id", UUID.class)),
+                    Map.entry("supplier_id", new FilterField("supplier.id", UUID.class)),
+                    Map.entry("is_active", new FilterField("isActive", Boolean.class)),
                     Map.entry("created_at", new FilterField("createdAt", OffsetDateTime.class)),
                     Map.entry("updated_at", new FilterField("updatedAt", OffsetDateTime.class))),
             List.of("name", "code"),

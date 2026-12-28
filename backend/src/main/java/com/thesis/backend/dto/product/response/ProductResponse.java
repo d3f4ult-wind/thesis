@@ -1,5 +1,6 @@
 package com.thesis.backend.dto.product.response;
 
+import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.UUID;
@@ -8,6 +9,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 
 import lombok.*;
 
+/** Sản phẩm trả về giao diện. Người gọi là nhân viên thì costPrice luôn là null. */
 @Data
 @Builder
 @AllArgsConstructor
@@ -25,8 +27,11 @@ public class ProductResponse {
     @JsonProperty("product_category_id")
     private UUID productCategoryId;
 
-    @JsonProperty("unit_id")
-    private UUID unitId;
+    @JsonProperty("supplier_id")
+    private UUID supplierId;
+
+    @JsonProperty("unit_name")
+    private String unitName;
 
     @JsonProperty("code")
     private String code;
@@ -40,6 +45,7 @@ public class ProductResponse {
     @JsonProperty("sale_price")
     private Long salePrice;
 
+    /** Giá nhập. Để null khi người xem là nhân viên. */
     @JsonProperty("cost_price")
     private Long costPrice;
 
@@ -49,17 +55,16 @@ public class ProductResponse {
     @JsonProperty("has_stock")
     private Boolean hasStock;
 
-    @JsonProperty("validate_stock")
-    private Boolean validateStock;
-
+    /** Ngưỡng sắp hết. */
     @JsonProperty("min_stock")
-    private Long minStock;
-
-    @JsonProperty("max_stock")
-    private Long maxStock;
+    private BigDecimal minStock;
 
     @JsonProperty("stock")
-    private Long stock;
+    private BigDecimal stock;
+
+    /** false = đã ngừng kinh doanh. */
+    @JsonProperty("is_active")
+    private Boolean isActive;
 
     @JsonProperty("attribute_value_ids")
     private List<UUID> attributeValueIds;

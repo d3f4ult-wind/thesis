@@ -28,6 +28,7 @@ import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
+/** Gọi API Gemini của Google. Chưa điền GEMINI_API_KEY trong file .env thì chỉ chức năng này báo lỗi, phần khác vẫn chạy. */
 @Slf4j
 @Service
 @RequiredArgsConstructor

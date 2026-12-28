@@ -1,0 +1,3 @@
+$ grep -n HIDE_AFTER frontend/components/products/use-cost-reveal.ts
+13:const HIDE_AFTER = 30_000;
+29:    const timer = window.setTimeout(() => setRevealed(null), HIDE_AFTER);

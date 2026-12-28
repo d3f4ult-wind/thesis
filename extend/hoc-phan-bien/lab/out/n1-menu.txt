@@ -1,0 +1,7 @@
+$ grep -n "label:" frontend/components/shops/shop-shell.tsx
+73:          { href: `/shops/${shopId}/sales`, label: "Bán hàng", icon: ShoppingCart },
+74:          { href: `/shops/${shopId}/orders`, label: "Đơn hàng", icon: ReceiptText },
+75:          { href: `/shops/${shopId}/products`, label: "Sản phẩm", icon: Package },
+76:          { href: `/shops/${shopId}/stock`, label: "Kho", icon: Warehouse },
+77:          ...(isManager ? [{ href: `/shops/${shopId}/statistics`, label: "Thống kê", icon: ChartColumn }] : []),
+79:        footerItems={isManager ? [{ href: `/shops/${shopId}/settings`, label: "Cài đặt", icon: Settings }] : []}
