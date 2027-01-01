@@ -13,7 +13,7 @@ import { useToast } from "@/components/ui/toast";
 import { getAccount, updateAccount } from "@/lib/accounts";
 import { errorMessage } from "@/lib/api";
 import { formatDateTime } from "@/lib/utils";
-import { validatePassword, validatePhone } from "@/lib/validation";
+import { validateName, validatePassword, validatePhone } from "@/lib/validation";
 import type { Account } from "@/types/account";
 
 interface AccountDetailSheetProps {
@@ -28,10 +28,11 @@ export function AccountDetailSheet({ accountId, isSelf, onClose, onUpdated }: Ac
   const [account, setAccount] = useState<Account | null>(null);
   const [loadError, setLoadError] = useState("");
   const [attempt, setAttempt] = useState(0);
+  const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
   const [isAdmin, setIsAdmin] = useState(false);
-  const [errors, setErrors] = useState<{ phone?: string; password?: string }>({});
+  const [errors, setErrors] = useState<{ name?: string; phone?: string; password?: string }>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
@@ -40,6 +41,7 @@ export function AccountDetailSheet({ accountId, isSelf, onClose, onUpdated }: Ac
       .then((result) => {
         if (controller.signal.aborted) return;
         setAccount(result);
+        setName(result.name);
         setPhone(result.phone);
         setIsAdmin(result.is_admin);
       })
@@ -50,21 +52,31 @@ export function AccountDetailSheet({ accountId, isSelf, onClose, onUpdated }: Ac
   }, [accountId, attempt]);
 
   const isChanged =
-    account !== null && (isAdmin !== account.is_admin || phone.trim() !== account.phone || password !== "");
+    account !== null &&
+    (isAdmin !== account.is_admin ||
+      name.trim() !== account.name ||
+      phone.trim() !== account.phone ||
+      password !== "");
 
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
     if (!account || !isChanged) return;
     const nextErrors = {
+      name: validateName(name, "Tên"),
       phone: phone.trim() === account.phone ? undefined : validatePhone(phone),
       password: password ? validatePassword(password) : undefined,
     };
     setErrors(nextErrors);
-    if (nextErrors.phone || nextErrors.password) return;
+    if (nextErrors.name || nextErrors.phone || nextErrors.password) return;
     setIsSubmitting(true);
     try {
       onUpdated(
-        await updateAccount(account.id, { phone: phone.trim(), password: password || null, is_admin: isAdmin }),
+        await updateAccount(account.id, {
+          name: name.trim(),
+          phone: phone.trim(),
+          password: password || null,
+          is_admin: isAdmin,
+        }),
       );
     } catch (cause) {
       showToast(errorMessage(cause), "error");
@@ -110,6 +122,14 @@ export function AccountDetailSheet({ accountId, isSelf, onClose, onUpdated }: Ac
               <dt className="text-zinc-600">Cập nhật</dt>
               <dd className="tabular-nums">{formatDateTime(account.updated_at)}</dd>
             </dl>
+            <TextField
+              label="Tên"
+              autoComplete="off"
+              disabled={isSubmitting}
+              value={name}
+              error={errors.name}
+              onChange={(event) => setName(event.target.value)}
+            />
             <TextField
               label="Số điện thoại"
               type="tel"

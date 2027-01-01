@@ -18,6 +18,9 @@ import com.thesis.backend.shared.constant.ErrorMessage;
 
 import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.Expression;
+import jakarta.persistence.criteria.From;
+import jakarta.persistence.criteria.Join;
+import jakarta.persistence.criteria.JoinType;
 import jakarta.persistence.criteria.Path;
 import jakarta.persistence.criteria.Predicate;
 import jakarta.persistence.criteria.Root;
@@ -272,11 +275,22 @@ public final class SpecificationBuilder {
 
     @SuppressWarnings("unchecked")
     private static Path<Object> getPath(Root<?> root, String path) {
+        String[] parts = path.split("\\.");
         Path<?> current = root;
-        for (String part : path.split("\\.")) {
-            current = current.get(part);
+        for (int i = 0; i < parts.length; i++) {
+            boolean isJoined = i < parts.length - 1 && !ID_PATH.equals(parts[i + 1]) && current instanceof From<?, ?>;
+            current = isJoined ? leftJoin((From<?, ?>) current, parts[i]) : current.get(parts[i]);
         }
         return (Path<Object>) current;
+    }
+
+    private static From<?, ?> leftJoin(From<?, ?> from, String name) {
+        for (Join<?, ?> join : from.getJoins()) {
+            if (join.getJoinType() == JoinType.LEFT && join.getAttribute().getName().equals(name)) {
+                return join;
+            }
+        }
+        return from.join(name, JoinType.LEFT);
     }
 
     @SuppressWarnings("unchecked")

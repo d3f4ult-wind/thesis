@@ -55,6 +55,7 @@ export interface StatisticStockAlert {
 }
 
 export interface StatisticAccount extends StatisticMetrics {
+  account_name: string;
   account_phone: string;
 }
 

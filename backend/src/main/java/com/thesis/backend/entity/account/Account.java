@@ -19,6 +19,9 @@ public class Account {
     @Column(name = "id", updatable = false, nullable = false)
     private UUID id;
 
+    @Column(name = "name", nullable = false, length = 255)
+    private String name;
+
     @Column(name = "phone", nullable = false, unique = true, length = 20)
     private String phone;
 

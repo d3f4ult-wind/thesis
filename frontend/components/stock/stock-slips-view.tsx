@@ -129,7 +129,10 @@ export function StockSlipsView({ kind }: { kind: StockKind }) {
               {formatNumber(Math.abs(slip.amount))}
             </td>
             <td className={cn(CELL_CLASS, "min-w-40 break-words text-zinc-600")}>{slip.note ?? "—"}</td>
-            <td className={cn(CELL_CLASS, "whitespace-nowrap tabular-nums text-zinc-600")}>{slip.account_phone}</td>
+            <td className={cn(CELL_CLASS, "min-w-32")}>
+              <div className="break-words">{slip.account_name}</div>
+              <div className="text-xs tabular-nums text-zinc-600">{slip.account_phone}</div>
+            </td>
             <td className={cn(CELL_CLASS, "text-right")}>
               {slip.sale_order_id ? (
                 <span className="whitespace-nowrap text-xs text-zinc-600">Theo đơn hàng</span>

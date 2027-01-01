@@ -18,6 +18,9 @@ public class ShopResponse {
     @JsonProperty("name")
     private String name;
 
+    @JsonProperty("address")
+    private String address;
+
     @JsonProperty("role_code")
     private String roleCode;
 

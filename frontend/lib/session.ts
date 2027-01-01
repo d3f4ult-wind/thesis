@@ -23,6 +23,7 @@ export function decodeUser(token: string): CurrentUser {
   const claims = JSON.parse(new TextDecoder().decode(bytes)) as Partial<Record<string, unknown>>;
   return {
     id: String(claims.id ?? ""),
+    name: String(claims.name ?? claims.phone ?? ""),
     phone: String(claims.phone ?? ""),
     isAdmin: claims.isAdmin === true,
   };

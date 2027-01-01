@@ -4,6 +4,7 @@ import java.time.OffsetDateTime;
 import java.util.UUID;
 
 import com.thesis.backend.entity.account.Account;
+import com.thesis.backend.entity.customer.Customer;
 import com.thesis.backend.entity.shop.Shop;
 import com.thesis.backend.shared.entity.HasCode;
 import com.thesis.backend.shared.enums.ESaleOrderStatus;
@@ -32,6 +33,10 @@ public class SaleOrder implements HasCode {
     @JoinColumn(name = "account_id", nullable = false, updatable = false, foreignKey = @ForeignKey(name = "fk_sale_order_account"))
     private Account account;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "customer_id", foreignKey = @ForeignKey(name = "fk_sale_order_customer"))
+    private Customer customer;
+
     @Column(name = "code", nullable = false, updatable = false, length = 64)
     private String code;
 
@@ -42,6 +47,13 @@ public class SaleOrder implements HasCode {
     @Builder.Default
     @Column(name = "discount", nullable = false)
     private Long discount = 0L;
+
+    @Column(name = "paid_amount", nullable = false)
+    private Long paidAmount;
+
+    @Builder.Default
+    @Column(name = "debt_amount", nullable = false)
+    private Long debtAmount = 0L;
 
     @Column(name = "note", length = 255)
     private String note;

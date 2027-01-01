@@ -76,7 +76,7 @@ export function HistoryView() {
             href={`/shops/${shop.id}/settings`}
             className="rounded hover:text-zinc-900 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-yellow-500"
           >
-            Cài đặt
+            Nhiều hơn
           </Link>
         </nav>
         <h1 className="text-xl font-semibold">Lịch sử thao tác</h1>
@@ -95,7 +95,7 @@ export function HistoryView() {
             />
             <input
               type="search"
-              aria-label="Tìm theo số điện thoại, thao tác hoặc nội dung"
+              aria-label="Tìm theo tên, số điện thoại, thao tác hoặc nội dung"
               placeholder="Tìm tài khoản, nội dung"
               value={keyword}
               onChange={(event) => setKeyword(event.target.value)}

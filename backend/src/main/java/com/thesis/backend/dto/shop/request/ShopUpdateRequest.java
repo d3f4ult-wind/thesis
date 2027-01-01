@@ -13,4 +13,8 @@ public class ShopUpdateRequest {
     @Size(max = 255, message = ErrorMessage.SHOP_INVALID_NAME_SIZE)
     @JsonProperty("name")
     private String name;
+
+    @Size(max = 500, message = ErrorMessage.SHOP_INVALID_ADDRESS_SIZE)
+    @JsonProperty("address")
+    private String address;
 }

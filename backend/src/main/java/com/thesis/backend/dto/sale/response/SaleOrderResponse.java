@@ -26,8 +26,26 @@ public class SaleOrderResponse {
     @JsonProperty("discount")
     private Long discount;
 
+    @JsonProperty("paid_amount")
+    private Long paidAmount;
+
+    @JsonProperty("debt_amount")
+    private Long debtAmount;
+
+    @JsonProperty("customer_id")
+    private UUID customerId;
+
+    @JsonProperty("customer_code")
+    private String customerCode;
+
+    @JsonProperty("customer_name")
+    private String customerName;
+
     @JsonProperty("note")
     private String note;
+
+    @JsonProperty("account_name")
+    private String accountName;
 
     @JsonProperty("account_phone")
     private String accountPhone;

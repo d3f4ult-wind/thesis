@@ -27,6 +27,9 @@ public class StockHistoryResponse {
     @JsonProperty("product_name")
     private String productName;
 
+    @JsonProperty("account_name")
+    private String accountName;
+
     @JsonProperty("account_phone")
     private String accountPhone;
 

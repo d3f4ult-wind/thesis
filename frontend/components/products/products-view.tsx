@@ -2,9 +2,10 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { CircleAlert, FileSpreadsheet, Package, Plus, Search, SearchX, Sparkles, Tags, Trash2 } from "lucide-react";
+import { CircleAlert, Download, FileSpreadsheet, Package, Plus, Search, SearchX, Sparkles, Tags, Trash2 } from "lucide-react";
 import { ImportExcelDialog } from "@/components/excel/import-excel-dialog";
 import { CategoryPanel } from "@/components/products/category-panel";
+import { ExportProductsDialog } from "@/components/products/export-products-dialog";
 import { ProductsTable } from "@/components/products/products-table";
 import { useProductSelection } from "@/components/products/use-product-selection";
 import { UNCATEGORIZED, useProducts } from "@/components/products/use-products";
@@ -36,6 +37,7 @@ type OpenPanel =
   | { type: "delete-selected" }
   | { type: "categories" }
   | { type: "import"; isImage: boolean }
+  | { type: "export" }
   | { type: "create-category" }
   | { type: "edit-category"; category: ProductCategory }
   | { type: "delete-category"; category: ProductCategory };
@@ -165,6 +167,10 @@ export function ProductsView() {
           <Button variant="outline" onClick={() => setPanel({ type: "import", isImage: false })}>
             <FileSpreadsheet className="size-4" strokeWidth={1.75} aria-hidden />
             Nhập Excel
+          </Button>
+          <Button variant="outline" onClick={() => setPanel({ type: "export" })}>
+            <Download className="size-4" strokeWidth={1.75} aria-hidden />
+            Xuất Excel
           </Button>
           {createButton}
         </div>
@@ -309,6 +315,17 @@ export function ProductsView() {
           onImported={(count) => {
             finishCategory(`Đã nhập ${count} sản phẩm.`);
             reload();
+          }}
+          onClose={closePanel}
+        />
+      )}
+      {panel?.type === "export" && (
+        <ExportProductsDialog
+          shopId={shop.id}
+          categories={categories}
+          onExported={() => {
+            closePanel();
+            showToast("Đã xuất file Excel sản phẩm.");
           }}
           onClose={closePanel}
         />

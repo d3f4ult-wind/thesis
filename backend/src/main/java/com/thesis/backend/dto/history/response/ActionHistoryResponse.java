@@ -19,6 +19,9 @@ public class ActionHistoryResponse {
     @JsonProperty("id")
     private UUID id;
 
+    @JsonProperty("account_name")
+    private String accountName;
+
     @JsonProperty("account_phone")
     private String accountPhone;
 

@@ -9,4 +9,8 @@ public final class CacheKey {
     // auth
     public static final String AUTH_REFRESH_TOKEN = "auth_refresh_token";
     public static final String AUTH_ACCESS_TOKEN = "auth_access_token";
+
+    // ai
+    public static final String GEMINI_API_KEY = "gemini_api_key";
+    public static final String GEMINI_MODEL = "gemini_model";
 }

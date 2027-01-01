@@ -26,8 +26,10 @@ import com.thesis.backend.repository.shop.ShopRepository;
 import com.thesis.backend.service.account.AdminService.AdminServiceExtension;
 import com.thesis.backend.service.account.RoleService;
 import com.thesis.backend.service.history.ActionHistoryService.ActionHistoryServiceExtension;
+import com.thesis.backend.service.cache.CacheService;
 import com.thesis.backend.service.history.ActionHistoryService;
 import com.thesis.backend.shared.constant.ActionMessage;
+import com.thesis.backend.shared.constant.CacheKey;
 import com.thesis.backend.shared.constant.ErrorMessage;
 import com.thesis.backend.shared.controller.UserHeader;
 import com.thesis.backend.shared.enums.ERole;
@@ -49,6 +51,7 @@ public class ShopService {
     private final ShopAccountService _shopAccountService;
     private final ShopMapper _shopMapper;
     private final ActionHistoryService _actionHistoryService;
+    private final CacheService _cacheService;
 
     @Transactional(readOnly = true)
     public PagedResponse<ShopResponse> searchAll(UserHeader user, TableFilterRequest request) {
@@ -81,6 +84,7 @@ public class ShopService {
 
         Shop shop = _shopRepository.save(Shop.builder()
                 .name(request.getName().trim())
+                .address(ShopServiceExtension.toAddress(request.getAddress()))
                 .build());
         if (request.getAccounts() != null) {
             _shopAccountService.updateAll(user, shop, request.getAccounts());
@@ -116,6 +120,8 @@ public class ShopService {
 
         ShopServiceExtension.getShop(_shopRepository, shopId);
         _shopRepository.deleteDirectly(shopId);
+        _cacheService.delete(CacheKey.GEMINI_API_KEY + ":" + shopId);
+        _cacheService.delete(CacheKey.GEMINI_MODEL + ":" + shopId);
 
         return true;
     }
@@ -180,7 +186,12 @@ public class ShopService {
 
         public static String toHistoryInfo(Shop shop) {
             return String.join("\n",
-                    "Tên shop: " + shop.getName());
+                    "Tên shop: " + shop.getName(),
+                    "Địa chỉ: " + (shop.getAddress() == null ? "Không có" : shop.getAddress()));
+        }
+
+        public static String toAddress(String address) {
+            return address == null || address.isBlank() ? null : address.trim();
         }
     }
 }

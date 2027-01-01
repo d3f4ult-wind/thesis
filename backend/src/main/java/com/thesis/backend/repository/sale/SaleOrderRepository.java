@@ -22,10 +22,10 @@ import jakarta.persistence.LockModeType;
 
 public interface SaleOrderRepository extends JpaRepository<SaleOrder, UUID>, JpaSpecificationExecutor<SaleOrder> {
     @Override
-    @EntityGraph(attributePaths = "account")
+    @EntityGraph(attributePaths = { "account", "customer" })
     Page<SaleOrder> findAll(Specification<SaleOrder> specification, Pageable pageable);
 
-    @EntityGraph(attributePaths = "account")
+    @EntityGraph(attributePaths = { "account", "customer" })
     Optional<SaleOrder> findByIdAndShopId(UUID id, UUID shopId);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)

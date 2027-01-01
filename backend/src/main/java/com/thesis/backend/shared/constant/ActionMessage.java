@@ -11,6 +11,7 @@ public final class ActionMessage {
     public static final String SALE_ORDER_CONFIRM = "Xác nhận đơn";
     public static final String SALE_ORDER_CANCEL = "Hủy đơn";
     public static final String SALE_ORDER_STOCK_NOTE = "Đơn hàng ";
+    public static final String MONEY_ADJUST = "Điều chỉnh công nợ";
 
     private ActionMessage() {
     }

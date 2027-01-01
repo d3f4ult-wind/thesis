@@ -9,6 +9,9 @@ import lombok.*;
 @AllArgsConstructor
 @NoArgsConstructor
 public class StatisticAccountResponse {
+    @JsonProperty("account_name")
+    private String accountName;
+
     @JsonProperty("account_phone")
     private String accountPhone;
 

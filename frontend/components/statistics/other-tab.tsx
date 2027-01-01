@@ -49,9 +49,10 @@ export function OtherTab({ range }: { range: DateRange }) {
               rows={items.map((item) => ({
                 key: item.account_phone,
                 cells: [
-                  <span key="phone" className="tabular-nums">
-                    {item.account_phone}
-                  </span>,
+                  <div key="account">
+                    <div className="break-words">{item.account_name}</div>
+                    <div className="text-xs tabular-nums text-zinc-600">{item.account_phone}</div>
+                  </div>,
                   formatNumber(item.order_count),
                   formatNumber(item.revenue),
                   formatNumber(item.profit),

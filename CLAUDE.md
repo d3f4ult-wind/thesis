@@ -2,8 +2,8 @@
 
 ## Tổng quan
 
-Backend REST API của hệ thống Thesis (quản lý sản phẩm, kho, liệt kê đơn hàng để thống kê doanh thu lợi nhuận, xuất excel).
-Spring Boot **4.0.10**, PostgreSQL.
+Hệ thống Thesis (quản lý sản phẩm, kho, liệt kê đơn hàng để thống kê doanh thu lợi nhuận, xuất excel).
+Spring Boot **4.0.10**, PostgreSQL, NextJS.
 
 ## Quan trọng
 1. Không được tự ý thực hiện bất kỳ thao tác nào. Khi nhận prompt thì đưa ra nhận xét|đánh giá|phương án|... nhưng tuyệt đối không được thực hiện bất kỳ điều gì khác ngoài trả lời khi không có phép. 
@@ -11,18 +11,7 @@ Spring Boot **4.0.10**, PostgreSQL.
 3. Khi thực hiện xong thao tác, cần liệt kê những gì đã thực hiện.
 4. Không bao giờ thêm claude vào commit, merge request.
 
-## Kiến trúc & luồng request
-
-```
-HTTP → controller (src/main/java/com/thesis/backend/controller, kế thừa BaseController)
-     → service (src/main/java/com/thesis/backend/service)
-     → repository (src/main/java/com/thesis/backend/service/repository)
-     → PostgreSQL
-```
-
-- Cấu hình: `application.properties`.
-
-## Quy ước code
+## Quy ước code `backend`
 
 1. **Đặt tên**: sử dụng `PascalCase`, đối với biến private sử dụng dấu gạch chân `_` ở đầu (ngoại trừ class chỉ để khai báo kiểu dữ liệu). Đối với class dto, với mỗi trường bắt buộc phải có thêm annotation `@JsonProperty` để chuyển các biến thành dạng `snake_case`.
 2. **Comment**: Không comment, chỉ comment nếu có yêu cầu từ prompt.

@@ -103,8 +103,8 @@ export function AdminShopsView() {
             />
             <input
               type="search"
-              aria-label="Tìm theo tên cửa hàng"
-              placeholder="Tìm tên cửa hàng"
+              aria-label="Tìm theo tên hoặc địa chỉ cửa hàng"
+              placeholder="Tìm tên, địa chỉ"
               value={keyword}
               onChange={(event) => setKeyword(event.target.value)}
               className={cn(CONTROL_CLASS, "w-full pl-9")}
@@ -130,7 +130,7 @@ export function AdminShopsView() {
             <StateMessage
               icon={SearchX}
               title="Không có cửa hàng phù hợp"
-              description="Thử tìm bằng tên khác."
+              description="Thử tìm bằng tên hoặc địa chỉ khác."
               action={<Button onClick={handleReset}>Xóa tìm kiếm</Button>}
             />
           ) : (

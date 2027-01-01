@@ -5,11 +5,11 @@ export const IMAGE_ACCEPT = "image/jpeg,image/png,image/webp";
 const MAX_ORIGINAL_SIZE = 1024 * 1024;
 const MAX_SIDE = 2560;
 
-export async function compressImage(file: File): Promise<File> {
+export async function compressImage(file: File, isJpegRequired = false): Promise<File> {
   if (!IMAGE_ACCEPT.split(",").includes(file.type)) {
     throw new ApiError(400, "Ảnh phải có định dạng JPG, PNG hoặc WEBP.");
   }
-  if (file.size <= MAX_ORIGINAL_SIZE) return file;
+  if (!isJpegRequired && file.size <= MAX_ORIGINAL_SIZE) return file;
 
   let bitmap: ImageBitmap;
   try {

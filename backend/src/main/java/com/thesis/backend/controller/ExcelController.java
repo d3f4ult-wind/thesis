@@ -14,8 +14,10 @@ import com.thesis.backend.dto.excel.request.ExcelImportRequest;
 import com.thesis.backend.dto.excel.response.ExcelImportResponse;
 import com.thesis.backend.service.ai.ProductAiService;
 import com.thesis.backend.service.excel.ExcelImportService;
+import com.thesis.backend.service.product.ProductExcelService;
 import com.thesis.backend.shared.controller.BaseController;
 import com.thesis.backend.shared.enums.EExcelImport;
+import com.thesis.backend.shared.filter.TableFilterRequest;
 
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -29,6 +31,7 @@ public class ExcelController extends BaseController {
 
     private final ExcelImportService _excelImportService;
     private final ProductAiService _productAiService;
+    private final ProductExcelService _productExcelService;
 
     @GetMapping("/template")
     public ResponseEntity<byte[]> getTemplate(
@@ -39,6 +42,17 @@ public class ExcelController extends BaseController {
                 .header(HttpHeaders.CONTENT_DISPOSITION,
                         ContentDisposition.attachment().filename("template.xlsx").build().toString())
                 .body(_excelImportService.getTemplate(getUserHeader(), shopId, type));
+    }
+
+    @PostMapping("/product/export")
+    public ResponseEntity<byte[]> exportProducts(
+            @RequestParam("shop_id") UUID shopId,
+            @Valid @RequestBody TableFilterRequest request) {
+        return ResponseEntity.ok()
+                .contentType(XLSX_TYPE)
+                .header(HttpHeaders.CONTENT_DISPOSITION,
+                        ContentDisposition.attachment().filename("products.xlsx").build().toString())
+                .body(_productExcelService.export(getUserHeader(), shopId, request));
     }
 
     @PostMapping(value = "/read", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)

@@ -1,6 +1,7 @@
 "use client";
 
-import { Trash2 } from "lucide-react";
+import { Trash2, X } from "lucide-react";
+import { ProductImage } from "@/components/products/product-image";
 import { CELL_CLASS } from "@/components/stock/stock-panel";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -19,13 +20,21 @@ interface ExcelRowsTableProps {
   editedRows: number[];
   onChange: (rowNumber: number, name: string, value: string) => void;
   onDelete: (rowNumber: number) => void;
+  onRemoveImage?: (rowNumber: number) => void;
 }
 
 export function hasRowError(row: ExcelRow) {
   return Object.keys(row.errors).length > 0;
 }
 
-export function ExcelRowsTable({ columns, rows, editedRows, onChange, onDelete }: ExcelRowsTableProps) {
+export function ExcelRowsTable({
+  columns,
+  rows,
+  editedRows,
+  onChange,
+  onDelete,
+  onRemoveImage,
+}: ExcelRowsTableProps) {
   function renderControl(row: ExcelRow, column: ExcelColumn) {
     const value = row.values[column.name] ?? "";
     const error = row.errors[column.name];
@@ -71,6 +80,11 @@ export function ExcelRowsTable({ columns, rows, editedRows, onChange, onDelete }
           <th scope="col" className={HEAD_CLASS}>
             Trạng thái
           </th>
+          {onRemoveImage && (
+            <th scope="col" className={HEAD_CLASS}>
+              Ảnh
+            </th>
+          )}
           {columns.map((column) => (
             <th key={column.name} scope="col" className={HEAD_CLASS}>
               {column.label}
@@ -95,6 +109,36 @@ export function ExcelRowsTable({ columns, rows, editedRows, onChange, onDelete }
                 <Badge tone="success">Hợp lệ</Badge>
               )}
             </td>
+            {onRemoveImage && (
+              <td className={cn(CELL_CLASS, "px-2 py-1.5")}>
+                {row.image_url ? (
+                  <div className="flex items-center gap-1">
+                    <a
+                      href={`/files/${row.image_url}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      title="Xem ảnh lớn"
+                      aria-label={`Xem ảnh lớn dòng ${row.row_number}`}
+                      className="rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-yellow-500"
+                    >
+                      <ProductImage imageUrl={row.image_url} className="size-14" />
+                    </a>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      title="Bỏ ảnh"
+                      aria-label={`Bỏ ảnh dòng ${row.row_number}`}
+                      className="hover:bg-rose-50 hover:text-rose-700"
+                      onClick={() => onRemoveImage(row.row_number)}
+                    >
+                      <X className="size-4" strokeWidth={1.75} aria-hidden />
+                    </Button>
+                  </div>
+                ) : (
+                  <span className="whitespace-nowrap text-xs text-zinc-600">Không có ảnh</span>
+                )}
+              </td>
+            )}
             {columns.map((column) => (
               <td
                 key={column.name}

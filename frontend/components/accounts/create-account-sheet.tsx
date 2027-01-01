@@ -8,7 +8,7 @@ import { Overlay, OverlayBody, OverlayFooter } from "@/components/ui/overlay";
 import { useToast } from "@/components/ui/toast";
 import { createAccount } from "@/lib/accounts";
 import { errorMessage } from "@/lib/api";
-import { validatePassword, validatePhone } from "@/lib/validation";
+import { validateName, validatePassword, validatePhone } from "@/lib/validation";
 import type { Account } from "@/types/account";
 
 interface CreateAccountSheetProps {
@@ -18,26 +18,29 @@ interface CreateAccountSheetProps {
 
 export function CreateAccountSheet({ onClose, onCreated }: CreateAccountSheetProps) {
   const showToast = useToast();
+  const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
   const [isAdmin, setIsAdmin] = useState(false);
   const [isActive, setIsActive] = useState(true);
-  const [errors, setErrors] = useState<{ phone?: string; password?: string }>({});
+  const [errors, setErrors] = useState<{ name?: string; phone?: string; password?: string }>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
     const nextErrors = {
+      name: validateName(name, "Tên"),
       phone: validatePhone(phone),
       password: validatePassword(password),
     };
     setErrors(nextErrors);
-    if (nextErrors.phone || nextErrors.password) return;
+    if (nextErrors.name || nextErrors.phone || nextErrors.password) return;
 
     setIsSubmitting(true);
     try {
       onCreated(
         await createAccount({
+          name: name.trim(),
           phone: phone.trim(),
           password,
           is_admin: isAdmin,
@@ -54,6 +57,14 @@ export function CreateAccountSheet({ onClose, onCreated }: CreateAccountSheetPro
     <Overlay title="Tạo tài khoản" placement="right" isBusy={isSubmitting} onClose={onClose}>
       <form noValidate onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
         <OverlayBody>
+          <TextField
+            label="Tên"
+            autoComplete="off"
+            data-autofocus
+            value={name}
+            error={errors.name}
+            onChange={(event) => setName(event.target.value)}
+          />
           <TextField
             label="Số điện thoại"
             type="tel"

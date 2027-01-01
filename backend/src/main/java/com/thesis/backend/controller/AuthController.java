@@ -25,8 +25,11 @@ public class AuthController extends BaseController {
     @PostMapping("/login")
     public ResponseEntity<AuthLoginResponse> login(
             @Valid @RequestBody AuthLoginRequest request,
+            @CookieValue(name = CacheKey.AUTH_REFRESH_TOKEN, required = false) String refreshToken,
+            @RequestHeader(name = HttpHeaders.AUTHORIZATION, required = false) String authHeader,
             HttpServletResponse response) {
-        return ResponseEntity.ok(_authService.login(request, response));
+        return ResponseEntity.ok(_authService.login(request, refreshToken,
+                JWTServiceExtension.extractToken(authHeader), response));
     }
 
     @PostMapping("/refresh")

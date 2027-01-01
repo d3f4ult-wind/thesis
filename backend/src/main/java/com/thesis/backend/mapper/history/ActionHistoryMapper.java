@@ -10,6 +10,7 @@ import com.thesis.backend.entity.history.ActionHistory;
 
 @Mapper(componentModel = "spring")
 public interface ActionHistoryMapper {
+    @Mapping(target = "accountName", source = "account.name")
     @Mapping(target = "accountPhone", source = "account.phone")
     ActionHistoryResponse toResponse(ActionHistory actionHistory);
 

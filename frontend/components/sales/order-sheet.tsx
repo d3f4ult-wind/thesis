@@ -53,10 +53,11 @@ export function OrderSheet({ shopId, order, onSaved, onClose }: OrderSheetProps)
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm tabular-nums text-zinc-600">
           <OrderStatusBadge status={order.status} />
           <span>{formatDateTime(order.created_at)}</span>
-          <span>Người tạo {order.account_phone}</span>
+          <span>Người tạo {order.account_name} ({order.account_phone})</span>
         </div>
         <fieldset ref={editorRef} disabled={isSubmitting} className="min-w-0">
           <OrderEditor
+            shopId={shopId}
             draft={draft}
             isReadOnly={isReadOnly}
             emptyMessage="Chưa có sản phẩm. Gõ vào ô bên dưới để thêm sản phẩm."

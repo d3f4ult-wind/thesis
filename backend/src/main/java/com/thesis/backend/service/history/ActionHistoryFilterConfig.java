@@ -13,12 +13,13 @@ import com.thesis.backend.shared.filter.FilterField;
 public final class ActionHistoryFilterConfig {
     public static final FilterConfig CONFIG = new FilterConfig(
             Map.of(
+                    "account_name", new FilterField("account.name", String.class),
                     "account_phone", new FilterField("account.phone", String.class),
                     "type", new FilterField("type", ETypeReference.class),
                     "action", new FilterField("action", String.class),
                     "detail", new FilterField("detail", String.class),
                     "created_at", new FilterField("createdAt", OffsetDateTime.class)),
-            List.of("account_phone", "action", "detail"),
+            List.of("account_name", "account_phone", "action", "detail"),
             "created_at",
             Sort.by(Sort.Direction.DESC, "createdAt"));
 

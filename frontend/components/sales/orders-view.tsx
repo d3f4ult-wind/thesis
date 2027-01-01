@@ -20,11 +20,14 @@ import type { SaleOrder } from "@/types/sale";
 const COLUMNS: StockColumn[] = [
   { label: "Mã đơn" },
   { label: "Thời gian" },
-  { label: "Sản phẩm" },
+  { label: "Khách hàng" },
   { label: "Giảm giá đơn", className: "text-right" },
   { label: "Giá đơn", className: "text-right" },
+  { label: "Khách trả", className: "text-right" },
+  { label: "Nợ", className: "text-right" },
   { label: "Trạng thái" },
   { label: "Người tạo" },
+  { label: "Ghi chú" },
   { label: "Thao tác", className: "text-right" },
 ];
 
@@ -33,19 +36,19 @@ const ACTIONS = {
     label: "Xác nhận",
     done: "Đã xác nhận",
     icon: Check,
-    effect: "Đơn sẽ chuyển sang đã thanh toán và xuất kho.",
+    effect: "Đơn sẽ chuyển sang đã thanh toán, xuất kho và ghi nợ cho khách.",
   },
   cancel: {
     label: "Hủy đơn",
     done: "Đã hủy",
     icon: Ban,
-    effect: "Phiếu xuất kho của đơn sẽ bị xóa. Đơn đã hủy không thể xác nhận lại.",
+    effect: "Phiếu xuất kho và phiếu tiền của đơn sẽ bị xóa. Đơn đã hủy không thể xác nhận lại.",
   },
   delete: {
     label: "Xóa",
     done: "Đã xóa",
     icon: Trash2,
-    effect: "Đơn và phiếu xuất kho của đơn sẽ bị xóa vĩnh viễn.",
+    effect: "Đơn, phiếu xuất kho và phiếu tiền của đơn sẽ bị xóa vĩnh viễn.",
   },
 } as const;
 
@@ -57,7 +60,12 @@ function canRun(action: SaleOrderBulkAction, order: SaleOrder) {
   return action === "delete" || order.status !== "CANCELLED";
 }
 
-export function OrdersView() {
+interface OrdersViewProps {
+  customerId?: string;
+  onChanged?: () => void;
+}
+
+export function OrdersView({ customerId, onChanged }: OrdersViewProps) {
   const { shop } = useShop();
   const showToast = useToast();
   const query = useStockQuery();
@@ -73,7 +81,10 @@ export function OrdersView() {
     product_keyword: productKeyword,
     from_date: filters.fromDate || undefined,
     to_date: filters.toDate || undefined,
-    filters: filters.status ? [{ name: "status" as const, type: "EQUAL" as const, value: filters.status }] : [],
+    filters: [
+      ...(filters.status ? [{ name: "status" as const, type: "EQUAL" as const, value: filters.status }] : []),
+      ...(customerId ? [{ name: "customer_id" as const, type: "EQUAL" as const, value: customerId }] : []),
+    ],
   };
   const scope = `sale-orders:${shop.id}:${JSON.stringify(body)}`;
   const result = useQuery(scope, (signal) => searchSaleOrders(shop.id, body, signal));
@@ -104,19 +115,20 @@ export function OrdersView() {
       query.setPageIndex(query.paging.page_index - 1);
     }
     result.reload();
+    onChanged?.();
   }
 
   return (
-    <div className="flex h-full min-h-0 flex-col gap-4">
-      <h1 className="text-xl font-semibold">Đơn hàng</h1>
+    <div className={cn("flex min-h-0 flex-col gap-4", customerId ? "flex-1" : "h-full")}>
+      {!customerId && <h1 className="text-xl font-semibold">Đơn hàng</h1>}
       <StockPanel
         label="Danh sách đơn hàng"
-        searchLabel="Tìm mã đơn, ghi chú, người tạo"
+        searchLabel="Tìm mã đơn, khách hàng, ghi chú, người tạo"
         errorTitle="Không tải được đơn hàng"
         emptyIcon={ReceiptText}
         query={query}
         result={result}
-        columns={COLUMNS}
+        columns={customerId ? COLUMNS.filter(({ label }) => label !== "Khách hàng") : COLUMNS}
         isFiltered={Boolean(productKeyword || filters.status || filters.fromDate || filters.toDate)}
         onClearFilters={() => {
           productQuery.setText("");
@@ -218,26 +230,32 @@ export function OrdersView() {
               </td>
               <td className={cn(CELL_CLASS, "whitespace-nowrap font-mono text-xs tabular-nums")}>{order.code}</td>
               <td className={cn(CELL_CLASS, "whitespace-nowrap tabular-nums")}>{formatDateTime(order.created_at)}</td>
-              <td className={cn(CELL_CLASS, "min-w-52")}>
-                {order.products.slice(0, 2).map((product) => (
-                  <div key={product.id} className="break-words">
-                    {product.product_name}{" "}
-                    <span className="tabular-nums text-zinc-600">× {formatNumber(product.product_quantity)}</span>
-                  </div>
-                ))}
-                {order.products.length > 2 && (
-                  <div className="text-xs text-zinc-600">và {order.products.length - 2} sản phẩm khác</div>
-                )}
-                {order.note && <div className="break-words text-xs text-zinc-600">{order.note}</div>}
-              </td>
+              {!customerId && (
+                <td className={cn(CELL_CLASS, "min-w-32")}>
+                  {order.customer_id && (
+                    <>
+                      <div className="break-words">{order.customer_name}</div>
+                      <div className="font-mono text-xs tabular-nums text-zinc-600">{order.customer_code}</div>
+                    </>
+                  )}
+                </td>
+              )}
               <td className={cn(CELL_CLASS, "text-right tabular-nums")}>{formatNumber(order.discount)}</td>
+              <td className={cn(CELL_CLASS, "text-right tabular-nums")}>{formatNumber(orderAmount(order))}</td>
               <td className={cn(CELL_CLASS, "text-right font-medium tabular-nums")}>
-                {formatNumber(orderAmount(order))}
+                {formatNumber(order.paid_amount)}
+              </td>
+              <td className={cn(CELL_CLASS, "text-right tabular-nums")}>
+                {order.customer_id ? formatNumber(order.debt_amount) : "—"}
               </td>
               <td className={CELL_CLASS}>
                 <OrderStatusBadge status={order.status} />
               </td>
-              <td className={cn(CELL_CLASS, "whitespace-nowrap tabular-nums text-zinc-600")}>{order.account_phone}</td>
+              <td className={cn(CELL_CLASS, "min-w-32")}>
+                <div className="break-words">{order.account_name}</div>
+                <div className="text-xs tabular-nums text-zinc-600">{order.account_phone}</div>
+              </td>
+              <td className={cn(CELL_CLASS, "min-w-40 break-words text-zinc-600")}>{order.note}</td>
               <td className={cn(CELL_CLASS, "whitespace-nowrap text-right")}>
                 <Button
                   variant="ghost"
@@ -277,6 +295,7 @@ export function OrdersView() {
             showToast(`Đã cập nhật đơn ${opened.code}.`);
             setOpened(null);
             result.reload();
+            onChanged?.();
           }}
           onClose={() => setOpened(null)}
         />

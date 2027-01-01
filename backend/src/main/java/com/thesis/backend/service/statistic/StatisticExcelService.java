@@ -80,7 +80,7 @@ public class StatisticExcelService {
         }
 
         public static Ratio toRatio(long value, long total) {
-            return total == 0 ? null : new Ratio((double) value / total);
+            return total <= 0 ? null : new Ratio((double) value / total);
         }
 
         public static Long toAverage(StatisticSummaryResponse summary) {
@@ -165,10 +165,11 @@ public class StatisticExcelService {
         public static ExcelSheet toAccountSheet(List<StatisticAccountResponse> accounts) {
             long revenue = accounts.stream().mapToLong(StatisticAccountResponse::getRevenue).sum();
             return new ExcelSheet("Theo nhân viên",
-                    List.of("Nhân viên", "Số đơn", "Doanh thu", "Lợi nhuận", "Tỷ trọng doanh thu"),
+                    List.of("Nhân viên", "Số điện thoại", "Số đơn", "Doanh thu", "Lợi nhuận",
+                            "Tỷ trọng doanh thu"),
                     accounts.stream()
-                            .map(account -> toRow(account.getAccountPhone(), account.getOrderCount(),
-                                    account.getRevenue(), account.getProfit(),
+                            .map(account -> toRow(account.getAccountName(), account.getAccountPhone(),
+                                    account.getOrderCount(), account.getRevenue(), account.getProfit(),
                                     toRatio(account.getRevenue(), revenue)))
                             .toList());
         }

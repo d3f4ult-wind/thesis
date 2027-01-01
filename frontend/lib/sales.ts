@@ -33,13 +33,31 @@ export interface OrderLine extends Discount {
   stock: number | null;
 }
 
+export interface OrderCustomer {
+  id: string;
+  code: string;
+  name: string;
+}
+
 export interface OrderDraft extends Discount {
   lines: OrderLine[];
+  customer: OrderCustomer | null;
+  paidAmount: number | null;
+  debtAmount: number | null;
   note: string;
   createdAt: string;
 }
 
-export const EMPTY_ORDER: OrderDraft = { lines: [], discount: 0, discountPercent: null, note: "", createdAt: "" };
+export const EMPTY_ORDER: OrderDraft = {
+  lines: [],
+  customer: null,
+  discount: 0,
+  discountPercent: null,
+  paidAmount: null,
+  debtAmount: null,
+  note: "",
+  createdAt: "",
+};
 export const MAX_QUANTITY = 1_000_000_000;
 
 export const ORDER_STATUSES: { value: SaleOrderStatus; label: string; tone: "warning" | "success" | "danger" }[] = [
@@ -86,8 +104,14 @@ function toLine(product: SaleOrderProduct): OrderLine {
 export function toDraft(order: SaleOrder): OrderDraft {
   return {
     lines: order.products.map(toLine),
+    customer: order.customer_id
+      ? { id: order.customer_id, code: order.customer_code ?? "", name: order.customer_name ?? "" }
+      : null,
     discount: order.discount,
     discountPercent: null,
+    paidAmount: order.paid_amount === orderAmount(order) ? null : order.paid_amount,
+    debtAmount:
+      !order.customer_id || order.debt_amount === orderAmount(order) - order.paid_amount ? null : order.debt_amount,
     note: order.note ?? "",
     createdAt: toDateTimeInput(order.created_at),
   };
@@ -138,6 +162,12 @@ export function draftAmount(draft: OrderDraft): number {
   return total - toDiscount(draft, total);
 }
 
+export function draftDebt(draft: OrderDraft): number {
+  if (!draft.customer) return 0;
+  const amount = draftAmount(draft);
+  return draft.debtAmount ?? amount - (draft.paidAmount ?? amount);
+}
+
 export function orderAmount(order: SaleOrder): number {
   return goodsTotal(order.products.map(toLine)) - order.discount;
 }
@@ -170,6 +200,9 @@ export function toRequest(draft: OrderDraft): SaleOrderUpdateRequest {
       product_discount: toDiscount(line, line.price * line.quantity),
     })),
     discount: toDiscount(draft, goodsTotal(draft.lines)),
+    paid_amount: draft.paidAmount ?? draftAmount(draft),
+    debt_amount: draftDebt(draft),
+    customer_id: draft.customer?.id ?? null,
     note: draft.note.trim(),
     created_at: draft.createdAt ? fromDateTimeInput(draft.createdAt) : undefined,
   };

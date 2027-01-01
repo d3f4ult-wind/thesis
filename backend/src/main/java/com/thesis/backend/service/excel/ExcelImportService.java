@@ -124,6 +124,7 @@ public class ExcelImportService {
                     .description(productRequest.getDescription())
                     .salePrice(productRequest.getSalePrice())
                     .costPrice(productRequest.getCostPrice())
+                    .imageUrl(ProductServiceExtension.resolveImageUrl(shopId, rows.get(index).getImageUrl()))
                     .build();
             ProductServiceExtension.setStockConfig(product, productRequest.getHasStock(),
                     productRequest.getValidateStock(), productRequest.getMinStock(), productRequest.getMaxStock());
@@ -385,7 +386,7 @@ public class ExcelImportService {
 
         public static ExcelRowResponse toRow(ExcelRowRequest request, List<ExcelColumn> columns) {
             ExcelRowResponse row = new ExcelRowResponse(request.getRowNumber(), new LinkedHashMap<>(),
-                    new LinkedHashMap<>(), new LinkedHashMap<>());
+                    new LinkedHashMap<>(), new LinkedHashMap<>(), request.getImageUrl());
             for (ExcelColumn column : columns) {
                 String value = normalize(request.getValues().get(column.name()));
                 row.getValues().put(column.name(), value);

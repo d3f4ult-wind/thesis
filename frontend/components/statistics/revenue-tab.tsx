@@ -31,7 +31,7 @@ const METRICS: Metric[] = [
   {
     label: "Tỷ suất lợi nhuận",
     isRatio: true,
-    value: (item) => (item.revenue === 0 ? 0 : item.profit / item.revenue),
+    value: (item) => (item.revenue <= 0 ? 0 : item.profit / item.revenue),
   },
   {
     label: "Giá trị trung bình/đơn",

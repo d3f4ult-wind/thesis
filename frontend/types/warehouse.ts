@@ -1,20 +1,26 @@
 export interface Shop {
   id: string;
   name: string;
+  address: string | null;
   role_code: string | null;
   created_at: string;
   updated_at: string;
 }
 
-export type ShopField = "name" | "created_at" | "updated_at";
+export type ShopField = "name" | "address" | "created_at" | "updated_at";
 
-export interface ShopSaveRequest {
+export interface ShopInfoRequest {
   name: string;
+  address: string | null;
+}
+
+export interface ShopSaveRequest extends ShopInfoRequest {
   accounts: { account_id: string; role_code: string }[];
 }
 
 export interface ShopAccount {
   id: string;
+  name: string;
   phone: string;
   role_code: string;
   is_active: boolean;
@@ -22,7 +28,16 @@ export interface ShopAccount {
   updated_at: string;
 }
 
-export type ShopAccountDraft = Pick<ShopAccount, "id" | "phone" | "role_code" | "is_active">;
+export type ShopRole = "MANAGE" | "SALE";
+
+export interface SwitchScope {
+  shopId: string;
+  role: ShopRole;
+}
+
+export type SwitchAccount = Pick<ShopAccount, "id" | "name" | "phone" | "role_code">;
+
+export type ShopAccountDraft = Pick<ShopAccount, "id" | "name" | "phone" | "role_code" | "is_active">;
 
 export interface ProductCategory {
   id: string;
@@ -172,6 +187,7 @@ export interface StockSlip {
   product_id: string;
   product_code: string;
   product_name: string;
+  account_name: string;
   account_phone: string;
   amount: number;
   note: string | null;
@@ -188,7 +204,18 @@ export type StockSlipField =
   | "product_id"
   | "product_code"
   | "product_name"
+  | "account_name"
   | "account_phone"
   | "amount"
   | "note"
   | "created_at";
+
+export interface ShopAi {
+  model: string;
+  models: { value: string; name: string }[];
+}
+
+export interface ShopAiRequest {
+  model: string;
+  api_key: string | null;
+}

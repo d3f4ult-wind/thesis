@@ -61,9 +61,11 @@ public class AdminService {
         Account account = _accountRepository.findById(accountId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, ErrorMessage.ACCOUNT_NOT_FOUND));
 
+        String name = request.getName().trim();
         String phone = request.getPhone().trim();
         boolean isSelf = accountId.toString().equals(user.getId());
         boolean isAdminChanged = !request.getIsAdmin().equals(account.getIsAdmin());
+        boolean isNameChanged = !name.equals(account.getName());
         boolean isPhoneChanged = !phone.equals(account.getPhone());
 
         if (isSelf && isAdminChanged) {
@@ -77,6 +79,7 @@ public class AdminService {
             throw new ResponseStatusException(HttpStatus.CONFLICT, ErrorMessage.ACCOUNT_PHONE_EXISTS);
         }
 
+        account.setName(name);
         account.setPhone(phone);
         account.setIsAdmin(request.getIsAdmin());
         if (request.getPassword() != null) {
@@ -91,7 +94,7 @@ public class AdminService {
 
         if (request.getPassword() != null) {
             _authService.revokeTokens(accountId);
-        } else if (isAdminChanged || isPhoneChanged) {
+        } else if (isAdminChanged || isNameChanged || isPhoneChanged) {
             _authService.revokeAccessTokens(accountId);
         }
 
@@ -109,6 +112,7 @@ public class AdminService {
         }
 
         Account account = Account.builder()
+                .name(request.getName().trim())
                 .phone(phone)
                 .pwHashed(EncryptService.encode(request.getPassword()))
                 .isAdmin(Boolean.TRUE.equals(request.getIsAdmin()))

@@ -39,6 +39,17 @@ public class CacheService {
         });
     }
 
+    public <T> void setPersistent(String key, T value) {
+        if (key == null || key.isBlank() || value == null) {
+            return;
+        }
+        String json = _objectMapper.writeValueAsString(value);
+        CacheServiceExtension.execute(() -> {
+            _redisTemplate.opsForValue().set(key, json);
+            return null;
+        });
+    }
+
     public <T> T get(String key, Class<T> valueClass) {
         if (key == null || key.isBlank()) {
             return null;

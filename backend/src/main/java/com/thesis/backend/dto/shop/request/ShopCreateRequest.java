@@ -18,6 +18,10 @@ public class ShopCreateRequest {
     @JsonProperty("name")
     private String name;
 
+    @Size(max = 500, message = ErrorMessage.SHOP_INVALID_ADDRESS_SIZE)
+    @JsonProperty("address")
+    private String address;
+
     @JsonProperty("accounts")
     private List<@NotNull(message = ErrorMessage.SHOP_EMPTY_ACCOUNT) @Valid ShopAccountRoleRequest> accounts;
 }

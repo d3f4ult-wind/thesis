@@ -16,6 +16,8 @@ public final class ErrorMessage {
 
     // account
     public static final String ACCOUNT_NOT_FOUND = "Không tìm thấy tài khoản.";
+    public static final String ACCOUNT_EMPTY_NAME = "Tên tài khoản không được để trống.";
+    public static final String ACCOUNT_INVALID_NAME_SIZE = "Tên tài khoản không được vượt quá 255 ký tự.";
     public static final String ACCOUNT_FORBIDDEN = "Bạn không có quyền thực hiện thao tác này.";
     public static final String ACCOUNT_CANNOT_UPDATE_SELF = "Không thể tự thay đổi thông tin tài khoản của chính mình.";
     public static final String ACCOUNT_CANNOT_RESET_SELF_PASSWORD = "Hãy dùng chức năng đổi mật khẩu cho tài khoản của chính mình.";
@@ -28,6 +30,7 @@ public final class ErrorMessage {
     // shop
     public static final String SHOP_EMPTY_NAME = "Tên shop không được để trống.";
     public static final String SHOP_INVALID_NAME_SIZE = "Tên shop không được vượt quá 255 ký tự.";
+    public static final String SHOP_INVALID_ADDRESS_SIZE = "Địa chỉ shop không được vượt quá 500 ký tự.";
     public static final String SHOP_EMPTY_ACCOUNT = "Tài khoản không được để trống.";
     public static final String SHOP_EMPTY_ACCOUNTS = "Danh sách tài khoản không được để trống.";
     public static final String SHOP_ACCOUNT_DUPLICATED = "Mỗi tài khoản chỉ được chọn một lần trong shop.";
@@ -90,6 +93,22 @@ public final class ErrorMessage {
     public static final String STOCK_BELOW_MIN = "Tồn kho sau thao tác thấp hơn mức tồn tối thiểu.";
     public static final String STOCK_ABOVE_MAX = "Tồn kho sau thao tác vượt quá mức tồn tối đa.";
 
+    // customer
+    public static final String CUSTOMER_NOT_FOUND = "Không tìm thấy khách hàng.";
+    public static final String CUSTOMER_EMPTY_IDS = "Vui lòng chọn ít nhất một khách hàng.";
+    public static final String CUSTOMER_CODE_EXISTS = "Mã khách hàng đã tồn tại.";
+    public static final String CUSTOMER_INVALID_CODE_SIZE = "Mã khách hàng không được vượt quá 64 ký tự.";
+    public static final String CUSTOMER_INVALID_PHONE_SIZE = "Số điện thoại khách hàng không được vượt quá 15 ký tự.";
+
+    // money
+    public static final String MONEY_NOT_FOUND = "Không tìm thấy phiếu tiền.";
+    public static final String MONEY_EMPTY_IDS = "Vui lòng chọn ít nhất một phiếu tiền.";
+    public static final String MONEY_INVALID_AMOUNT = "Số tiền phải là số nguyên khác 0 và không quá 15 chữ số.";
+    public static final String MONEY_INVALID_DEBT = "Công nợ phải là số nguyên không quá 15 chữ số.";
+    public static final String MONEY_INVALID_CREATED_AT = "Năm của thời gian phiếu tiền phải từ 1 đến 9999.";
+    public static final String MONEY_DEBT_UNCHANGED = "Công nợ mới bằng công nợ hiện tại.";
+    public static final String MONEY_BELONGS_TO_SALE_ORDER = "Không thể sửa hoặc xóa phiếu tiền thuộc đơn hàng, vui lòng sửa, hủy hoặc xóa đơn hàng.";
+
     // sale order
     public static final String SALE_ORDER_NOT_FOUND = "Không tìm thấy đơn hàng.";
     public static final String SALE_ORDER_EMPTY_IDS = "Vui lòng chọn ít nhất một đơn hàng.";
@@ -124,6 +143,8 @@ public final class ErrorMessage {
     public static final String EXCEL_TOO_MANY_ROWS = "Mỗi lần chỉ được nhập tối đa 1.000 dòng.";
     public static final String EXCEL_INVALID_ROW = "Dòng dữ liệu không hợp lệ.";
     public static final String EXCEL_WRITE_ERROR = "Không thể tạo file Excel, vui lòng thử lại sau.";
+    public static final String EXCEL_EXPORT_EMPTY = "Không có sản phẩm nào phù hợp để xuất.";
+    public static final String EXCEL_EXPORT_TOO_MANY_ROWS = "Mỗi lần chỉ được xuất tối đa 10.000 dòng, vui lòng lọc bớt sản phẩm.";
     public static final String EXCEL_REQUIRED = "Không được để trống.";
     public static final String EXCEL_INVALID_TEXT_SIZE = "Không được vượt quá 255 ký tự.";
     public static final String EXCEL_INVALID_NUMBER = "Phải là số nguyên, tối đa 15 chữ số, không có dấu phân cách.";
@@ -131,11 +152,14 @@ public final class ErrorMessage {
     public static final String EXCEL_DUPLICATED_CODE = "Mã sản phẩm bị trùng trong file.";
 
     // ai
-    public static final String AI_NOT_CONFIGURED = "Chưa cấu hình API key của Gemini.";
+    public static final String AI_NOT_CONFIGURED = "Cửa hàng chưa có API key cho AI, vui lòng nhập ở mục Nhiều hơn > AI.";
+    public static final String AI_EMPTY_KEY = "Cửa hàng chưa có API key, vui lòng nhập API key.";
+    public static final String AI_INVALID_KEY = "API key không hợp lệ.";
+    public static final String AI_INVALID_MODEL = "Vui lòng chọn model AI.";
     public static final String AI_INVALID_IMAGE_COUNT = "Vui lòng chọn từ 1 đến 5 ảnh.";
     public static final String AI_INVALID_IMAGE_SIZE = "Tổng dung lượng ảnh không được vượt quá 14MB.";
     public static final String AI_QUOTA_EXCEEDED = "Đã hết lượt dùng AI, vui lòng thử lại sau.";
-    public static final String AI_ERROR = "Không gọi được AI, vui lòng kiểm tra API key hoặc thử lại sau.";
+    public static final String AI_ERROR = "Không gọi được AI, vui lòng kiểm tra API key, model hoặc thử lại sau.";
     public static final String AI_BUSY = "AI đang quá tải hoặc phản hồi quá lâu, vui lòng thử lại sau.";
     public static final String AI_INVALID_RESPONSE = "AI không đọc được ảnh này, vui lòng thử ảnh khác.";
     public static final String AI_TOO_LONG = "Ảnh có quá nhiều sản phẩm, vui lòng chia thành nhiều lần.";

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeftRight, ChartColumn, CircleAlert, LoaderCircle, Package, ReceiptText, Settings, ShoppingCart, Store, Warehouse } from "lucide-react";
+import { ArrowLeftRight, ChartColumn, CircleAlert, Ellipsis, LoaderCircle, Package, ReceiptText, ShoppingCart, Store, Users, Warehouse } from "lucide-react";
 import { AppShell, HeaderLink } from "@/components/layout/app-shell";
 import { INITIAL_PRODUCT_QUERY } from "@/components/products/use-products";
 import { ShopContext } from "@/components/shops/shop-context";
@@ -54,13 +54,15 @@ export function ShopShell({ shopId, children }: { shopId: string; children: Reac
           ...(hasRole(shop.role_code, ROLE_SALE)
             ? [{ href: `/sales?shop_id=${shopId}`, label: "Bán hàng", icon: ShoppingCart }]
             : []),
-          { href: `/shops/${shopId}/orders`, label: "Đơn hàng", icon: ReceiptText },
           { href: `/shops/${shopId}/products`, label: "Sản phẩm", icon: Package },
+          { href: `/shops/${shopId}/orders`, label: "Đơn hàng", icon: ReceiptText },
+          { href: `/shops/${shopId}/customers`, label: "Khách hàng", icon: Users },
           { href: `/shops/${shopId}/stock`, label: "Kho", icon: Warehouse },
           { href: `/shops/${shopId}/statistics`, label: "Thống kê", icon: ChartColumn },
         ]}
-        footerItems={[{ href: `/shops/${shopId}/settings`, label: "Cài đặt", icon: Settings }]}
+        footerItems={[{ href: `/shops/${shopId}/settings`, label: "Nhiều hơn", icon: Ellipsis }]}
         headerActions={<HeaderLink href="/shops" label="Đổi cửa hàng" icon={ArrowLeftRight} />}
+        switchScope={{ shopId, role: "MANAGE" }}
       >
         {children}
       </AppShell>

@@ -4,7 +4,10 @@ CREATE TABLE sale_order (
     account_id  UUID          NOT NULL,
     code        VARCHAR(64)   NOT NULL,
     status      INTEGER       NOT NULL DEFAULT 0,
+    customer_id UUID,
     discount    BIGINT        NOT NULL DEFAULT 0,
+    paid_amount BIGINT        NOT NULL,
+    debt_amount BIGINT        NOT NULL DEFAULT 0,
     note        VARCHAR(255),
     created_at  TIMESTAMPTZ   NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at  TIMESTAMPTZ   NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -12,11 +15,13 @@ CREATE TABLE sale_order (
     CONSTRAINT uq_sale_order_shop_code UNIQUE (shop_id, code),
     CONSTRAINT fk_sale_order_shop FOREIGN KEY (shop_id) REFERENCES shop(id) ON DELETE CASCADE,
     CONSTRAINT fk_sale_order_account FOREIGN KEY (account_id) REFERENCES account(id),
+    CONSTRAINT fk_sale_order_customer FOREIGN KEY (customer_id) REFERENCES customer(id) ON DELETE SET NULL,
     CONSTRAINT chk_sale_order_status CHECK (status IN (0, 1, 2))
 );
 
 CREATE INDEX idx_sale_order_shop_id_created_at ON sale_order(shop_id, created_at DESC);
 CREATE INDEX idx_sale_order_account_id ON sale_order(account_id);
+CREATE INDEX idx_sale_order_customer_id ON sale_order(customer_id);
 
 CREATE TABLE sale_order_product (
     id                  UUID          PRIMARY KEY DEFAULT gen_random_uuid(),

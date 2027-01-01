@@ -1,5 +1,7 @@
 package com.thesis.backend.service.auth;
 
+import java.util.HashSet;
+import java.util.Set;
 import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Value;
@@ -35,7 +37,8 @@ public class AuthService {
     @Value("${cookie.same-site}")
     private String _cookieSameSite;
 
-    public AuthLoginResponse login(AuthLoginRequest request, HttpServletResponse response) {
+    public AuthLoginResponse login(AuthLoginRequest request, String oldRefreshToken, String oldAccessToken,
+            HttpServletResponse response) {
         String phone = request.getPhone().trim();
         Account account = _accountRepository.findByPhone(phone)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED,
@@ -49,6 +52,7 @@ public class AuthService {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, ErrorMessage.AUTH_DISABLE);
         }
 
+        AuthServiceExtension.deleteTokens(_cacheService, oldRefreshToken, oldAccessToken);
         String accessToken = AuthServiceExtension.issueAccessToken(_jwtService, _cacheService, account);
         AuthServiceExtension.issueRefreshToken(_cacheService, _cookieSecure, _cookieSameSite, account, response);
 
@@ -86,12 +90,7 @@ public class AuthService {
     }
 
     public boolean logout(String refreshToken, String accessToken, HttpServletResponse response) {
-        if (refreshToken != null && !refreshToken.isBlank()) {
-            _cacheService.delete(CacheKey.AUTH_REFRESH_TOKEN + ":" + refreshToken);
-        }
-        if (accessToken != null && !accessToken.isBlank()) {
-            _cacheService.delete(CacheKey.AUTH_ACCESS_TOKEN + ":" + accessToken);
-        }
+        AuthServiceExtension.deleteTokens(_cacheService, refreshToken, accessToken);
         AuthServiceExtension.clearCookie(_cookieSecure, _cookieSameSite, CacheKey.AUTH_REFRESH_TOKEN, response);
         return true;
     }
@@ -143,6 +142,21 @@ public class AuthService {
 
     public static class AuthServiceExtension {
         private AuthServiceExtension() {
+        }
+
+        public static void deleteTokens(CacheService cacheService, String refreshToken, String accessToken) {
+            Set<UUID> accountIds = new HashSet<>();
+            if (refreshToken != null && !refreshToken.isBlank()) {
+                String cacheKey = CacheKey.AUTH_REFRESH_TOKEN + ":" + refreshToken;
+                accountIds.add(cacheService.get(cacheKey, UUID.class));
+                cacheService.delete(cacheKey);
+            }
+            if (accessToken != null && !accessToken.isBlank()) {
+                accountIds.add(cacheService.get(CacheKey.AUTH_ACCESS_TOKEN + ":" + accessToken, UUID.class));
+            }
+            accountIds.remove(null);
+            accountIds.forEach(
+                    accountId -> cacheService.deleteByValue(CacheKey.AUTH_ACCESS_TOKEN + ":", accountId));
         }
 
         public static String issueAccessToken(JWTService jwtService, CacheService cacheService, Account account) {

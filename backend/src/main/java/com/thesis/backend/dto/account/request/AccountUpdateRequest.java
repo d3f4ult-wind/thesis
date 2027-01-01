@@ -10,6 +10,11 @@ import lombok.Data;
 
 @Data
 public class AccountUpdateRequest {
+    @NotBlank(message = ErrorMessage.ACCOUNT_EMPTY_NAME)
+    @Size(max = 255, message = ErrorMessage.ACCOUNT_INVALID_NAME_SIZE)
+    @JsonProperty("name")
+    private String name;
+
     @NotBlank(message = ErrorMessage.AUTH_EMPTY_PHONE)
     @JsonProperty("phone")
     private String phone;

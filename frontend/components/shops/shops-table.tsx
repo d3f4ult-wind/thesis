@@ -10,6 +10,7 @@ import type { ShopField, Shop } from "@/types/warehouse";
 
 const COLUMNS: { field: ShopField; label: string; className?: string }[] = [
   { field: "name", label: "Tên cửa hàng" },
+  { field: "address", label: "Địa chỉ", className: "hidden sm:table-cell" },
   { field: "created_at", label: "Ngày tạo", className: "hidden md:table-cell" },
   { field: "updated_at", label: "Cập nhật", className: "hidden xl:table-cell" },
 ];
@@ -74,6 +75,7 @@ export function ShopsTable({ shops, isLoading, sort, onSort, onEdit, onDelete }:
           : shops.map((shop) => (
               <tr key={shop.id} className="hover:bg-zinc-50">
                 <td className={cn(CELL_CLASS, "break-words font-medium")}>{shop.name}</td>
+                <td className={cn(CELL_CLASS, "hidden break-words text-zinc-600 sm:table-cell")}>{shop.address ?? "—"}</td>
                 <td className={cn(CELL_CLASS, "hidden whitespace-nowrap tabular-nums text-zinc-600 md:table-cell")}>
                   {formatDateTime(shop.created_at)}
                 </td>

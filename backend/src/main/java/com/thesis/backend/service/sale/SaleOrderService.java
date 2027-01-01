@@ -26,20 +26,25 @@ import com.thesis.backend.dto.sale.request.SaleOrderProductRequest;
 import com.thesis.backend.dto.sale.request.SaleOrderSearchRequest;
 import com.thesis.backend.dto.sale.request.SaleOrderUpdateRequest;
 import com.thesis.backend.dto.sale.response.SaleOrderResponse;
+import com.thesis.backend.entity.customer.Customer;
 import com.thesis.backend.entity.product.Product;
 import com.thesis.backend.entity.sale.SaleOrder;
 import com.thesis.backend.entity.sale.SaleOrderProduct;
 import com.thesis.backend.entity.shop.Shop;
 import com.thesis.backend.mapper.sale.SaleOrderMapper;
 import com.thesis.backend.repository.account.AccountRepository;
+import com.thesis.backend.repository.customer.CustomerRepository;
+import com.thesis.backend.repository.money.MoneyRepository;
 import com.thesis.backend.repository.product.ProductRepository;
 import com.thesis.backend.repository.sale.SaleOrderProductRepository;
 import com.thesis.backend.repository.sale.SaleOrderRepository;
 import com.thesis.backend.repository.shop.ShopRepository;
 import com.thesis.backend.repository.stock.StockRepository;
 import com.thesis.backend.service.code.CodeService;
+import com.thesis.backend.service.customer.CustomerService.CustomerServiceExtension;
 import com.thesis.backend.service.history.ActionHistoryService;
 import com.thesis.backend.service.history.ActionHistoryService.ActionHistoryServiceExtension;
+import com.thesis.backend.service.money.MoneyService.MoneyServiceExtension;
 import com.thesis.backend.service.shop.ShopService.ShopServiceExtension;
 import com.thesis.backend.service.stock.StockService.StockServiceExtension;
 import com.thesis.backend.shared.constant.ActionMessage;
@@ -66,6 +71,8 @@ public class SaleOrderService {
     private final StockRepository _stockRepository;
     private final ShopRepository _shopRepository;
     private final AccountRepository _accountRepository;
+    private final CustomerRepository _customerRepository;
+    private final MoneyRepository _moneyRepository;
     private final SaleOrderMapper _saleOrderMapper;
     private final CodeService _codeService;
     private final ActionHistoryService _actionHistoryService;
@@ -115,6 +122,8 @@ public class SaleOrderService {
         SaleOrder order = SaleOrder.builder()
                 .shop(shop)
                 .account(_accountRepository.getReferenceById(UUID.fromString(user.getId())))
+                .customer(SaleOrderServiceExtension.getCustomer(_customerRepository, shopId,
+                        request.getCustomerId()))
                 .code(code)
                 .status(status)
                 .discount(request.getDiscount() == null ? 0L : request.getDiscount())
@@ -123,7 +132,9 @@ public class SaleOrderService {
                 .build();
         List<SaleOrderProduct> orderProducts = SaleOrderServiceExtension.toProducts(order, List.of(), products,
                 request.getProducts());
-        SaleOrderServiceExtension.checkDiscount(order, orderProducts);
+        long amount = SaleOrderServiceExtension.getAmount(order, orderProducts);
+        order.setPaidAmount(request.getPaidAmount() == null ? amount : request.getPaidAmount());
+        order.setDebtAmount(SaleOrderServiceExtension.getDebtAmount(order, amount, request.getDebtAmount()));
 
         _saleOrderRepository.save(order);
         _saleOrderProductRepository.saveAll(orderProducts);
@@ -133,6 +144,8 @@ public class SaleOrderService {
         if (status == ESaleOrderStatus.PAID) {
             StockServiceExtension.replaceSaleOrderStocks(_stockRepository, _accountRepository,
                     _actionHistoryService, user, shop, List.of(order), orderProducts, products, true);
+            MoneyServiceExtension.replaceSaleOrderMoneys(_moneyRepository, _accountRepository, user, shop,
+                    List.of(order));
         }
 
         return _saleOrderMapper.toResponse(order, orderProducts);
@@ -162,13 +175,21 @@ public class SaleOrderService {
         if (request.getDiscount() != null) {
             order.setDiscount(request.getDiscount());
         }
+        if (request.getPaidAmount() != null) {
+            order.setPaidAmount(request.getPaidAmount());
+        }
+        if (request.getCustomerId() != null) {
+            order.setCustomer(SaleOrderServiceExtension.getCustomer(_customerRepository, shopId,
+                    request.getCustomerId().orElse(null)));
+        }
         if (request.getNote() != null) {
             order.setNote(SaleOrderServiceExtension.normalizeNote(request.getNote()));
         }
         if (request.getCreatedAt() != null) {
             order.setCreatedAt(request.getCreatedAt());
         }
-        SaleOrderServiceExtension.checkDiscount(order, newProducts);
+        long amount = SaleOrderServiceExtension.getAmount(order, newProducts);
+        order.setDebtAmount(SaleOrderServiceExtension.getDebtAmount(order, amount, request.getDebtAmount()));
 
         String newInfo = SaleOrderServiceExtension.toHistoryInfo(order, newProducts);
         if (oldInfo.equals(newInfo)) {
@@ -188,6 +209,8 @@ public class SaleOrderService {
             StockServiceExtension.replaceSaleOrderStocks(_stockRepository, _accountRepository,
                     _actionHistoryService, user, shop, List.of(order), newProducts, products, true);
         }
+        MoneyServiceExtension.replaceSaleOrderMoneys(_moneyRepository, _accountRepository, user, shop,
+                List.of(order));
 
         return _saleOrderMapper.toResponse(order, newProducts);
     }
@@ -209,6 +232,7 @@ public class SaleOrderService {
                 ESaleOrderStatus.PAID, ActionMessage.SALE_ORDER_CONFIRM);
         StockServiceExtension.replaceSaleOrderStocks(_stockRepository, _accountRepository, _actionHistoryService,
                 user, shop, orders, orderProducts, products, true);
+        MoneyServiceExtension.replaceSaleOrderMoneys(_moneyRepository, _accountRepository, user, shop, orders);
 
         return true;
     }
@@ -230,6 +254,7 @@ public class SaleOrderService {
                 ActionMessage.SALE_ORDER_CANCEL);
         StockServiceExtension.replaceSaleOrderStocks(_stockRepository, _accountRepository, _actionHistoryService,
                 user, shop, orders, List.of(), products, false);
+        MoneyServiceExtension.replaceSaleOrderMoneys(_moneyRepository, _accountRepository, user, shop, orders);
 
         return true;
     }
@@ -393,7 +418,27 @@ public class SaleOrderService {
             }
         }
 
-        public static void checkDiscount(SaleOrder order, List<SaleOrderProduct> orderProducts) {
+        public static Customer getCustomer(CustomerRepository customerRepository, UUID shopId, UUID customerId) {
+            return customerId == null
+                    ? null
+                    : CustomerServiceExtension.getCustomer(customerRepository, shopId, customerId);
+        }
+
+        public static long getDebtAmount(SaleOrder order, long amount, Long debtAmount) {
+            if (order.getCustomer() == null) {
+                return 0;
+            }
+            if (debtAmount != null) {
+                return debtAmount;
+            }
+            try {
+                return Math.subtractExact(amount, order.getPaidAmount());
+            } catch (ArithmeticException e) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, ErrorMessage.SALE_ORDER_TOO_LARGE);
+            }
+        }
+
+        public static long getAmount(SaleOrder order, List<SaleOrderProduct> orderProducts) {
             try {
                 long total = 0;
                 for (SaleOrderProduct product : orderProducts) {
@@ -404,10 +449,12 @@ public class SaleOrderService {
                     }
                     total = Math.addExact(total, price - product.getProductDiscount());
                 }
-                if (Math.subtractExact(total, order.getDiscount()) < 0) {
+                long amount = Math.subtractExact(total, order.getDiscount());
+                if (amount < 0) {
                     throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                             ErrorMessage.SALE_ORDER_INVALID_DISCOUNT);
                 }
+                return amount;
             } catch (ArithmeticException e) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, ErrorMessage.SALE_ORDER_TOO_LARGE);
             }
@@ -450,7 +497,11 @@ public class SaleOrderService {
                     "Mã đơn: " + order.getCode(),
                     "Ngày tạo: " + CREATED_AT_FORMAT.format(order.getCreatedAt()),
                     "Trạng thái: " + order.getStatus().getComment(),
+                    "Khách hàng: " + (order.getCustomer() == null ? ""
+                            : order.getCustomer().getCode() + " " + order.getCustomer().getName()),
                     "Giảm giá đơn: " + order.getDiscount(),
+                    "Khách trả: " + order.getPaidAmount(),
+                    "Nợ: " + order.getDebtAmount(),
                     "Ghi chú: " + (order.getNote() == null ? "" : order.getNote()),
                     "Sản phẩm:"));
             for (SaleOrderProduct product : orderProducts) {

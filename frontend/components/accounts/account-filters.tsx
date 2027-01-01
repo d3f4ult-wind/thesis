@@ -35,8 +35,8 @@ export function AccountFilters({
         />
         <input
           type="search"
-          aria-label="Tìm theo số điện thoại"
-          placeholder="Tìm số điện thoại"
+          aria-label="Tìm theo tên hoặc số điện thoại"
+          placeholder="Tìm tên, số điện thoại"
           value={keyword}
           onChange={(event) => onKeywordChange(event.target.value)}
           className={cn(CONTROL_CLASS, "w-full pl-9 tabular-nums")}

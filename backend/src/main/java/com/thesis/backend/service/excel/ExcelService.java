@@ -150,7 +150,7 @@ public class ExcelService {
                 if (rows.size() == MAX_ROWS) {
                     throw new ResponseStatusException(HttpStatus.BAD_REQUEST, ErrorMessage.EXCEL_TOO_MANY_ROWS);
                 }
-                rows.add(new ExcelRowRequest(row.getRowNum() + 1, values));
+                rows.add(new ExcelRowRequest(row.getRowNum() + 1, values, null));
             }
             if (rows.isEmpty()) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, ErrorMessage.EXCEL_EMPTY_ROWS);

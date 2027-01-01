@@ -56,7 +56,12 @@ export function SaleScreen({ shop }: { shop: Shop }) {
         >
           <h2 className="mb-3 font-semibold">Đơn hàng mới</h2>
           <fieldset ref={editorRef} disabled={submitting !== null} className="min-w-0">
-            <OrderEditor draft={draft} dateHint="Để trống để lấy thời điểm lưu đơn." onChange={setDraft} />
+            <OrderEditor
+              shopId={shop.id}
+              draft={draft}
+              dateHint="Để trống để lấy thời điểm lưu đơn."
+              onChange={setDraft}
+            />
             <div className="mt-4 flex flex-wrap justify-end gap-2">
               <Button variant="outline" loading={submitting === "PENDING"} onClick={() => handleSubmit("PENDING")}>
                 Lưu chờ xác nhận

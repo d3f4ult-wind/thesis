@@ -16,6 +16,7 @@ public interface StatisticRepository extends Repository<SaleOrder, UUID> {
     String LINE = """
             WITH paid_line AS (
                 SELECT o.id AS order_id, o.account_id, o.discount AS order_discount,
+                    o.paid_amount,
                     o.created_at AT TIME ZONE 'Asia/Ho_Chi_Minh' AS sold_at,
                     p.product_id, p.product_code, p.product_name, p.product_quantity AS quantity,
                     p.product_discount AS line_discount,
@@ -38,11 +39,16 @@ public interface StatisticRepository extends Repository<SaleOrder, UUID> {
                             - ROUND(l.order_discount * (l.running_amount - l.amount) / l.order_amount)
                         ELSE ROUND(CAST(l.order_discount AS NUMERIC) * l.line_index / l.line_count)
                             - ROUND(CAST(l.order_discount AS NUMERIC) * (l.line_index - 1) / l.line_count)
-                    END AS shared_discount
+                    END AS shared_discount,
+                    CASE WHEN l.order_amount > 0
+                        THEN ROUND(l.paid_amount * l.running_amount / l.order_amount)
+                            - ROUND(l.paid_amount * (l.running_amount - l.amount) / l.order_amount)
+                        ELSE ROUND(CAST(l.paid_amount AS NUMERIC) * l.line_index / l.line_count)
+                            - ROUND(CAST(l.paid_amount AS NUMERIC) * (l.line_index - 1) / l.line_count)
+                    END AS revenue
                 FROM running_line l
             ), line AS (
-                SELECT l.*, l.amount - l.shared_discount AS revenue,
-                    l.line_discount + l.shared_discount AS discount
+                SELECT l.*, l.line_discount + l.shared_discount AS discount
                 FROM shared_line l
             )
             """;
@@ -122,6 +128,8 @@ public interface StatisticRepository extends Repository<SaleOrder, UUID> {
     }
 
     interface AccountRow extends TotalRow {
+        String getAccountName();
+
         String getAccountPhone();
     }
 
@@ -179,7 +187,7 @@ public interface StatisticRepository extends Repository<SaleOrder, UUID> {
                 WHEN 'order_count' THEN COUNT(DISTINCT l.order_id)
                 WHEN 'quantity' THEN SUM(l.quantity)
                 WHEN 'profit' THEN SUM(l.revenue - l.cost)
-                WHEN 'margin' THEN SUM(l.revenue - l.cost) / NULLIF(SUM(l.revenue), 0)
+                WHEN 'margin' THEN SUM(l.revenue - l.cost) / NULLIF(GREATEST(SUM(l.revenue), 0), 0)
                 ELSE SUM(l.revenue)
             END * CAST(:direction AS INTEGER) NULLS LAST, COALESCE(p.code, l.product_code), p.id
             """, countQuery = LINE + "SELECT COUNT(*) FROM (SELECT 1 " + PRODUCT_LINE + ") t", nativeQuery = true)
@@ -199,10 +207,10 @@ public interface StatisticRepository extends Repository<SaleOrder, UUID> {
     List<CategoryRow> getCategories(@Param("shopId") UUID shopId, @Param("from") OffsetDateTime from,
             @Param("to") OffsetDateTime to);
 
-    @Query(value = LINE + "SELECT a.phone AS \"accountPhone\", " + TOTAL + """
+    @Query(value = LINE + "SELECT a.name AS \"accountName\", a.phone AS \"accountPhone\", " + TOTAL + """
             FROM line l
             JOIN account a ON a.id = l.account_id
-            GROUP BY a.id, a.phone
+            GROUP BY a.id, a.name, a.phone
             ORDER BY SUM(l.revenue) DESC, a.phone
             """, nativeQuery = true)
     List<AccountRow> getAccounts(@Param("shopId") UUID shopId, @Param("from") OffsetDateTime from,

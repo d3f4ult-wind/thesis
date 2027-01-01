@@ -22,6 +22,9 @@ public class Shop {
     @Column(name = "name", nullable = false, length = 255)
     private String name;
 
+    @Column(name = "address", length = 500)
+    private String address;
+
     @Builder.Default
     @Column(name = "created_at", nullable = false, updatable = false)
     private OffsetDateTime createdAt = OffsetDateTime.now();

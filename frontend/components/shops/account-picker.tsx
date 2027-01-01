@@ -55,8 +55,8 @@ export function AccountPicker({ selectedIds, disabled, onToggle }: AccountPicker
           />
           <input
             type="search"
-            aria-label="Tìm tài khoản theo số điện thoại"
-            placeholder="Tìm số điện thoại"
+            aria-label="Tìm tài khoản theo tên hoặc số điện thoại"
+            placeholder="Tìm tên, số điện thoại"
             value={text}
             onChange={(event) => setText(event.target.value)}
             onKeyDown={(event) => {
@@ -102,12 +102,14 @@ export function AccountPicker({ selectedIds, disabled, onToggle }: AccountPicker
                     onChange={() => onToggle(account)}
                     className="size-4 accent-yellow-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-yellow-500"
                   />
-                  {account.phone}
+                  <span className="min-w-0 break-words">
+                    {account.name} <span className="font-normal text-zinc-600">({account.phone})</span>
+                  </span>
                 </label>
               ))}
               {data.total_items > data.items.length && (
                 <p className="border-t border-zinc-200 px-4 py-2.5 text-sm text-zinc-600">
-                  Còn {data.total_items - data.items.length} tài khoản khác, nhập số điện thoại để tìm.
+                  Còn {data.total_items - data.items.length} tài khoản khác, nhập tên hoặc số điện thoại để tìm.
                 </p>
               )}
             </div>

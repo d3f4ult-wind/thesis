@@ -16,6 +16,7 @@ public final class StockFilterConfig {
                     "product_id", new FilterField("product.id", UUID.class),
                     "product_code", new FilterField("product.code", String.class),
                     "product_name", new FilterField("product.name", String.class),
+                    "account_name", new FilterField("account.name", String.class),
                     "account_phone", new FilterField("account.phone", String.class),
                     "amount", new FilterField("amount", Long.class),
                     "note", new FilterField("note", String.class),

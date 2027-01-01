@@ -29,6 +29,7 @@ public class JWTService {
 
     private static final String BEARER_PREFIX = "Bearer ";
     private static final String CLAIM_ID = "id";
+    private static final String CLAIM_NAME = "name";
     private static final String CLAIM_PHONE = "phone";
     private static final String CLAIM_IS_ADMIN = "isAdmin";
     private static final String CLAIM_IS_ACTIVE = "isActive";
@@ -38,6 +39,7 @@ public class JWTService {
         return Jwts.builder()
                 .id(UUID.randomUUID().toString())
                 .claim(CLAIM_ID, account.getId().toString())
+                .claim(CLAIM_NAME, account.getName())
                 .claim(CLAIM_PHONE, account.getPhone())
                 .claim(CLAIM_IS_ADMIN, account.getIsAdmin())
                 .claim(CLAIM_IS_ACTIVE, account.getIsActive())

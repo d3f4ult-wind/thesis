@@ -13,6 +13,7 @@ export interface ExcelRow {
   values: Record<string, string>;
   errors: Record<string, string>;
   notes: Record<string, string>;
+  image_url: string | null;
 }
 
 export interface ExcelImportResponse {

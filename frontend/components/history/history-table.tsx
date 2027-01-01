@@ -96,7 +96,10 @@ export function HistoryTable({ histories, isLoading, selectedIds, onSelect }: Hi
                 <td className={cn(CELL_CLASS, "whitespace-nowrap tabular-nums")}>
                   {formatDateTime(history.created_at)}
                 </td>
-                <td className={cn(CELL_CLASS, "whitespace-nowrap tabular-nums")}>{history.account_phone}</td>
+                <td className={cn(CELL_CLASS, "min-w-32")}>
+                  <div className="break-words">{history.account_name}</div>
+                  <div className="text-xs tabular-nums text-zinc-600">{history.account_phone}</div>
+                </td>
                 <td className={cn(CELL_CLASS, "whitespace-nowrap")}>
                   {history.type === "STOCK"
                     ? history.action

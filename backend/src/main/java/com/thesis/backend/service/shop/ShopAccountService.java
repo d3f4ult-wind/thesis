@@ -16,6 +16,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import com.thesis.backend.dto.shop.request.ShopAccountRoleRequest;
 import com.thesis.backend.dto.shop.response.ShopAccountResponse;
+import com.thesis.backend.dto.shop.response.ShopSwitchAccountResponse;
 import com.thesis.backend.entity.account.Account;
 import com.thesis.backend.entity.shop.Shop;
 import com.thesis.backend.entity.shop.ShopAccount;
@@ -52,6 +53,19 @@ public class ShopAccountService {
         ShopServiceExtension.getShop(_shopRepository, shopId);
 
         return _shopMapper.toAccountResponses(_shopAccountRepository.findByIdShopIdOrderByCreatedAt(shopId));
+    }
+
+    @Transactional(readOnly = true)
+    public List<ShopSwitchAccountResponse> getSwitchAccounts(UserHeader user, UUID shopId) {
+        ShopServiceExtension.getShopByRoles(_shopRepository, user, shopId, ERole.values());
+        String userRoleCode = _shopRepository.findRoleCode(shopId, UUID.fromString(user.getId())).orElse(null);
+
+        return _shopAccountRepository.findByIdShopIdOrderByCreatedAt(shopId).stream()
+                .filter(shopAccount -> Boolean.TRUE.equals(shopAccount.getAccount().getIsActive())
+                        && !shopAccount.getAccount().getId().toString().equals(user.getId())
+                        && RoleService.hasCommonRole(shopAccount.getRoleCode(), userRoleCode))
+                .map(_shopMapper::toSwitchAccountResponse)
+                .toList();
     }
 
     @Transactional

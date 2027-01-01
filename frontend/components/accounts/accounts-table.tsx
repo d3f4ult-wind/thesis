@@ -11,7 +11,8 @@ import type { Account, AccountField } from "@/types/account";
 import type { SortItem } from "@/types/paging";
 
 const COLUMNS: { field: AccountField; label: string; isSortable: boolean; className?: string }[] = [
-  { field: "phone", label: "Số điện thoại", isSortable: true },
+  { field: "name", label: "Tên", isSortable: true },
+  { field: "phone", label: "Số điện thoại", isSortable: true, className: "hidden sm:table-cell" },
   { field: "is_admin", label: "Loại tài khoản", isSortable: true, className: "hidden sm:table-cell" },
   { field: "is_active", label: "Trạng thái", isSortable: true, className: "hidden sm:table-cell" },
   { field: "created_at", label: "Ngày tạo", isSortable: true, className: "hidden md:table-cell" },
@@ -96,12 +97,16 @@ export function AccountsTable({
               const toggleLabel = account.is_active ? "Khóa" : "Mở khóa";
               return (
                 <tr key={account.id} className="hover:bg-zinc-50">
-                  <td className={cn(CELL_CLASS, "whitespace-nowrap font-medium tabular-nums")}>
-                    {account.phone} {isSelf && <Badge tone="neutral">Bạn</Badge>}
-                    <div className="mt-1.5 space-y-1 whitespace-normal font-normal sm:hidden">
+                  <td className={cn(CELL_CLASS, "break-words font-medium")}>
+                    {account.name} {isSelf && <Badge tone="neutral">Bạn</Badge>}
+                    <div className="mt-1.5 space-y-1 font-normal sm:hidden">
+                      <p className="tabular-nums text-zinc-600">{account.phone}</p>
                       <StatusBadge isActive={account.is_active} />
                       <AdminBadge isAdmin={account.is_admin} />
                     </div>
+                  </td>
+                  <td className={cn(CELL_CLASS, "hidden whitespace-nowrap tabular-nums sm:table-cell")}>
+                    {account.phone}
                   </td>
                   <td className={cn(CELL_CLASS, "hidden sm:table-cell")}>
                     <AdminBadge isAdmin={account.is_admin} />

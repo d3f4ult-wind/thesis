@@ -8,6 +8,7 @@ import java.util.UUID;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -28,6 +29,10 @@ public interface ProductRepository extends JpaRepository<Product, UUID>, JpaSpec
     @Override
     @EntityGraph(attributePaths = "unit")
     Page<Product> findAll(Specification<Product> specification, Pageable pageable);
+
+    @Override
+    @EntityGraph(attributePaths = { "unit", "productCategory", "parent" })
+    List<Product> findAll(Specification<Product> specification, Sort sort);
 
     Optional<Product> findByIdAndShopId(UUID id, UUID shopId);
 

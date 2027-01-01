@@ -14,6 +14,7 @@ export interface ChangePasswordRequest {
 
 export interface CurrentUser {
   id: string;
+  name: string;
   phone: string;
   isAdmin: boolean;
 }

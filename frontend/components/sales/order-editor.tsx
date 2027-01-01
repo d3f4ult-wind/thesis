@@ -2,12 +2,13 @@
 
 import { useId } from "react";
 import { Trash2 } from "lucide-react";
+import { CustomerCombobox } from "@/components/sales/customer-combobox";
 import { DiscountInput } from "@/components/sales/discount-input";
 import { Button } from "@/components/ui/button";
 import { TextAreaField, TextField } from "@/components/ui/field";
 import { NumberInput } from "@/components/ui/number-input";
 import { TABLE_CLASS } from "@/components/ui/table";
-import { draftAmount, goodsTotal, lineError, lineTotal, type OrderDraft, type OrderLine } from "@/lib/sales";
+import { draftAmount, draftDebt, goodsTotal, lineError, lineTotal, type OrderDraft, type OrderLine } from "@/lib/sales";
 import { cn, formatNumber } from "@/lib/utils";
 
 export function hasIncompleteDate(container: HTMLElement | null): boolean {
@@ -17,6 +18,7 @@ export function hasIncompleteDate(container: HTMLElement | null): boolean {
 const CELL_CLASS = "border-b border-zinc-200 px-3 py-2.5";
 
 interface OrderEditorProps {
+  shopId: string;
   draft: OrderDraft;
   isReadOnly?: boolean;
   emptyMessage?: string;
@@ -26,6 +28,7 @@ interface OrderEditorProps {
 }
 
 export function OrderEditor({
+  shopId,
   draft,
   isReadOnly = false,
   emptyMessage = "Chưa có sản phẩm. Chọn sản phẩm trong danh sách để thêm vào đơn.",
@@ -43,6 +46,12 @@ export function OrderEditor({
 
   return (
     <div className="space-y-4">
+      <CustomerCombobox
+        shopId={shopId}
+        value={draft.customer}
+        disabled={isReadOnly}
+        onChange={(customer) => onChange({ ...draft, customer, debtAmount: customer ? draft.debtAmount : null })}
+      />
       {draft.lines.length === 0 ? (
         <p className="rounded-lg border border-dashed border-zinc-300 px-4 py-8 text-center text-sm text-zinc-600">
           {emptyMessage}
@@ -155,21 +164,41 @@ export function OrderEditor({
           />
         </div>
         <div className="flex items-center justify-between gap-3">
-          <label htmlFor={`${id}-amount`} className="font-semibold">
-            Giá đơn
-          </label>
-          <NumberInput
-            id={`${id}-amount`}
-            disabled={isReadOnly || draft.lines.length === 0}
-            value={amount}
-            onChange={(value) => onChange({ ...draft, discount: total - value, discountPercent: null })}
-            className="w-44 font-semibold"
-          />
+          <span className="text-xl font-bold text-amber-600">Giá đơn</span>
+          <span className="text-xl font-bold tabular-nums text-amber-600">{formatNumber(amount)}</span>
         </div>
         {amount < 0 && (
           <p role="alert" className="text-right text-rose-700">
             Giảm giá đơn không được lớn hơn tổng tiền hàng.
           </p>
+        )}
+        <div className="flex items-center justify-between gap-3">
+          <label htmlFor={`${id}-paid`} className="font-semibold">
+            Khách trả
+          </label>
+          <NumberInput
+            id={`${id}-paid`}
+            isSigned
+            disabled={isReadOnly || draft.lines.length === 0}
+            value={draft.paidAmount ?? amount}
+            onChange={(paidAmount) => onChange({ ...draft, paidAmount })}
+            className="w-44 font-semibold"
+          />
+        </div>
+        {draft.customer && (
+          <div className="flex items-center justify-between gap-3">
+            <label htmlFor={`${id}-debt`} className="font-semibold">
+              Nợ
+            </label>
+            <NumberInput
+              id={`${id}-debt`}
+              isSigned
+              disabled={isReadOnly || draft.lines.length === 0}
+              value={draftDebt(draft)}
+              onChange={(debtAmount) => onChange({ ...draft, debtAmount })}
+              className="w-44 font-semibold"
+            />
+          </div>
         )}
       </div>
       <div className="space-y-1.5">

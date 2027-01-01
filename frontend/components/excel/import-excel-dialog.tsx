@@ -123,6 +123,10 @@ export function ImportExcelDialog({
     setIsChecked(false);
   }
 
+  function handleRemoveImage(rowNumber: number) {
+    setRows((current) => current.map((row) => (row.row_number === rowNumber ? { ...row, image_url: null } : row)));
+  }
+
   function handleImport() {
     run("import", async () => {
       const result = await importExcelRows(shopId, type, rows);
@@ -174,7 +178,7 @@ export function ImportExcelDialog({
               title={isImage ? "Chọn ảnh để AI đọc sản phẩm" : "Chọn file Excel để nhập"}
               description={
                 isImage
-                  ? `Ảnh hóa đơn nhập hàng, bảng giá hoặc danh sách hàng. Tối đa ${MAX_AI_IMAGES} ảnh JPG, PNG, WEBP. Ảnh được gửi tới Google Gemini để đọc. Bạn sẽ xem lại và sửa trước khi lưu.`
+                  ? `Ảnh hóa đơn nhập hàng, bảng giá hoặc danh sách hàng. Tối đa ${MAX_AI_IMAGES} ảnh JPG, PNG, WEBP. Ảnh được gửi tới Google Gemini để đọc và chọn hình cho từng sản phẩm. Bạn sẽ xem lại và sửa trước khi lưu.`
                   : "Tải file mẫu, điền dữ liệu rồi chọn file. Tối đa 1.000 dòng, 5MB. Bạn sẽ xem lại và sửa trước khi lưu; dữ liệu đã có không bị thay đổi."
               }
               action={
@@ -234,6 +238,7 @@ export function ImportExcelDialog({
                   editedRows={editedRows}
                   onChange={handleChange}
                   onDelete={handleDelete}
+                  onRemoveImage={isImage ? handleRemoveImage : undefined}
                 />
               )}
             </fieldset>

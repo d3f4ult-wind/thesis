@@ -1,5 +1,7 @@
 package com.thesis.backend.service.account;
 
+import java.util.Arrays;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -16,6 +18,11 @@ public final class RoleService {
         return roleCode != null
                 && role.getValue() < roleCode.length()
                 && roleCode.charAt(role.getValue()) == '1';
+    }
+
+    public static boolean hasCommonRole(String firstRoleCode, String secondRoleCode) {
+        return Arrays.stream(ERole.values())
+                .anyMatch(role -> hasRole(firstRoleCode, role) && hasRole(secondRoleCode, role));
     }
 
     public static void checkRoleCode(String roleCode) {

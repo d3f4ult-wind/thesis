@@ -14,7 +14,7 @@ import { errorMessage } from "@/lib/api";
 import { DEFAULT_ROLE_CODE } from "@/lib/roles";
 import { createShop, getShopAccounts, updateShopAsAdmin } from "@/lib/shops";
 import { useQuery } from "@/lib/use-query";
-import { validateName } from "@/lib/validation";
+import { validateAddress, validateName } from "@/lib/validation";
 import type { Account } from "@/types/account";
 import type { Shop, ShopAccountDraft } from "@/types/warehouse";
 
@@ -32,6 +32,8 @@ export function ShopFormSheet({ shop, onClose, onSaved }: ShopFormSheetProps) {
   );
   const [name, setName] = useState(shop?.name ?? "");
   const [nameError, setNameError] = useState<string>();
+  const [address, setAddress] = useState(shop?.address ?? "");
+  const [addressError, setAddressError] = useState<string>();
   const [draft, setDraft] = useState<ShopAccountDraft[] | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -44,9 +46,9 @@ export function ShopFormSheet({ shop, onClose, onSaved }: ShopFormSheetProps) {
       handleRemove(account.id);
       return;
     }
-    const { id, phone, is_active } = account;
+    const { id, name: accountName, phone, is_active } = account;
     const role_code = initial.data?.find((item) => item.id === id)?.role_code ?? DEFAULT_ROLE_CODE;
-    setDraft([...accounts, { id, phone, is_active, role_code }]);
+    setDraft([...accounts, { id, name: accountName, phone, is_active, role_code }]);
   }
 
   function handleRemove(id: string) {
@@ -60,10 +62,16 @@ export function ShopFormSheet({ shop, onClose, onSaved }: ShopFormSheetProps) {
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
     const nextError = validateName(name, "Tên cửa hàng");
+    const nextAddressError = validateAddress(address);
     setNameError(nextError);
-    if (nextError || !accounts) return;
+    setAddressError(nextAddressError);
+    if (nextError || nextAddressError || !accounts) return;
 
-    const body = { name: name.trim(), accounts: accounts.map(({ id, role_code }) => ({ account_id: id, role_code })) };
+    const body = {
+      name: name.trim(),
+      address: address.trim() || null,
+      accounts: accounts.map(({ id, role_code }) => ({ account_id: id, role_code })),
+    };
     setIsSubmitting(true);
     try {
       onSaved(await (shop ? updateShopAsAdmin(shop.id, body) : createShop(body)));
@@ -87,6 +95,17 @@ export function ShopFormSheet({ shop, onClose, onSaved }: ShopFormSheetProps) {
             onChange={(event) => {
               setName(event.target.value);
               setNameError(undefined);
+            }}
+          />
+          <TextField
+            label="Địa chỉ (không bắt buộc)"
+            autoComplete="off"
+            disabled={isSubmitting}
+            value={address}
+            error={addressError}
+            onChange={(event) => {
+              setAddress(event.target.value);
+              setAddressError(undefined);
             }}
           />
           {initial.error ? (
@@ -120,6 +139,7 @@ export function ShopFormSheet({ shop, onClose, onSaved }: ShopFormSheetProps) {
                     {accounts.map((account) => (
                       <ShopAccountRow
                         key={account.id}
+                        name={account.name}
                         phone={account.phone}
                         roleCode={account.role_code}
                         disabled={isSubmitting}

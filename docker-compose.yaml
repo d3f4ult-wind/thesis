@@ -4,7 +4,7 @@ services:
   postgres:
     image: postgres:16-alpine
     restart: unless-stopped
-    env_file: ./backend/.env.${APP_ENVIRONMENT:?phải là development hoặc production}
+    env_file: ./backend/.env
     ports:
       - "127.0.0.1:5432:5432"
     volumes:
@@ -18,7 +18,7 @@ services:
   redis:
     image: redis:8-alpine
     restart: unless-stopped
-    env_file: ./backend/.env.${APP_ENVIRONMENT}
+    env_file: ./backend/.env
     command: ["sh", "-c", "exec docker-entrypoint.sh redis-server --appendonly yes --requirepass \"$${REDIS_PASSWORD:?thiếu REDIS_PASSWORD}\""]
     volumes:
       - redis_data:/data
@@ -31,7 +31,7 @@ services:
   minio:
     image: dhi.io/minio:latest
     restart: unless-stopped
-    env_file: ./backend/.env.${APP_ENVIRONMENT}
+    env_file: ./backend/.env
     command: server /data --console-address ":9001"
     ports:
       - "127.0.0.1:9001:9001"
@@ -39,14 +39,13 @@ services:
       - minio_data:/data
 
   backend:
-    image: ${IMAGE_REPOSITORY:-thesis}-backend:${APP_ENVIRONMENT}
+    image: ${IMAGE_REPOSITORY:-thesis}-backend:latest
     build:
       context: .
       target: backend
     restart: unless-stopped
-    env_file: ./backend/.env.${APP_ENVIRONMENT}
+    env_file: ./backend/.env
     environment:
-      APP_ENV: ${APP_ENVIRONMENT}
       PORT: 3000
       POSTGRES_URL: postgres:5432/thesis
       REDIS_HOST: redis
@@ -63,12 +62,10 @@ services:
         condition: service_started
 
   frontend:
-    image: ${IMAGE_REPOSITORY:-thesis}-frontend:${APP_ENVIRONMENT}
+    image: ${IMAGE_REPOSITORY:-thesis}-frontend:latest
     build:
       context: .
       target: frontend
-      args:
-        APP_ENVIRONMENT: ${APP_ENVIRONMENT}
     restart: unless-stopped
     ports:
       - "3001:3001"

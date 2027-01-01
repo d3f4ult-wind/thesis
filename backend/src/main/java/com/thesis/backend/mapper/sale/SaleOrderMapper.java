@@ -12,7 +12,11 @@ import com.thesis.backend.entity.sale.SaleOrderProduct;
 
 @Mapper(componentModel = "spring")
 public interface SaleOrderMapper {
+    @Mapping(target = "accountName", source = "saleOrder.account.name")
     @Mapping(target = "accountPhone", source = "saleOrder.account.phone")
+    @Mapping(target = "customerId", source = "saleOrder.customer.id")
+    @Mapping(target = "customerCode", source = "saleOrder.customer.code")
+    @Mapping(target = "customerName", source = "saleOrder.customer.name")
     @Mapping(target = "products", source = "products")
     SaleOrderResponse toResponse(SaleOrder saleOrder, List<SaleOrderProduct> products);
 

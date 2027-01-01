@@ -1,7 +1,16 @@
 package com.thesis.backend.service.storage;
 
+import java.awt.Rectangle;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.Iterator;
+
+import javax.imageio.ImageIO;
+import javax.imageio.ImageReader;
+import javax.imageio.stream.ImageInputStream;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -13,7 +22,9 @@ import com.thesis.backend.shared.constant.ErrorMessage;
 import com.thesis.backend.shared.enums.EStorageFolder;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class ImageService {
@@ -40,11 +51,54 @@ public class ImageService {
         }
     }
 
+    public String uploadCrop(EStorageFolder folder, String subFolder, BufferedImage image, Rectangle area) {
+        byte[] content = ImageServiceExtension.crop(image, area);
+        return _minioService.upload(folder, subFolder, ".jpg", MediaType.IMAGE_JPEG_VALUE,
+                new ByteArrayInputStream(content), content.length);
+    }
+
     public static class ImageServiceExtension {
+        private static final long MAX_PIXELS = 40_000_000L;
+
         public record ImageType(String extension, String contentType) {
         }
 
         private ImageServiceExtension() {
+        }
+
+        public static BufferedImage decode(MultipartFile file) {
+            try (InputStream stream = file.getInputStream();
+                    ImageInputStream input = ImageIO.createImageInputStream(stream)) {
+                Iterator<ImageReader> readers = ImageIO.getImageReaders(input);
+                if (!readers.hasNext()) {
+                    return null;
+                }
+                ImageReader reader = readers.next();
+                try {
+                    reader.setInput(input, true, true);
+                    if ((long) reader.getWidth(0) * reader.getHeight(0) > MAX_PIXELS) {
+                        return null;
+                    }
+                    return reader.read(0);
+                } finally {
+                    reader.dispose();
+                }
+            } catch (IOException | RuntimeException e) {
+                log.warn("Failed to decode image", e);
+                return null;
+            }
+        }
+
+        public static byte[] crop(BufferedImage image, Rectangle area) {
+            BufferedImage result = new BufferedImage(area.width, area.height, BufferedImage.TYPE_INT_RGB);
+            int[] pixels = image.getRGB(area.x, area.y, area.width, area.height, null, 0, area.width);
+            result.setRGB(0, 0, area.width, area.height, pixels, 0, area.width);
+            try (ByteArrayOutputStream output = new ByteArrayOutputStream()) {
+                ImageIO.write(result, "jpg", output);
+                return output.toByteArray();
+            } catch (IOException e) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, ErrorMessage.IMAGE_INVALID_TYPE);
+            }
         }
 
         public static byte[] readHeader(MultipartFile file) {

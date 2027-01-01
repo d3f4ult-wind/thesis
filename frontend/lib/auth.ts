@@ -1,5 +1,5 @@
 import type { ChangePasswordRequest, LoginRequest, LoginResponse } from "@/types/auth";
-import { ApiError, refreshSession, request, send, sendPublic, withAuthLock } from "@/lib/api";
+import { ApiError, refreshSession, request, send, withAuthLock } from "@/lib/api";
 import { clearSession, getAccessToken, getSession, setAccessToken, setSessionStatus } from "@/lib/session";
 
 export async function restoreSession(): Promise<void> {
@@ -14,7 +14,11 @@ export async function restoreSession(): Promise<void> {
 
 export function login(body: LoginRequest): Promise<void> {
   return withAuthLock(async () => {
-    const { access_token: token } = await sendPublic<LoginResponse>("/auth/login", { method: "POST", body });
+    const { access_token: token } = await send<LoginResponse>(
+      "/auth/login",
+      { method: "POST", body },
+      getAccessToken(),
+    );
     setAccessToken(token);
   });
 }

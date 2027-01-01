@@ -14,8 +14,13 @@ export default async function SalesPage({ searchParams }: SalesPageProps) {
   const { shop_id: value } = await searchParams;
   const shopId = typeof value === "string" ? value : null;
   return (
-    <RoleGuard>
-      <SimpleShell hasHomeLink isWide headerActions={shopId && <ManageLink shopId={shopId} />}>
+    <RoleGuard isStateKept>
+      <SimpleShell
+        hasHomeLink
+        isWide
+        headerActions={shopId && <ManageLink shopId={shopId} />}
+        switchScope={shopId ? { shopId, role: "SALE" } : undefined}
+      >
         <SalesView shopId={shopId} />
       </SimpleShell>
     </RoleGuard>

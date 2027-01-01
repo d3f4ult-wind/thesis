@@ -2,6 +2,7 @@ package com.thesis.backend.dto.sale.request;
 
 import java.time.OffsetDateTime;
 import java.util.List;
+import java.util.UUID;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.thesis.backend.shared.constant.ErrorMessage;
@@ -21,6 +22,15 @@ public class SaleOrderCreateRequest {
 
     @JsonProperty("discount")
     private Long discount;
+
+    @JsonProperty("paid_amount")
+    private Long paidAmount;
+
+    @JsonProperty("debt_amount")
+    private Long debtAmount;
+
+    @JsonProperty("customer_id")
+    private UUID customerId;
 
     @JsonProperty("status")
     private ESaleOrderStatus status;

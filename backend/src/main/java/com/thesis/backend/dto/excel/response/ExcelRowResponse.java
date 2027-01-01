@@ -22,4 +22,7 @@ public class ExcelRowResponse {
 
     @JsonProperty("notes")
     private Map<String, String> notes;
+
+    @JsonProperty("image_url")
+    private String imageUrl;
 }

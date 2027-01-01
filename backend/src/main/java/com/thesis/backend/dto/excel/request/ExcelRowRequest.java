@@ -19,4 +19,7 @@ public class ExcelRowRequest {
     @NotNull(message = ErrorMessage.EXCEL_INVALID_ROW)
     @JsonProperty("values")
     private Map<String, String> values;
+
+    @JsonProperty("image_url")
+    private String imageUrl;
 }

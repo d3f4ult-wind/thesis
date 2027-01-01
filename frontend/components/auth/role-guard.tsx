@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { Fragment, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { CloudOff, LoaderCircle, ShieldAlert } from "lucide-react";
 import { useSession } from "@/components/auth/use-session";
@@ -10,10 +10,11 @@ import { restoreSession } from "@/lib/auth";
 
 interface RoleGuardProps {
   isAdminOnly?: boolean;
+  isStateKept?: boolean;
   children: React.ReactNode;
 }
 
-export function RoleGuard({ isAdminOnly = false, children }: RoleGuardProps) {
+export function RoleGuard({ isAdminOnly = false, isStateKept = false, children }: RoleGuardProps) {
   const router = useRouter();
   const { status, user } = useSession();
 
@@ -56,5 +57,5 @@ export function RoleGuard({ isAdminOnly = false, children }: RoleGuardProps) {
     );
   }
 
-  return children;
+  return <Fragment key={isStateKept ? "kept" : user.id}>{children}</Fragment>;
 }

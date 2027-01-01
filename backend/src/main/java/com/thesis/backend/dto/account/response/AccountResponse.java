@@ -15,6 +15,9 @@ public class AccountResponse {
     @JsonProperty("id")
     private UUID id;
 
+    @JsonProperty("name")
+    private String name;
+
     @JsonProperty("phone")
     private String phone;
 

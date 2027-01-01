@@ -8,6 +8,7 @@ import { AccountMenu } from "@/components/layout/account-menu";
 import { Button } from "@/components/ui/button";
 import { Overlay } from "@/components/ui/overlay";
 import { cn } from "@/lib/utils";
+import type { SwitchScope } from "@/types/warehouse";
 
 export interface NavItem {
   href: string;
@@ -63,10 +64,19 @@ interface AppShellProps {
   items: NavItem[];
   footerItems?: NavItem[];
   headerActions?: React.ReactNode;
+  switchScope?: SwitchScope;
   children: React.ReactNode;
 }
 
-export function AppShell({ title, icon: Icon, items, footerItems = [], headerActions, children }: AppShellProps) {
+export function AppShell({
+  title,
+  icon: Icon,
+  items,
+  footerItems = [],
+  headerActions,
+  switchScope,
+  children,
+}: AppShellProps) {
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const CollapseIcon = isCollapsed ? PanelLeftOpen : PanelLeftClose;
@@ -108,7 +118,7 @@ export function AppShell({ title, icon: Icon, items, footerItems = [], headerAct
           </Button>
           <HeaderLink href="/" label="Chức năng" icon={LayoutGrid} />
           {headerActions}
-          <AccountMenu />
+          <AccountMenu switchScope={switchScope} />
         </header>
         <main className="min-h-0 flex-1 overflow-y-auto p-3 sm:p-6">{children}</main>
       </div>

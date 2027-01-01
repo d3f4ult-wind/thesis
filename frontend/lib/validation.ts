@@ -12,3 +12,11 @@ export function validateName(value: string, label: string): string | undefined {
   if (!value.trim()) return `${label} không được để trống.`;
   if (value.trim().length > 255) return `${label} không được vượt quá 255 ký tự.`;
 }
+
+export function validateAddress(value: string): string | undefined {
+  if (value.trim().length > 500) return "Địa chỉ không được vượt quá 500 ký tự.";
+}
+
+export function validateApiKey(value: string): string | undefined {
+  if (value.trim() && !/^[\x21-\x7E]{1,255}$/.test(value.trim())) return "API key không hợp lệ.";
+}

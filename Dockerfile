@@ -1,11 +1,10 @@
 # Chạy các lệnh dưới đây ở thư mục gốc (nơi chứa Dockerfile này)
 #
 # Build từng image:
-#   docker build --target backend -t thesis-backend:development .
-#   docker build --target frontend --build-arg APP_ENVIRONMENT=development -t thesis-frontend:development .
+#   docker build --target backend -t thesis-backend:latest .
+#   docker build --target frontend -t thesis-frontend:latest .
 #
-# Hoặc build cả hai bằng compose (PowerShell):
-#   $env:APP_ENVIRONMENT = "development"
+# Hoặc build cả hai bằng compose:
 #   docker compose build backend frontend
 #
 # Chạy toàn bộ hệ thống sau khi build:
@@ -29,17 +28,13 @@ EXPOSE 3000
 ENTRYPOINT ["java", "-jar", "app.jar"]
 
 FROM node:24-alpine AS frontend-build
-ARG APP_ENVIRONMENT
 WORKDIR /app
 ENV NEXT_TELEMETRY_DISABLED=1
 ENV MINIO_URL=http://minio:9000
 COPY frontend/package.json frontend/package-lock.json ./
 RUN --mount=type=cache,target=/root/.npm npm ci
 COPY frontend/ ./
-RUN case "$APP_ENVIRONMENT" in development|production) ;; *) echo "APP_ENVIRONMENT phai la development hoac production" >&2; exit 1 ;; esac \
-    && if ! grep -qE '^NEXT_PUBLIC_API_URL=https?://' ".env.$APP_ENVIRONMENT"; then echo "Thieu NEXT_PUBLIC_API_URL trong frontend/.env.$APP_ENVIRONMENT" >&2; exit 1; fi \
-    && tr -d '\r' < ".env.$APP_ENVIRONMENT" > .env.production.local \
-    && rm -f .env.development .env.production \
+RUN if ! grep -qE '^NEXT_PUBLIC_API_URL=https?://' .env; then echo "Thieu NEXT_PUBLIC_API_URL trong frontend/.env" >&2; exit 1; fi \
     && npm run build
 
 FROM node:24-alpine AS frontend

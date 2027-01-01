@@ -59,7 +59,7 @@ export function StockHistorySheet({ shopId, item, onClose }: StockHistorySheetPr
                 <div className="min-w-0">
                   <p className="font-medium">{slip.amount > 0 ? "Nhập kho" : "Xuất kho"}</p>
                   <p className="tabular-nums text-zinc-600">
-                    {formatDateTime(slip.created_at)} · {slip.account_phone}
+                    {formatDateTime(slip.created_at)} · {slip.account_name} ({slip.account_phone})
                   </p>
                   {slip.note && <p className="break-words text-zinc-600">{slip.note}</p>}
                 </div>
