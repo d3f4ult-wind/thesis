@@ -1,8 +1,18 @@
 import type { LoginResponse } from "@/types/auth";
 import { clearSession, getAccessToken, setAccessToken } from "@/lib/session";
 
-const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3000").replace(/\/$/, "");
+declare global {
+  interface Window {
+    __API_URL__?: string;
+  }
+}
+
+const DEFAULT_API_URL = "http://localhost:3000";
 const AUTH_LOCK = "thesis-auth";
+
+function getApiUrl(): string {
+  return (window.__API_URL__ || DEFAULT_API_URL).replace(/\/$/, "");
+}
 
 export class ApiError extends Error {
   constructor(
@@ -51,7 +61,7 @@ export async function send<T>(path: string, options: RequestOptions, token: stri
 
   let response: Response;
   try {
-    response = await fetch(`${API_URL}${path}`, {
+    response = await fetch(`${getApiUrl()}${path}`, {
       method: options.method ?? "GET",
       headers,
       body: isFormData ? (options.body as FormData) : JSON.stringify(options.body),

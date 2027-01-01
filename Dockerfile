@@ -1,17 +1,5 @@
-# Chạy các lệnh dưới đây ở thư mục gốc (nơi chứa Dockerfile này)
-#
-# Build từng image:
-#   docker build --target backend -t thesis-backend:latest .
-#   docker build --target frontend -t thesis-frontend:latest .
-#
-# Hoặc build cả hai bằng compose:
-#   docker compose build backend frontend
-#
-# Chạy toàn bộ hệ thống sau khi build:
-#   docker compose up -d
-#
-# Dừng hệ thống (dữ liệu vẫn giữ trong volume):
-#   docker compose down
+#   docker build --target backend -t thesis:backend .
+#   docker build --target frontend -t thesis:frontend .
 
 FROM maven:3.9-eclipse-temurin-25 AS backend-build
 WORKDIR /app
@@ -34,8 +22,7 @@ ENV MINIO_URL=http://minio:9000
 COPY frontend/package.json frontend/package-lock.json ./
 RUN --mount=type=cache,target=/root/.npm npm ci
 COPY frontend/ ./
-RUN if ! grep -qE '^NEXT_PUBLIC_API_URL=https?://' .env; then echo "Thieu NEXT_PUBLIC_API_URL trong frontend/.env" >&2; exit 1; fi \
-    && npm run build
+RUN npm run build
 
 FROM node:24-alpine AS frontend
 WORKDIR /app

@@ -20,9 +20,6 @@ import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
 public abstract class BaseController {
-    @Value("${app.env}")
-    private String _env;
-
     protected HttpServletRequest getCurrentRequest() {
         ServletRequestAttributes attrs = (ServletRequestAttributes) RequestContextHolder.getRequestAttributes();
         return attrs != null ? attrs.getRequest() : null;
@@ -76,9 +73,7 @@ public abstract class BaseController {
                 "Request error [500] | UserId: {} | Phone: {} | TraceId: {} | Method: {} | Path: {} | IpAddress: {}",
                 userId, phone, traceId, method, path, ipAddress, ex);
 
-        String responseDetail = "production".equalsIgnoreCase(_env)
-                ? "Có lỗi xảy ra trong quá trình xử lý"
-                : ex.getMessage();
+        String responseDetail = "Có lỗi xảy ra trong quá trình xử lý";
 
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.INTERNAL_SERVER_ERROR, responseDetail);
         problem.setProperty("traceId", traceId);
